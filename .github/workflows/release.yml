@@ -1,0 +1,62 @@
+name: Release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [package.json]
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: npm test
+      - id: version
+        shell: pwsh
+        run: |
+          $v = node -p "require('./package.json').version"
+          "value=$v" >> $env:GITHUB_OUTPUT
+      - run: node scripts/release.mjs
+      - name: Windows portable
+        shell: pwsh
+        run: |
+          $runtime = Split-Path (Get-Command node).Source
+          node scripts/release.mjs --windows --node-runtime "$runtime"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: |
+            releases/*.zip
+            releases/*.sha256
+          retention-days: 30
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: releases
+      - name: Publish versioned downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if gh release view "v$VERSION" >/dev/null 2>&1; then echo 'Already released; bump version for next release'; exit 0; fi
+          gh release create "v$VERSION" releases/*.zip releases/*.sha256 --target "$GITHUB_SHA" --title "Course Studio $VERSION" --notes-file CHANGELOG.md

@@ -1,0 +1,75 @@
+# Установка на сервер
+
+## Требования
+
+Linux, Docker Engine + Compose v2, закрытый доступ к GitHub, отдельный домен, HTTPS proxy Nginx/Caddy. Стартовый ориентир — 2 CPU, 4 ГБ RAM и SSD с запасом под медиа; нагрузочную ёмкость проверять отдельно. Один процесс Node и локальная SQLite. Приложение не заменяет PHP/MySQL корпоративного портала. Авторизация собственная; SSO пока нет.
+
+Docker установить по официальной инструкции https://docs.docker.com/engine/install/. Настроить SSH-ключ программиста в GitHub, не сохранять его в проекте.
+
+```sh
+git clone git@github.com:ZoonderVK/course-studio.git
+cd course-studio
+git checkout v1.0.0
+bash scripts/init.sh
+sudo chown -R 1000:1000 data backups
+```
+
+Выбирать существующий тег из Releases. До появления первого релиза можно использовать проверенный commit main. Исходники из source ZIP также подходят.
+
+В `.env` сохранить SETUP_TOKEN и настроить:
+
+```dotenv
+APP_ORIGIN=https://courses.example.com
+COOKIE_SECURE=true
+BIND_ADDRESS=127.0.0.1
+PORT=3000
+```
+
+Ограничьте доступ к первоначальной настройке по IP до создания администратора. Запуск:
+
+```sh
+docker compose up --build -d
+docker compose ps
+curl -fsS http://127.0.0.1:3000/api/health
+docker compose logs --tail=100 studio
+```
+
+Ожидается status=ok. Контейнер работает без root (UID 1000). data/backups — постоянные каталоги хоста. При permission denied проверить владельца/SELinux. restart:unless-stopped сохраняет запуск после перезагрузки.
+
+## HTTPS
+
+Поднимите отдельный домен, DNS на сервер и сертификат. Caddy:
+
+```caddy
+courses.example.com {
+  reverse_proxy 127.0.0.1:3000
+}
+```
+
+Nginx: внутри настроенного HTTPS server с вашим сертификатом:
+
+```nginx
+server_name courses.example.com;
+client_max_body_size 500m;
+client_body_timeout 600s;
+location / {
+  proxy_pass http://127.0.0.1:3000;
+  proxy_set_header Host $host;
+  proxy_set_header X-Forwarded-Proto $scheme;
+  proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  proxy_request_buffering off;
+  proxy_buffering off;
+  proxy_read_timeout 600s;
+  proxy_send_timeout 600s;
+}
+```
+
+Проверить nginx -t, затем штатно reload. Не убирать заголовок Range. Установка в корень домена, размещение в подпапке другого сайта не поддерживается. При увеличении лимитов повысить ограничения всех proxy/CDN.
+
+Откройте HTTPS-адрес, введите SETUP_TOKEN из .env, создайте admin с паролем от 12 символов. Удалите SETUP_TOKEN и выполните docker compose up -d. Библиотека должна быть пустой. Добавьте авторов через «Пользователи».
+
+Приёмка: создать курс, загрузить картинку/видео/файл, открыть preview, экспортировать HTML/SCORM и ZIP-исходник, импортировать копию, перезапустить контейнер и проверить данные. SCORM проверить в целевой LMS с продолжением. Настроить backup по OPERATIONS.md.
+
+## Без Docker
+
+Node 24.x, непривилегированный пользователь, npm run init, настроенный .env, npm start. Для systemd: WorkingDirectory=каталог проекта, User=сервисный пользователь, ExecStart=абсолютный путь к node --env-file=.env src/server/index.js, Restart=on-failure. Proxy такой же. Для готовой поставки npm install не нужен; для изменений — npm ci и npm run build.
