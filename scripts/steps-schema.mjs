@@ -1,0 +1,9 @@
+// Portable documentation for the native steps payload; semantic links are checked by validateCourse.
+export function addStepsSchema(schema){
+ const obj=(properties,required=Object.keys(properties))=>({type:'object',properties,required}),str=max=>({type:'string',maxLength:max}),id={type:'string',pattern:'^[a-f0-9-]{36}$'},bool={type:'boolean'},list=(items,min,max)=>({type:'array',minItems:min,maxItems:max,items}),media={type:'string',anyOf:[{const:''},{pattern:'^asset:[a-f0-9-]{36}$'},{format:'uri',pattern:'^https://'}]};
+ const variants=schema.properties.chapters.items.properties.blocks.items.oneOf,base=structuredClone(variants[0]),accordion=variants.find(v=>v.properties.type.const==='accordion'),parts=structuredClone(accordion.properties.content.properties.items.items.properties.parts.items);
+ if(!parts.oneOf.some(v=>v.properties.kind.const==='table'))parts.oneOf.push(obj({id,kind:{const:'table'},rows:{type:'array',minItems:1},columnWidths:{type:'array'},style:{type:'object'}},['id','kind','rows']));
+ const button=obj({id,label:{...str(150),minLength:1,pattern:'\\S'},action:{enum:['next','back','jump','continue']},target:{anyOf:[{const:''},id]}});button.properties.variant={enum:['filled','outline'],default:'filled'};button.allOf=[{if:{properties:{action:{const:'jump'}}},then:{properties:{target:id}},else:{properties:{target:{const:''}}}}];
+ const content=obj({showIntro:bool,intro:obj({heading:str(500),body:str(100000),src:media,alt:str(10000),buttonLabel:{...str(150),minLength:1,pattern:'\\S'}}),stepWord:str(50),showNumbers:bool,steps:list(obj({id,title:str(300),badgeMode:{enum:['auto','custom','none']},badgeLabel:str(150),body:str(100000),parts:list(parts,0,200),buttons:list(button,1,20)}),1,100)});
+ base.properties.type={const:'steps'};base.properties.content=content;base.properties.required=bool;const index=variants.findIndex(v=>v.properties.type.const==='steps');if(index<0)variants.push(base);else variants[index]=base;return schema;
+}

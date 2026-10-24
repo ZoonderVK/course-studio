@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync,backup} from 'node:sqlite';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {runMigrations} from '../src/server/migrations.js';
+test('migrations run once and allow incremental updates',()=>{const db=new DatabaseSync(':memory:');const a={version:1,sql:'CREATE TABLE example(id INTEGER PRIMARY KEY); INSERT INTO example VALUES(1);'};runMigrations(db,[a]);runMigrations(db,[a]);runMigrations(db,[a,{version:2,sql:'ALTER TABLE example ADD COLUMN label TEXT;'}]);assert.equal(db.prepare('SELECT count(*) AS n FROM example').get().n,1);assert.equal(db.prepare('SELECT count(*) AS n FROM migrations').get().n,2);db.close();});
+test('failed migration rolls back DDL and version together',()=>{const db=new DatabaseSync(':memory:');assert.throws(()=>runMigrations(db,[{version:1,sql:'CREATE TABLE partial(id INTEGER); INSERT INTO nonexistent VALUES(1);'}]));assert.equal(db.prepare("SELECT count(*) AS n FROM sqlite_master WHERE name='partial'").get().n,0);assert.equal(db.prepare('SELECT count(*) AS n FROM migrations').get().n,0);db.close();});
+test('older application refuses a newer database schema',()=>{const db=new DatabaseSync(':memory:');runMigrations(db,[{version:99,sql:'SELECT 1;'}]);assert.throws(()=>runMigrations(db,[]),/downgrade refused/);db.close();});
+test('online backup includes committed WAL data',async()=>{const dir=mkdtempSync(join(tmpdir(),'studio-backup-'));const db=new DatabaseSync(join(dir,'live.sqlite'));try{db.exec("PRAGMA journal_mode=WAL; CREATE TABLE example(id INTEGER); INSERT INTO example VALUES(42);");const copy=join(dir,'copy.sqlite');await backup(db,copy);const restored=new DatabaseSync(copy,{readOnly:true});assert.equal(restored.prepare('SELECT id FROM example').get().id,42);restored.close();}finally{db.close();rmSync(dir,{recursive:true,force:true});}});

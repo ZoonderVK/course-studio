@@ -1,0 +1,250 @@
+import {acquireLock} from './process-lock.js';
+import {importSource} from './source-import.js';
+import {loadConfig,assetLimit} from './config.js';
+import {createMediaStore,serveMedia} from './media-store.js';
+import {createDownloads} from './downloads.js';
+import {Readable} from 'node:stream';
+import {pipeline} from 'node:stream/promises';
+import {completeSourceLibrary,sourceResponse} from './source-export.js';
+import {normalizeTagName,validTagName,tagKey,mergeTags} from '../../public/course-tags.js';
+import {remapAssessmentReferences} from '../../public/final-assessment.js';
+import {isStaticSvg,svgHeaders} from './svg-image.js';
+import {archiveCourse,archiveList,restoreArchivedCourse,emptyCourseArchive,purgeExpiredArchive} from './course-archive.js';
+import {publicRead,issueDeliveryDownload,issueDownload,issueQuestionDownload,manageShare} from './public-read.js';
+import {createServer} from 'node:http';
+import {randomUUID,timingSafeEqual} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {resolve,extname} from 'node:path';
+import {validateCourse,demoCourse,remapCourseMedia,mediaUsage,validateStyle,courseMediaEntries,removeCourseAsset,copyCourseDocument,copyChapterToCourse} from '../domain/course.js';
+import {openStore,transaction,courseAccess,saveCourse} from './store.js';
+import {passwordHash,verifyPassword,sessionUser,setSession,hash} from './security.js';
+const root=resolve(import.meta.dirname,'../../public');
+const httpError=(status,message,details)=>Object.assign(new Error(message),{status,details});
+const publicUser=u=>({id:u.id,email:u.email,name:u.name,role:u.role});
+const accountValid=b=>typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=120&&typeof b.email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)&&b.email.length<=254&&typeof b.password==='string'&&b.password.length>=12&&b.password.length<=200;
+async function bytes(req,limit){let size=0;const chunks=[];for await(const chunk of req.iterator({destroyOnReturn:false})){size+=chunk.length;if(size>limit)throw httpError(413,'Файл слишком большой');chunks.push(chunk);}return Buffer.concat(chunks);}
+async function readJson(req,limit){const raw=await bytes(req,limit);try{const b=JSON.parse(raw);if(!b||typeof b!=='object'||Array.isArray(b))throw new Error();return b;}catch{throw httpError(400,'Некорректный JSON: ожидается объект');}}
+function materialMatches(m,b,info={}){if(m?.startsWith('image/'))return imageMatches(m,b);if(m==='video/mp4'){const t=new TextDecoder('latin1').decode(b);return t.slice(4,8)==='ftyp'&&(t.includes('avc1')||info.hasAvc1);}return m==='application/octet-stream';}
+function imageMatches(m,b){return m==='image/svg+xml'?isStaticSvg(b):m==='image/png'?b.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):m==='image/jpeg'?b[0]===255&&b[1]===216&&b[2]===255:m==='image/gif'?['GIF87a','GIF89a'].includes(b.subarray(0,6).toString()):m==='image/webp'?b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP':false;}
+export function createApp(options={}) {
+  const config=options.config||loadConfig({...process.env,...options.env,DB_FILE:options.dbFile||options.env?.DB_FILE||process.env.DB_FILE||'data/studio.sqlite'});
+  const releaseLock=acquireLock(config.dbFile);let db,media,downloads;try{db=openStore(config.dbFile);media=createMediaStore(db,config);downloads=createDownloads(db,media,config);}catch(e){db?.close();releaseLock();throw e;}
+  const json=(req,limit=config.limits.jsonBytes)=>readJson(req,limit),addAsset=(a,id,courseId)=>media.clone(a,id,courseId);
+  const quota=(id,extra)=>{if(config.limits.totalAssets&&db.prepare('SELECT coalesce(sum(size),0) AS n FROM assets WHERE course_id=?').get(id).n+extra>config.limits.totalAssets)throw httpError(413,'Превышена квота библиотеки курса');};
+  const setupToken=options.setupToken??process.env.SETUP_TOKEN??'';
+  const secure=options.secure??process.env.COOKIE_SECURE==='true';
+  const attempts=new Map();
+  function throttle(req){
+    const key=req.socket.remoteAddress||'unknown',now=Date.now();
+    for(const [k,v]of attempts)if(v.reset<now)attempts.delete(k);
+    const a=attempts.get(key)||{count:0,reset:now+900000};a.count++;attempts.set(key,a);
+    if(a.count>30)throw httpError(429,'Слишком много попыток. Повторите через 15 минут.');
+  }
+  const archiveIO={get:async(sql,...args)=>db.prepare(sql).get(...args),all:async(sql,...args)=>db.prepare(sql).all(...args),run:async(sql,...args)=>db.prepare(sql).run(...args)};
+  const archiveTimer=setInterval(()=>purgeExpiredArchive(archiveIO).catch(e=>console.error('Archive cleanup failed',e.message)),60000);archiveTimer.unref();
+  const server=createServer(async(req,res)=>{
+    const send=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
+    res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','SAMEORIGIN');
+    res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://www.youtube.com https://player.kinescope.io; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; frame-src 'self' https: blob:; connect-src 'self' https://www.youtube.com https://player.kinescope.io; media-src 'self' blob: https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
+    try{
+      const url=new URL(req.url,'http://localhost'),path=url.pathname,method=req.method;
+      if(!path.startsWith('/api/')){
+        if(method!=='GET'&&method!=='HEAD')throw httpError(405,'Метод не поддерживается');
+        const name=path==='/'?'index.html':/^\/view\/[a-f0-9]{64}$/.test(path)?'viewer.html':path.slice(1);
+        if(!/^[a-z0-9-]+\.(html|js|css)$/.test(name)&&!['question-template.xlsx','course-studio-ai-guide.json','course-studio-ai-example.json','course-studio-ai-prompt.txt'].includes(name)&&name!=='vendor/fflate.js'&&!/^textures\/(learning|skills|play|growth|team|organic|geometry|contours)\.svg$/.test(name))throw httpError(404,'Страница не найдена');
+        let file;try{file=readFileSync(resolve(root,name));}catch{throw httpError(404,'Страница не найдена');}
+        if(name==='sandbox.html')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:; frame-src https:; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts");
+        res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})[extname(name)],'Cache-Control':'no-cache'});res.end(method==='HEAD'?undefined:file);return;
+      }
+      if(path.startsWith('/api/public/')||path.startsWith('/api/downloads/')){
+        const response=await publicRead(new Request('http://'+req.headers.host+req.url,{method}),{get:async(sql,...args)=>db.prepare(sql).get(...args),readAsset:media.readAsset,deliverPackage:downloads.delivery,sourceDownload:downloads.source,mediaResponse:async(a,headers)=>{await serveMedia(req,res,a,media,headers);return null;}});if(response===null)return;res.writeHead(response.status,Object.fromEntries(response.headers));if(method==='HEAD'||!response.body)res.end();else await pipeline(Readable.fromWeb(response.body),res);return;
+      }
+      if(!['GET','HEAD'].includes(method)){
+        const expected=process.env.APP_ORIGIN||`${secure?'https':'http'}://${req.headers.host}`;
+        if(req.headers.origin!==expected)throw httpError(403,'Запрос должен поступать с адреса конструктора');
+      }
+      if(path==='/api/health'&&method==='GET')return send(200,{status:'ok',version:config.version,database:!!db.prepare('SELECT 1').get()});
+      if(path==='/api/session'&&method==='GET'){
+        const u=sessionUser(db,req);return send(200,{user:u?publicUser(u):null,csrf:u?.csrf,needsSetup:!db.prepare('SELECT 1 FROM users LIMIT 1').get(),setupConfigured:setupToken.length>=24,version:config.version,limits:config.limits});
+      }
+      if(path==='/api/setup'&&method==='POST'){
+        throttle(req);if(db.prepare('SELECT 1 FROM users LIMIT 1').get())throw httpError(409,'Первичная настройка уже выполнена');
+        const b=await json(req,16384);
+        if(setupToken.length<24||typeof b.setupToken!=='string'||Buffer.byteLength(b.setupToken)!==Buffer.byteLength(setupToken)||!timingSafeEqual(Buffer.from(b.setupToken),Buffer.from(setupToken)))throw httpError(403,'Проверьте ключ первоначальной настройки из файла .env');
+        if(!accountValid(b))throw httpError(400,'Укажите имя, email и пароль от 12 до 200 символов');
+        const u={id:randomUUID(),email:b.email.toLowerCase().trim(),name:b.name.trim(),role:'admin'};
+        db.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(u.id,u.email,u.name,passwordHash(b.password),u.role,new Date().toISOString());
+        const csrf=setSession(db,res,u,secure);return send(201,{user:u,csrf});
+      }
+      if(path==='/api/login'&&method==='POST'){
+        throttle(req);const b=await json(req,16384);
+        if(typeof b.email!=='string'||typeof b.password!=='string'||b.password.length>200)throw httpError(400,'Проверьте email и пароль');
+        const u=db.prepare('SELECT * FROM users WHERE email=?').get(b.email.toLowerCase().trim());
+        // A dummy hash keeps missing-account and wrong-password paths comparable.
+        const stored=u?.password_hash||'00112233445566778899aabbccddeeff:28f771249d89d836657e6e64c5e6a6b22b196566a436a2cdbb3e52de03c676df8d1585621b37dc1e35e837fe75374cc50cfa7fc3b6920ebf7ae4919c0d36864f';
+        if(!verifyPassword(b.password,stored)||!u)throw httpError(401,'Неверный email или пароль');
+        const csrf=setSession(db,res,u,secure);return send(200,{user:publicUser(u),csrf});
+      }
+      const user=sessionUser(db,req);if(!user)throw httpError(401,'Войдите в конструктор');
+      if(!['GET','HEAD'].includes(method)&&req.headers['x-csrf-token']!==user.csrf)throw httpError(403,'Обновите страницу и повторите действие');
+      if(path==='/api/source-import'&&method==='POST')return send(201,await importSource(req,{db,config,media,user,materialMatches}));
+      if(path==='/api/logout'&&method==='POST'){
+        const session=(req.headers.cookie||'').match(/(?:^|;\s*)cs_session=([^;]+)/)?.[1];if(session)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(session));
+        res.setHeader('Set-Cookie','cs_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'+(secure?'; Secure':''));return send(200,{ok:true});
+      }
+      if(path==='/api/password'&&method==='POST'){
+        throttle(req);const b=await json(req,16384);
+        if(typeof b.oldPassword!=='string'||b.oldPassword.length>200||typeof b.newPassword!=='string'||b.newPassword.length<12||b.newPassword.length>200)throw httpError(400,'Новый пароль должен содержать от 12 до 200 символов');
+        const account=db.prepare('SELECT password_hash FROM users WHERE id=?').get(user.id);
+        if(!verifyPassword(b.oldPassword,account.password_hash))throw httpError(403,'Текущий пароль указан неверно');
+        transaction(db,()=>{db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(passwordHash(b.newPassword),user.id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(user.id);});
+        const csrf=setSession(db,res,user,secure);return send(200,{csrf});
+      }
+      if(path==='/api/course-tags'){
+        const prefix=`course-tag:${user.id}:`,end=`course-tag:${user.id};`;
+        if(method==='GET'){const own=db.prepare('SELECT value FROM settings WHERE key>=? AND key<?').all(prefix,end).map(r=>JSON.parse(r.value).name),rows=db.prepare("SELECT json_extract(c.document,'$.tags') AS tags FROM courses c LEFT JOIN members m ON m.course_id=c.id AND m.user_id=? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE key='archive:'||c.id) AND (c.owner_id=? OR m.user_id=? OR ?='admin')").all(user.id,user.id,user.id,user.role);return send(200,mergeTags(own,...rows.map(r=>JSON.parse(r.tags||'[]'))));}
+        if(method==='POST'){const b=await json(req,16384),name=normalizeTagName(b.name);if(!validTagName(name))throw httpError(422,'Название тега: от 1 до 60 символов');const key=prefix+encodeURIComponent(tagKey(name));db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)').run(key,JSON.stringify({name}));return send(201,JSON.parse(db.prepare('SELECT value FROM settings WHERE key=?').get(key).value));}
+      }
+      if(path==='/api/theme-presets'){
+        if(method==='GET')return send(200,db.prepare('SELECT id,name,theme FROM theme_presets WHERE user_id=? ORDER BY name').all(user.id).map(r=>({...r,theme:JSON.parse(r.theme)})));
+        if(method==='POST'){const b=await json(req,16384);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>100||!validateStyle(b.theme))throw httpError(422,'Добавьте название темы и проверьте оформление');if(db.prepare('SELECT count(*) AS n FROM theme_presets WHERE user_id=?').get(user.id).n>=50)throw httpError(422,'Максимум 50 собственных тем');const preset={id:randomUUID(),name:b.name.trim(),theme:b.theme};db.prepare('INSERT INTO theme_presets VALUES(?,?,?,?)').run(preset.id,user.id,preset.name,JSON.stringify(preset.theme));return send(201,preset);}
+      }
+      if(path==='/api/users'){
+        if(user.role!=='admin')throw httpError(403,'Только администратор управляет пользователями');
+        if(method==='GET')return send(200,db.prepare('SELECT id,email,name,role FROM users ORDER BY name').all());
+        if(method==='POST'){
+          const b=await json(req,16384);if(!accountValid(b)||!['admin','author'].includes(b.role))throw httpError(400,'Проверьте данные пользователя; пароль минимум 12 символов');
+          if(db.prepare('SELECT 1 FROM users WHERE email=?').get(b.email.toLowerCase().trim()))throw httpError(409,'Email уже используется');
+          const id=randomUUID();db.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(id,b.email.toLowerCase().trim(),b.name.trim(),passwordHash(b.password),b.role,new Date().toISOString());return send(201,{id});
+        }
+      }
+      if(path==='/api/archive'&&method==='GET')return send(200,await archiveList(user,archiveIO));
+      if(path==='/api/archive/empty'&&method==='POST')return send(200,await emptyCourseArchive(user,archiveIO));
+      const archiveRestore=path.match(/^\/api\/archive\/([a-f0-9-]{36})\/restore$/);if(archiveRestore&&method==='POST')return send(200,await restoreArchivedCourse(archiveRestore[1],user,archiveIO));
+      if(path==='/api/courses'&&method==='GET'){
+        const rows=db.prepare(`SELECT c.id,c.revision,c.updated_at,c.owner_id,c.document,u.name AS owner_name,m.role AS member_role,(SELECT COALESCE(SUM(size),0) FROM assets WHERE course_id=c.id) AS media_bytes FROM courses c JOIN users u ON u.id=c.owner_id LEFT JOIN members m ON m.course_id=c.id AND m.user_id=? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE key='archive:'||c.id) AND (c.owner_id=? OR m.user_id=? OR ?='admin') ORDER BY c.updated_at DESC`).all(user.id,user.id,user.id,user.role);
+        return send(200,rows.map(r=>{const d=JSON.parse(r.document);return {id:r.id,title:d.title,description:d.description,tags:d.tags||[],mode:d.mode,chapters:d.chapters.length,blocks:d.chapters.reduce((a,c)=>a+c.blocks.length,0),accent:d.theme.accent,revision:r.revision,updatedAt:r.updated_at,ownerName:r.owner_name,sizeBytes:Buffer.byteLength(r.document)+r.media_bytes,canManage:user.role==='admin'||r.owner_id===user.id,canEdit:user.role==='admin'||r.owner_id===user.id||r.member_role==='editor'};}));
+      }
+      if(path==='/api/courses'&&method==='POST'){
+        const b=await json(req),doc=b.demo?demoCourse():b.course;
+        const errors=validateCourse(doc);if(errors.length)throw httpError(422,'Проверьте структуру курса',errors);
+        // Native import always creates a new identity and checks every embedded asset.
+        const imported=Array.isArray(b.assets)?b.assets:[];if(imported.length>1000)throw httpError(422,'Слишком много материалов');
+        const blobs=new Map();let total=0;
+        for(const a of imported){
+          if(!a||typeof a.base64!=='string'||!doc.assets.some(x=>x.id===a.id))throw httpError(422,'Некорректный материал импорта');
+          const meta=doc.assets.find(x=>x.id===a.id),buf=Buffer.from(a.base64,'base64');total+=buf.length;
+          if(buf.length>assetLimit(meta.mime,config.limits)||(config.limits.totalAssets&&total>config.limits.totalAssets)||!materialMatches(meta.mime,buf))throw httpError(422,'Неподдерживаемое или слишком большое изображение');
+          blobs.set(a.id,{...meta,...media.putBuffer(buf)});
+        }
+        if(doc.assets.some(a=>!blobs.has(a.id)))throw httpError(422,'Для каждого материала нужны данные в assets пакета');
+        const d=structuredClone(doc);d.id=randomUUID();const at=new Date().toISOString();
+        const assetMap=new Map([...blobs].map(([id])=>[id,randomUUID()]));
+        d.assets=d.assets.map(a=>({...a,id:assetMap.get(a.id)}));
+        d.chapters.forEach(ch=>{const old=ch.id;ch.id=randomUUID();assetMap.set(old,ch.id);ch.blocks.forEach(block=>{const old=block.id;block.id=randomUUID();assetMap.set(old,block.id);});});remapAssessmentReferences(d,assetMap);remapCourseMedia(d,assetMap);
+        transaction(db,()=>{
+          db.prepare('INSERT INTO courses VALUES(?,?,?,?,?)').run(d.id,user.id,1,JSON.stringify(d),at);
+          db.prepare('INSERT INTO revisions VALUES(?,?,?,?,?)').run(d.id,1,JSON.stringify(d),user.id,at);
+          for(const a of blobs.values())addAsset(a,assetMap.get(a.id),d.id);
+        });return send(201,{course:d,revision:1,canEdit:true,canManage:true});
+      }
+      const am=path.match(/^\/api\/assets\/([a-f0-9-]{36})$/);
+      if(am&&['GET','HEAD'].includes(method)){
+        const a=db.prepare('SELECT * FROM assets WHERE id=?').get(am[1]);if(!a||!courseAccess(db,a.course_id,user))throw httpError(404,'Материал не найден');
+        await serveMedia(req,res,a,media,{...svgHeaders(a.mime),...(a.mime==='application/octet-stream'?{'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(a.name)}:{}),'Cache-Control':'private, max-age=300'});return;
+      }
+      const chapterCopy=path.match(/^\/api\/courses\/([a-f0-9-]{36})\/chapters\/([a-f0-9-]{36})\/copy$/);
+      if(chapterCopy&&method==='POST'){
+        const [,sourceId,chapterId]=chapterCopy,b=await json(req,16384),sourceRow=courseAccess(db,sourceId,user);
+        if(!sourceRow?.canEdit)throw httpError(403,'Нет доступа к копированию главы');
+        if(typeof b.targetCourseId!=='string'||!/^[a-f0-9-]{36}$/.test(b.targetCourseId)||!Number.isInteger(b.sourceRevision)||!Number.isInteger(b.targetRevision)||b.sourceRevision<1||b.targetRevision<1)throw httpError(422,'Выберите курс и актуальные версии');
+        const targetRow=courseAccess(db,b.targetCourseId,user);if(!targetRow?.canEdit)throw httpError(403,'Нет доступа к изменению выбранного курса');
+        if(sourceRow.revision!==b.sourceRevision||targetRow.revision!==b.targetRevision)throw httpError(409,'Один из курсов изменился. Обновите курсы и повторите копирование.');
+        const prepared=copyChapterToCourse(JSON.parse(sourceRow.document),JSON.parse(targetRow.document),chapterId),materials=[];
+        for(const [oldId,newId]of prepared.assetMap){const asset=db.prepare('SELECT * FROM assets WHERE id=? AND course_id=?').get(oldId,sourceId);if(!asset)throw httpError(409,'Не найден материал исходной главы');materials.push({...asset,newId});}
+        quota(targetRow.id,materials.reduce((n,a)=>n+a.size,0));
+        const saved=saveCourse(db,targetRow,prepared.course,b.targetRevision,user.id,()=>{
+          if(!db.prepare('SELECT 1 FROM courses WHERE id=? AND revision=? AND NOT EXISTS(SELECT 1 FROM settings WHERE key=?)').get(sourceId,b.sourceRevision,'archive:'+sourceId))throw httpError(409,'Исходный курс изменился. Повторите копирование.');
+          for(const asset of materials)addAsset(asset,asset.newId,targetRow.id);
+        });if(!saved)throw httpError(409,'Целевой курс изменился. Обновите список и повторите копирование.');
+        return send(201,{targetCourseId:targetRow.id,chapterId:prepared.chapter.id,revision:saved.revision});
+      }
+      const cleanupRoute=path.match(/^\/api\/courses\/([a-f0-9-]{36})\/assets\/cleanup$/);
+      if(cleanupRoute&&method==='POST'){
+        const id=cleanupRoute[1],row=courseAccess(db,id,user);if(!row?.canEdit)throw httpError(403,'Нет доступа к материалам');const b=await json(req,16384);if(b.revision!==row.revision)throw httpError(409,'Курс уже изменён другим автором');const doc=JSON.parse(row.document),used=new Set(courseMediaEntries(doc).map(e=>e.holder[e.key])),assets=db.prepare('SELECT id,size FROM assets WHERE course_id=?').all(id),unused=assets.filter(a=>!used.has('asset:'+a.id));
+        if(!unused.length)return send(200,{count:0,removed:[],revision:row.revision,course:doc});for(const a of unused)removeCourseAsset(doc,a.id);const saved=saveCourse(db,row,doc,b.revision,user.id,()=>{for(const a of unused)db.prepare('DELETE FROM assets WHERE id=? AND course_id=?').run(a.id,id);});if(!saved)throw httpError(409,'Курс уже изменён другим автором');return send(200,{...saved,count:unused.length,removed:unused.map(a=>a.id),bytes:unused.reduce((n,a)=>n+a.size,0),course:doc});
+      }
+      const assetRoute=path.match(/^\/api\/courses\/([a-f0-9-]{36})\/assets\/([a-f0-9-]{36})$/);
+      if(assetRoute&&['PATCH','DELETE'].includes(method)){
+        const [,id,assetId]=assetRoute,row=courseAccess(db,id,user);if(!row?.canEdit)throw httpError(403,'Нет доступа к изменению материалов');
+        const asset=db.prepare('SELECT * FROM assets WHERE id=? AND course_id=?').get(assetId,id);if(!asset)throw httpError(404,'Материал не найден');
+        const b=await json(req),doc=b.course,errors=validateCourse(doc);if(errors.length||doc.id!==id||!Number.isInteger(b.revision)||b.revision<1)throw httpError(422,'Проверьте курс',errors);
+        if(method==='DELETE'&&(doc.assets.some(a=>a.id===assetId)||mediaUsage(doc,'asset:'+assetId).length))throw httpError(422,'Сначала уберите ссылки на удаляемый файл');
+        if(method==='PATCH'&&(typeof b.name!=='string'||!b.name.trim()||b.name.length>300))throw httpError(422,'Название файла: от 1 до 300 символов');
+        for(const a of doc.assets){const actual=db.prepare('SELECT * FROM assets WHERE id=? AND course_id=?').get(a.id,id);if(!actual||actual.mime!==a.mime||a.name!==(method==='PATCH'&&a.id===assetId?b.name:actual.name))throw httpError(422,'Материал недоступен этому курсу');}
+        const saved=saveCourse(db,row,doc,b.revision,user.id,()=>{if(method==='DELETE')db.prepare('DELETE FROM assets WHERE id=? AND course_id=?').run(assetId,id);else db.prepare('UPDATE assets SET name=? WHERE id=? AND course_id=?').run(b.name,assetId,id);});
+        if(!saved)throw httpError(409,'Курс уже изменён другим автором. Обновите страницу.');return send(200,{...saved,ok:true});
+      }
+      const match=path.match(/^\/api\/courses\/([a-f0-9-]{36})(?:\/(package-link|export|export-link|question-download-link|share|history|restore|members|assets|copy))?$/);
+      if(match){
+        const [,id,action]=match,row=courseAccess(db,id,user);if(!row)throw httpError(404,'Курс не найден или нет доступа');
+        if(!action&&method==='GET')return send(200,{course:JSON.parse(row.document),revision:row.revision,canEdit:row.canEdit,canManage:row.canManage});
+        if(action==='copy'&&method==='POST'){
+          if(!row.canEdit)throw httpError(403,'Нет доступа к копированию курса');
+          const assets=db.prepare('SELECT * FROM assets WHERE course_id=?').all(id),source=JSON.parse(row.document);if(source.assets.some(a=>!assets.some(x=>x.id===a.id)))throw httpError(409,'Материалы курса изменились. Обновите страницу.');source.assets=assets.map(a=>({id:a.id,name:a.name,mime:a.mime}));
+          const {course:d,assetMap}=copyCourseDocument(source),at=new Date().toISOString();transaction(db,()=>{db.prepare('INSERT INTO courses VALUES(?,?,?,?,?)').run(d.id,user.id,1,JSON.stringify(d),at);db.prepare('INSERT INTO revisions VALUES(?,?,?,?,?)').run(d.id,1,JSON.stringify(d),user.id,at);for(const a of assets)addAsset(a,assetMap.get(a.id),d.id);});return send(201,{course:d,revision:1,canEdit:true,canManage:true});
+        }
+        if(action==='share'){
+          if(!row.canManage)throw httpError(403,'Управление ссылкой доступно владельцу и администратору');if(!['GET','POST','DELETE'].includes(method))throw httpError(405,'Метод не поддерживается');const b=method==='POST'?await json(req,16384):{};return send(200,await manageShare(id,method,b,{get:async(sql,...args)=>db.prepare(sql).get(...args),run:async(sql,...args)=>db.prepare(sql).run(...args)}));
+        }
+        if(action==='package-link'&&method==='POST'){const body=await json(req,16384);return send(201,await issueDeliveryDownload(row,body,{run:async(sql,...args)=>db.prepare(sql).run(...args)}));}
+        if(action==='question-download-link'&&method==='POST'){const body=await json(req,Math.ceil(config.limits.questionBytes*1.4));return send(201,await issueQuestionDownload(id,body,{run:async(sql,...args)=>db.prepare(sql).run(...args),limit:config.limits.questionBytes}));}
+        if(action==='export-link'&&method==='POST'){
+          const b=await json(req),doc=b.course||JSON.parse(row.document),errors=validateCourse(doc);if(errors.length||doc.id!==id)throw httpError(422,'Проверьте исходник курса',errors);for(const a of doc.assets)if(!db.prepare('SELECT 1 FROM assets WHERE id=? AND course_id=?').get(a.id,id))throw httpError(422,'Материал недоступен этому курсу');const full=await completeSourceLibrary(doc,async(sql,...args)=>db.prepare(sql).all(...args));return send(201,await issueDownload(full,{run:async(sql,...args)=>db.prepare(sql).run(...args)},b.format||'json'));
+        }
+        if(action==='export'&&method==='GET'){
+          const doc=await completeSourceLibrary(JSON.parse(row.document),async(sql,...args)=>db.prepare(sql).all(...args)),response=await downloads.source(doc,{format:'json',method});res.writeHead(response.status,Object.fromEntries(response.headers));await pipeline(Readable.fromWeb(response.body),res);return;
+        }
+        if(action==='assets'&&method==='GET')return send(200,db.prepare('SELECT id,name,mime,size FROM assets WHERE course_id=? ORDER BY name').all(id));
+        if(action==='history'&&method==='GET')return send(200,db.prepare('SELECT r.revision,r.created_at AS createdAt,u.name AS authorName FROM revisions r JOIN users u ON u.id=r.author_id WHERE r.course_id=? ORDER BY r.revision DESC LIMIT 50').all(id));
+        if(action==='members'){
+          if(!row.canManage)throw httpError(403,'Управление доступом доступно владельцу и администратору');
+          if(method==='GET')return send(200,db.prepare('SELECT m.user_id AS userId,m.role,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE course_id=?').all(id));
+          if(method==='POST'){
+            const b=await json(req,16384);const target=typeof b.email==='string'?db.prepare('SELECT id FROM users WHERE email=?').get(b.email.toLowerCase().trim()):null;
+            if(!target)throw httpError(404,'Пользователь с таким email не найден. Сначала создайте аккаунт.');
+            if(target.id===row.owner_id)throw httpError(400,'Владелец уже имеет полный доступ');
+            if(!['editor','viewer','remove'].includes(b.role))throw httpError(400,'Некорректная роль');
+            if(b.role==='remove')db.prepare('DELETE FROM members WHERE course_id=? AND user_id=?').run(id,target.id);
+            else db.prepare('INSERT INTO members VALUES(?,?,?) ON CONFLICT(course_id,user_id) DO UPDATE SET role=excluded.role').run(id,target.id,b.role);
+            return send(200,{ok:true});
+          }
+        }
+        if(!row.canEdit)throw httpError(403,'У вас доступ только для просмотра');
+        if(action==='assets'&&method==='POST'){
+          const mime=req.headers['content-type']?.split(';')[0],limit=assetLimit(mime,config.limits);if(!mime||(!mime.startsWith('image/')&&mime!=='video/mp4'&&mime!=='application/octet-stream'))throw httpError(415,'Неподдерживаемый тип');if(Number(req.headers['content-length']||0)>limit){req.resume();throw httpError(413,'Файл превышает '+limit/1048576+' МБ');}
+          const stored=await media.receive(req,limit,mime,(head,info)=>materialMatches(mime,head,info));quota(id,stored.size);const existing=db.prepare('SELECT id,name,mime,size FROM assets WHERE course_id=? AND mime=? AND sha256=?').get(id,mime,stored.sha256);if(existing&&req.headers['x-source-restore']!=='true')return send(200,{...existing,deduplicated:true});let name;try{name=decodeURIComponent(req.headers['x-file-name']||'file');}catch{throw httpError(400,'Некорректное имя');}if(!name.trim()||/[\x00-\x1f]/.test(name))throw httpError(400,'Некорректное имя');const asset={id:randomUUID(),name:name.slice(0,300),mime};addAsset({...asset,...stored},asset.id,id);return send(201,{...asset,size:stored.size});
+        }
+        if(!action&&method==='PUT'){
+          const b=await json(req),errors=validateCourse(b.course);
+          if(errors.length)throw httpError(422,'Проверьте данные курса',errors);
+          if(b.course.id!==id||!Number.isInteger(b.revision)||b.revision<1)throw httpError(400,'Некорректные ID курса или версия');
+          for(const a of b.course.assets)if(!db.prepare('SELECT 1 FROM assets WHERE id=? AND course_id=? AND name=? AND mime=?').get(a.id,id,a.name,a.mime))throw httpError(422,'Материал недоступен этому курсу');
+          const saved=saveCourse(db,row,b.course,b.revision,user.id);if(!saved)throw httpError(409,'Курс уже изменён другим автором. Ваши правки остались в редакторе.');return send(200,saved);
+        }
+        if(action==='restore'&&method==='POST'){
+          const b=await json(req,16384);if(!Number.isInteger(b.revision)||!Number.isInteger(b.targetRevision))throw httpError(400,'Некорректная версия');
+          const old=db.prepare('SELECT document FROM revisions WHERE course_id=? AND revision=?').get(id,b.targetRevision);if(!old)throw httpError(404,'Версия не найдена');
+          const doc=JSON.parse(old.document);for(const a of doc.assets){const actual=db.prepare('SELECT name,mime FROM assets WHERE id=? AND course_id=?').get(a.id,id);if(!actual)throw httpError(409,'В этой версии есть удалённые из библиотеки файлы. Восстановление недоступно.');a.name=actual.name;a.mime=actual.mime;}
+          const saved=saveCourse(db,row,doc,b.revision,user.id);if(!saved)throw httpError(409,'Курс уже изменён. Обновите страницу.');return send(200,saved);
+        }
+        if(!action&&method==='DELETE'){
+          const b=await json(req,16384);return send(200,await archiveCourse(row,b.revision,user,archiveIO));
+        }
+      }
+      throw httpError(404,'Действие не найдено');
+    }catch(e){if(!req.complete)req.resume();if(!e.status)console.error('Request failed',e.message);if(!res.headersSent)send(e.status||500,{error:e.status?e.message:'Ошибка сервера',details:e.details});else res.destroy(e);}
+  });
+  server.requestTimeout=config.timeout;server.headersTimeout=15000;
+  server.on('close',()=>{clearInterval(archiveTimer);db.close();releaseLock();});return {server,db};
+}

@@ -1,0 +1,6 @@
+import {readFileSync,writeFileSync,unlinkSync,existsSync,mkdirSync} from 'node:fs';
+import {resolve,dirname} from 'node:path';
+import {randomUUID} from 'node:crypto';
+const active=new Set(),stamp=pid=>{try{return readFileSync('/proc/'+pid+'/stat','utf8').split(') ')[1].split(' ')[19];}catch{return null;}};
+export function assertStopped(file){if(file===':memory:')return;const path=resolve(file)+'.lock';if(active.has(path))throw Error('Database already open');if(!existsSync(path))return;const old=JSON.parse(readFileSync(path,'utf8'));if(old.pid===process.pid||(old.stamp&&stamp(old.pid)!==old.stamp)){unlinkSync(path);return;}try{process.kill(old.pid,0);}catch(e){if(e.code==='ESRCH'){unlinkSync(path);return;}throw e;}throw Error('Course Studio is running. Stop it first.');}
+export function acquireLock(file){if(file===':memory:')return()=>{};mkdirSync(dirname(resolve(file)),{recursive:true});assertStopped(file);const path=resolve(file)+'.lock',token=randomUUID();writeFileSync(path,JSON.stringify({pid:process.pid,stamp:stamp(process.pid),token}),{flag:'wx',mode:0o600});active.add(path);return()=>{active.delete(path);try{if(JSON.parse(readFileSync(path,'utf8')).token===token)unlinkSync(path);}catch{}};}

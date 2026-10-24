@@ -1,0 +1,1 @@
+export function addCourseTagsSchema(schema){schema.properties.tags={type:'array',uniqueItems:true,items:{type:'string',minLength:1,maxLength:60,pattern:'^\\S(?:[^\\u0000-\\u001f\\u007f]*\\S)?$'}};schema.properties.protectText={type:'boolean',default:false};return schema;}

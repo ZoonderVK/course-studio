@@ -1,0 +1,10 @@
+import {clientLimits} from './client-config.js';
+import {el} from './dom.js?v=nested-lists-55';
+export async function workbookDownload({title,filename,createBlob,issueFile,button}){
+ const content=el('div',{class:'dialog-content workbook-download-content',role:'status','aria-busy':'true'},el('p',{},'Подготавливаем XLSX…')),d=el('dialog',{class:'dialog','aria-label':title},el('div',{class:'dialog-header'},el('h2',{},title),button('Закрыть',()=>d.close(),'ghost')),content);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+ try{const blob=await createBlob();if(!issueFile)throw Error('Не удалось подключить скачивание. Обновите страницу курса.');const ticket=await issueFile(blob,filename);if(!d.isConnected)return;const url=new URL(ticket.path,location.origin).href;
+  const link=el('a',{class:'button primary workbook-download-link',href:url,target:'_blank',rel:'noopener noreferrer',download:ticket.filename||filename},'↓ Скачать XLSX'),input=el('input',{class:'input',value:url,readonly:'','aria-label':'Ссылка для скачивания XLSX'}),note=el('p',{class:'inline-help'},'Файл готов. Нажмите «Скачать XLSX». Ссылка открывается отдельно и действует 10 минут.');
+  content.replaceChildren(el('p',{},'Готово к скачиванию'),link,note,input,button('Скопировать ссылку',async()=>{try{await navigator.clipboard.writeText(url);note.textContent='Ссылка скопирована.';}catch{input.focus();input.select();note.textContent='Скопируйте выделенную ссылку сочетанием Ctrl+C.';}},'secondary'));
+ }catch(e){content.replaceChildren(el('p',{class:'dialog-error',role:'alert'},e.message));}finally{content.setAttribute('aria-busy','false');}return d;
+}
+export async function workbookPayload(blob,filename){if(blob.size>clientLimits.questionBytes)throw Error('XLSX превышает лимит скачивания '+clientLimits.questionBytes/1048576+' МБ. Уменьшите объём текстов вопросов.');const bytes=new Uint8Array(await blob.arrayBuffer());let value='';for(let i=0;i<bytes.length;i+=8192)value+=String.fromCharCode(...bytes.subarray(i,i+8192));return {filename,base64:btoa(value)};}
