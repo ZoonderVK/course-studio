@@ -9,7 +9,7 @@ import {createScormAPI} from '../public/scorm-api.js';
 import {createScormReporter} from '../public/scorm-reporting.js';
 import {ScormMock} from './scorm-api-mock.mjs';
 
-const launch=readFileSync(new URL('../public/package-launch.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
+const launch=readFileSync(new URL('../public/package-launch.js',import.meta.url),'utf8').replace(/\r\n/g,'\n').replace(/^import .*;\n/gm,'');
 const flush=async()=>{for(let i=0;i<6;i++)await Promise.resolve();};
 async function fixture({policy='ask',mode='normal',entry='ab-initio',saved=true,stale=false}={}){
  const course=newCourse();addCourseChapter(course,{title:'Вторая'});addCourseChapter(course,{title:'Итог'});
