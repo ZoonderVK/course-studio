@@ -1,0 +1,2 @@
+import {el} from './dom.js?v=nested-lists-55';
+export function courseCardArt(course){return el('div',{class:'card-art','data-course-mode':course.mode,style:{background:course.accent},'aria-hidden':'true'},el('div',{class:'course-cover-pages'},...Array.from({length:course.mode==='single'?1:3},()=>el('span',{class:'course-cover-page'},el('i'),el('i'),el('i')))),el('span',{class:'art-letter'},course.title.slice(0,1)));}

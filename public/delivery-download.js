@@ -1,0 +1,6 @@
+import {el} from './dom.js?v=nested-lists-55';
+export async function deliveryDownloadDialog(issueLink){
+ const body=el('div',{class:'dialog-content',role:'status','aria-busy':'true'},el('p',{},'Подготавливаем пакет курса…')),dialog=el('dialog',{class:'dialog','aria-label':'Экспорт курса'});dialog.append(el('div',{class:'dialog-header'},el('h2',{},'Экспорт курса'),el('button',{type:'button',class:'button ghost',onclick:()=>dialog.close()},'Закрыть')),body);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();
+ try{const ticket=await issueLink();if(!dialog.isConnected)return dialog;const url=new URL(ticket.path,location.origin).href;body.replaceChildren(el('p',{},'Ссылка на пакет готова'),el('a',{class:'button primary',href:url,target:'_blank',rel:'noopener noreferrer',download:ticket.filename},'↓ Скачать ZIP'),el('p',{class:'inline-help'},'Ссылка действует 10 минут. Сборка архива начнётся при скачивании. Если измените курс, создайте новую ссылку.'),el('input',{class:'input',value:url,readonly:'','aria-label':'Ссылка на ZIP курса'}));}
+ catch(error){body.replaceChildren(el('p',{class:'dialog-error',role:'alert'},error.message));}finally{body.setAttribute('aria-busy','false');}return dialog;
+}

@@ -1,0 +1,10 @@
+import {validRichFields,richPlainText} from './rich-model.js';
+// Conversation payload with optional rich text shared by authoring, validation and portable players.
+export const DIALOGUE_LIMIT=200;
+const uuid=()=>crypto.randomUUID(),isId=value=>typeof value==='string'&&/^[a-f0-9-]{36}$/.test(value),text=(value,max)=>typeof value==='string'&&value.length<=max;
+export function newDialogueMessage(side='left'){return {id:uuid(),side,body:side==='left'?'Здравствуйте! Подскажите, как это работает?':'Конечно. Давайте разберёмся вместе.'};}
+export function newDialogueContent(){return {body:'',left:{name:'Собеседник',src:'',showAvatar:true,color:''},right:{name:'Вы',src:'',showAvatar:true,color:''},messages:[newDialogueMessage('left'),newDialogueMessage('right')]};}
+export function dialogueAuthor(content,message){return message.author??content[message.side].name;}
+export function renameDialogueSide(content,side,name){if(!['left','right'].includes(side))return;content[side].name=name;for(const message of content.messages)if(message.side===side){delete message.author;if(message.rich)delete message.rich.author;}}
+export function validDialogue(content,safeMedia){if(!content||!text(content.body,100000))return false;for(const side of ['left','right']){const s=content[side];if(!s||!text(s.name,120)||!safeMedia(s.src)||typeof s.showAvatar!=='boolean'||!(s.color===''||/^#[a-f0-9]{6}$/i.test(s.color)))return false;}return Array.isArray(content.messages)&&content.messages.length>=1&&content.messages.length<=DIALOGUE_LIMIT&&new Set(content.messages.map(m=>m?.id)).size===content.messages.length&&content.messages.every(m=>m&&isId(m.id)&&['left','right'].includes(m.side)&&text(m.body,100000)&&(m.author===undefined||text(m.author,120))&&validRichFields(m.rich,['author','body'])&&(m.rich?.author===undefined||richPlainText(m.rich.author).length<=120));}
+export function dialogueInk(color){const rgb=color.slice(1).match(/../g).map(v=>{const c=parseInt(v,16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]>.179?'#18212b':'#ffffff';}

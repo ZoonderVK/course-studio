@@ -1,0 +1,35 @@
+{
+  "format": "course-studio",
+  "version": 1,
+  "course": {
+    "schemaVersion": 1,
+    "id": "bdc1bad6-4227-43af-9e23-af5301b77729",
+    "title": "Мой первый лонгрид",
+    "description": "",
+    "mode": "single",
+    "theme": {
+      "accent": "#7560d3",
+      "background": "#f5f3ee",
+      "surface": "#ffffff",
+      "text": "#292834",
+      "font": "system",
+      "radius": 16,
+      "shadow": "soft",
+      "borderColor": "#e8e4ef",
+      "borderWidth": 1,
+      "contentWidth": 820,
+      "fontSize": 18,
+      "lineHeight": 1.7
+    },
+    "chapters": [
+      {
+        "id": "7cd16602-7c12-4add-a2dc-a6ee936333fa",
+        "title": "Лонгрид",
+        "description": "",
+        "blocks": []
+      }
+    ],
+    "assets": []
+  },
+  "assets": []
+}

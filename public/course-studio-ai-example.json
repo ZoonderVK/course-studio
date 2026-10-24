@@ -1,0 +1,253 @@
+{
+  "format": "course-studio",
+  "version": 1,
+  "course": {
+    "schemaVersion": 1,
+    "id": "10000000-0000-4000-8000-000000000107",
+    "title": "Как составить понятную инструкцию",
+    "description": "Практика ясных инструкций: цель, действия и проверка результата.",
+    "mode": "chapters",
+    "assessmentDefaults": {
+      "shuffleQuestions": false,
+      "shuffleAnswers": true
+    },
+    "blockAnimation": true,
+    "theme": {
+      "accent": "#7560d3",
+      "background": "#f5f3ee",
+      "surface": "#ffffff",
+      "text": "#292834",
+      "font": "system",
+      "radius": 16,
+      "shadow": "soft",
+      "borderColor": "#e8e4ef",
+      "borderWidth": 1,
+      "contentWidth": 820,
+      "fontSize": 18,
+      "lineHeight": 1.7
+    },
+    "chapters": [
+      {
+        "id": "10000000-0000-4000-8000-000000000108",
+        "title": "От задачи к действию",
+        "description": "Составьте инструкцию, которую можно выполнить без уточнений.",
+        "blocks": [
+          {
+            "id": "10000000-0000-4000-8000-000000000109",
+            "type": "text",
+            "version": 1,
+            "content": {
+              "heading": "Сначала — результат",
+              "body": "После этого урока вы сможете написать инструкцию из трёх проверяемых шагов.\n\nНачните с результата: что именно человек должен получить после выполнения? Затем опишите действия в порядке выполнения и способ проверить итог."
+            },
+            "style": {}
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000110",
+            "type": "list",
+            "version": 1,
+            "content": {
+              "mode": "numbered",
+              "start": 1,
+              "layout": "vertical",
+              "icon": "check",
+              "customIcon": "",
+              "columns": 4,
+              "itemStyle": {},
+              "items": [
+                {
+                  "id": "10000000-0000-4000-8000-000000000111",
+                  "heading": "Опишите результат",
+                  "body": "Что должно получиться после выполнения?",
+                  "style": {}
+                },
+                {
+                  "id": "10000000-0000-4000-8000-000000000112",
+                  "heading": "Проверьте действия",
+                  "body": "Назовите действия в порядке выполнения и проверяемый итог.",
+                  "style": {}
+                }
+              ]
+            },
+            "style": {}
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000113",
+            "type": "image",
+            "version": 1,
+            "content": {
+              "src": "",
+              "alt": "Нужно подготовить: простую горизонтальную схему из трёх подписанных этапов «Цель → Действия → Проверка», без мелкого текста, контрастную, в цветах темы. Соотношение 16:9.",
+              "caption": "Схема: от цели к проверяемому результату.",
+              "heading": "",
+              "layout": "full",
+              "body": "Добавьте текст рядом с изображением.",
+              "imageWidth": 45
+            },
+            "style": {}
+          },
+          {
+            "id": "10000000-0000-4000-8000-000000000114",
+            "type": "check-test",
+            "version": 1,
+            "content": {
+              "testKind": "intermediate",
+              "chapterRules": [],
+              "title": "Проверим ясность",
+              "intro": "Пройдите тест, чтобы закрепить свои знания.",
+              "showCover": false,
+              "cover": "",
+              "attemptLimit": 1,
+              "unlimitedRule": "first",
+              "passPercent": 80,
+              "allowSuccess": true,
+              "allowFailure": true,
+              "shuffleQuestions": false,
+              "feedbackMode": "individual",
+              "correctFeedback": "Верно!",
+              "incorrectFeedback": "Неверно!",
+              "successText": "Отличная работа! Вы справились с проверкой знаний.",
+              "failureText": "Есть темы, к которым стоит вернуться. Повторите материал и попробуйте ещё раз.",
+              "questions": [
+                {
+                  "id": "10000000-0000-4000-8000-000000000115",
+                  "type": "single",
+                  "prompt": "Какая инструкция позволяет проверить результат?",
+                  "image": "",
+                  "shuffleAnswers": true,
+                  "feedback": "custom",
+                  "correctFeedback": "Верно: есть действие и наблюдаемый результат.",
+                  "incorrectFeedback": "«Как обычно» не описывает действие и не даёт способа проверить итог.",
+                  "options": [
+                    {
+                      "id": "10000000-0000-4000-8000-000000000116",
+                      "body": "Сохраните файл и убедитесь, что он появился в выбранной папке.",
+                      "image": "",
+                      "correct": true
+                    },
+                    {
+                      "id": "10000000-0000-4000-8000-000000000117",
+                      "body": "Обработайте документ как обычно.",
+                      "image": "",
+                      "correct": false
+                    }
+                  ]
+                }
+              ]
+            },
+            "style": {}
+          }
+        ]
+      },
+      {
+        "id": "10000000-0000-4000-8000-000000000118",
+        "kind": "final-test",
+        "title": "Итоговый тест",
+        "description": "",
+        "blocks": [
+          {
+            "id": "10000000-0000-4000-8000-000000000119",
+            "type": "final-test",
+            "version": 1,
+            "content": {
+              "testKind": "intermediate",
+              "chapterRules": [],
+              "title": "Итоговый тест",
+              "intro": "Проверьте, как вы усвоили материал курса.",
+              "showCover": false,
+              "cover": "",
+              "attemptLimit": 1,
+              "unlimitedRule": "first",
+              "passPercent": 80,
+              "allowSuccess": true,
+              "allowFailure": true,
+              "shuffleQuestions": false,
+              "feedbackMode": "individual",
+              "correctFeedback": "Верно!",
+              "incorrectFeedback": "Неверно!",
+              "successText": "Отличная работа! Вы справились с проверкой знаний.",
+              "failureText": "Есть темы, к которым стоит вернуться. Повторите материал и попробуйте ещё раз.",
+              "questions": [
+                {
+                  "id": "10000000-0000-4000-8000-000000000120",
+                  "type": "single",
+                  "prompt": "Что должно быть в понятной инструкции?",
+                  "image": "",
+                  "shuffleAnswers": true,
+                  "feedback": "inherit",
+                  "correctFeedback": "Верно!",
+                  "incorrectFeedback": "Неверно!",
+                  "options": [
+                    {
+                      "id": "10000000-0000-4000-8000-000000000121",
+                      "body": "Результат, последовательные действия и проверка.",
+                      "image": "",
+                      "correct": true
+                    },
+                    {
+                      "id": "10000000-0000-4000-8000-000000000122",
+                      "body": "Только общее описание темы.",
+                      "image": "",
+                      "correct": false
+                    }
+                  ]
+                },
+                {
+                  "id": "10000000-0000-4000-8000-000000000123",
+                  "type": "single",
+                  "prompt": "Какая инструкция позволяет проверить результат?",
+                  "image": "",
+                  "shuffleAnswers": true,
+                  "feedback": "custom",
+                  "correctFeedback": "Верно: есть действие и наблюдаемый результат.",
+                  "incorrectFeedback": "«Как обычно» не описывает действие и не даёт способа проверить итог.",
+                  "options": [
+                    {
+                      "id": "10000000-0000-4000-8000-000000000116",
+                      "body": "Сохраните файл и убедитесь, что он появился в выбранной папке.",
+                      "image": "",
+                      "correct": true
+                    },
+                    {
+                      "id": "10000000-0000-4000-8000-000000000117",
+                      "body": "Обработайте документ как обычно.",
+                      "image": "",
+                      "correct": false
+                    }
+                  ],
+                  "source": {
+                    "blockId": "10000000-0000-4000-8000-000000000114",
+                    "questionId": "10000000-0000-4000-8000-000000000115"
+                  }
+                }
+              ],
+              "bankEnabled": false,
+              "sampleSize": 1,
+              "pins": []
+            },
+            "style": {}
+          }
+        ]
+      }
+    ],
+    "assets": [],
+    "navigation": {
+      "showMenu": true,
+      "showChapterNumber": true,
+      "mode": "sequential"
+    },
+    "exportSettings": {
+      "format": "scorm2004",
+      "identifier": "course_studio_ai_example",
+      "title": "Как составить понятную инструкцию",
+      "description": "Практика ясных инструкций: цель, действия и проверка результата.",
+      "language": "ru",
+      "version": "1.0",
+      "durationMinutes": 30,
+      "completionRule": "finish",
+      "successRule": "finish-pass",
+      "resume": "resume"
+    }
+  },
+  "assets": []
+}
