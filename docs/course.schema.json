@@ -1206,18 +1206,6 @@
                               "author": {
                                 "type": "string",
                                 "maxLength": 120
-                              },
-                              "rich": {
-                                "type": "object",
-                                "properties": {
-                                  "author": {
-                                    "$ref": "#/$defs/rich"
-                                  },
-                                  "body": {
-                                    "$ref": "#/$defs/rich"
-                                  }
-                                },
-                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -1981,6 +1969,34 @@
                         "height",
                         "cards"
                       ]
+                    },
+                    "style": {
+                      "$ref": "#/$defs/style"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "version",
+                    "content",
+                    "style"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9-]{36}$"
+                    },
+                    "type": {
+                      "const": "dialogue-trainer"
+                    },
+                    "version": {
+                      "const": 1
                     },
                     "style": {
                       "$ref": "#/$defs/style"
@@ -4473,6 +4489,322 @@
                     "content",
                     "style"
                   ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9-]{36}$"
+                    },
+                    "type": {
+                      "const": "dialogue-trainer"
+                    },
+                    "version": {
+                      "const": 1
+                    },
+                    "content": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 300,
+                          "minLength": 1
+                        },
+                        "passScore": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "startId": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9-]{36}$"
+                        },
+                        "backgrounds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9-]{36}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "src": {
+                                "type": "string",
+                                "anyOf": [
+                                  {
+                                    "const": ""
+                                  },
+                                  {
+                                    "pattern": "^asset:[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "pattern": "^https://",
+                                    "format": "uri"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "src"
+                            ]
+                          },
+                          "maxItems": 500,
+                          "minItems": 0
+                        },
+                        "characters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9-]{36}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "emotions": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9-]{36}$"
+                                    },
+                                    "name": {
+                                      "type": "string",
+                                      "maxLength": 120
+                                    },
+                                    "src": {
+                                      "type": "string",
+                                      "anyOf": [
+                                        {
+                                          "const": ""
+                                        },
+                                        {
+                                          "pattern": "^asset:[a-f0-9-]{36}$"
+                                        },
+                                        {
+                                          "pattern": "^https://",
+                                          "format": "uri"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "name",
+                                    "src"
+                                  ]
+                                },
+                                "maxItems": 100,
+                                "minItems": 1
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "emotions"
+                            ]
+                          },
+                          "maxItems": 200,
+                          "minItems": 0
+                        },
+                        "cards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9-]{36}$"
+                              },
+                              "type": {
+                                "enum": [
+                                  "info",
+                                  "speech",
+                                  "choice",
+                                  "result"
+                                ]
+                              },
+                              "title": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "body": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "backgroundId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "const": ""
+                                  }
+                                ]
+                              },
+                              "characterId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "const": ""
+                                  }
+                                ]
+                              },
+                              "emotionId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "const": ""
+                                  }
+                                ]
+                              },
+                              "next": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "const": ""
+                                  }
+                                ]
+                              },
+                              "shuffle": {
+                                "type": "boolean"
+                              },
+                              "x": {
+                                "type": "number",
+                                "minimum": -20000,
+                                "maximum": 20000
+                              },
+                              "y": {
+                                "type": "number",
+                                "minimum": -20000,
+                                "maximum": 20000
+                              },
+                              "answers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9-]{36}$"
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                      "maxLength": 10000
+                                    },
+                                    "points": {
+                                      "type": "integer",
+                                      "minimum": -1000000,
+                                      "maximum": 1000000
+                                    },
+                                    "next": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9-]{36}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "text",
+                                    "points",
+                                    "next"
+                                  ]
+                                },
+                                "maxItems": 2000,
+                                "minItems": 0
+                              },
+                              "rich": {
+                                "type": "object",
+                                "properties": {
+                                  "body": {
+                                    "$ref": "#/$defs/rich"
+                                  }
+                                },
+                                "required": [],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "type",
+                              "title",
+                              "body",
+                              "backgroundId",
+                              "characterId",
+                              "emotionId",
+                              "next",
+                              "shuffle",
+                              "x",
+                              "y",
+                              "answers"
+                            ]
+                          },
+                          "maxItems": 500,
+                          "minItems": 2
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "passScore",
+                        "startId",
+                        "backgrounds",
+                        "characters",
+                        "cards"
+                      ]
+                    },
+                    "style": {
+                      "$ref": "#/$defs/style"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "trainerSource": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9-]{36}$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "revision"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "version",
+                    "content",
+                    "style"
+                  ]
                 }
               ]
             }
@@ -4615,14 +4947,6 @@
             "left",
             "right"
           ]
-        },
-        "imageFit": {
-          "enum": [
-            "contain",
-            "cover",
-            "fill"
-          ],
-          "description": "Отображение изображения обложки. По умолчанию contain — целиком, без обрезки."
         }
       },
       "required": [
@@ -4736,6 +5060,12 @@
     },
     "protectText": {
       "type": "boolean"
+    },
+    "kind": {
+      "enum": [
+        "course",
+        "dialogue-trainer"
+      ]
     }
   },
   "required": [
@@ -5111,18 +5441,6 @@
                   "author": {
                     "type": "string",
                     "maxLength": 120
-                  },
-                  "rich": {
-                    "type": "object",
-                    "properties": {
-                      "author": {
-                        "$ref": "#/$defs/rich"
-                      },
-                      "body": {
-                        "$ref": "#/$defs/rich"
-                      }
-                    },
-                    "additionalProperties": false
                   }
                 },
                 "required": [

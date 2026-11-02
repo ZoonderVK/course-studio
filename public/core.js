@@ -1,3 +1,4 @@
+import {newTrainer,validTrainer,remapTrainer} from './trainer-model.js';
 import {validEmbedOptions} from './embed-model.js';
 import {validCourseTags} from './course-tags.js';
 import {validExportSettings} from './export-model.js';
@@ -169,6 +170,7 @@ export function duplicateAccordionItem(content,index){
 export function mediaUsage(course,src){return courseMediaEntries(course).filter(e=>e.holder[e.key]===src);}
 export function replaceMedia(course,oldSrc,newSrc){const uses=mediaUsage(course,oldSrc);for(const {holder,key}of uses)holder[key]=newSrc;return uses.length;}
 export function removeCourseAsset(course,id){replaceMedia(course,'asset:'+id,'');course.assets=course.assets.filter(a=>a.id!==id);}
+registerBlock({type:'dialogue-trainer',label:'Диалоговые тренажёры',icon:'⑂',group:'Интерактив',interactive:true,studyUnits:()=>1,defaults:newTrainer,fields:[{kind:'trainer'}],validate:c=>validTrainer(c,safeMedia),render:'dialogue-trainer'});
 export const supportsRequired=def=>!!def?.interactive&&!def.assessment&&typeof def.studyUnits==='function';
 export function contentTarget(content,path){
  const dialogue='messages\\.\\d+\\.(?:author|body)',text='(?:heading|body|caption)',table='rows\\.\\d+\\.\\d+\\.body',part='parts\\.\\d+\\.(?:'+text+'|'+table+'|'+dialogue+')';
@@ -187,6 +189,7 @@ export function courseMediaEntries(c){
  for(const [i,ch]of asList(c?.chapters).entries())for(const [j,b]of asList(ch?.blocks).entries()){
   const base=`chapters.${i}.blocks.${j}.content`,parts=(holder,path)=>{for(const [n,p]of asList(holder?.parts).entries())if(p?.kind==='dialogue')dialogue(p,`${path}.parts.${n}`);};
   if(b?.type==='dialogue')dialogue(b.content,base);
+  if(b?.type==='dialogue-trainer'){for(const [k,bg]of asList(b.content?.backgrounds).entries())add(bg,'src',`${base}.backgrounds.${k}.src`);for(const [k,p]of asList(b.content?.characters).entries())for(const [m,e]of asList(p.emotions).entries())add(e,'src',`${base}.characters.${k}.emotions.${m}.src`);}
   if(['accordion','tabs'].includes(b?.type))for(const [k,item]of asList(b.content?.items).entries())parts(item,`${base}.items.${k}`);
   if(b?.type==='steps')for(const [k,step]of asList(b.content?.steps).entries())parts(step,`${base}.steps.${k}`);
   if(b?.type==='flip-cards')for(const [k,card]of asList(b.content?.cards).entries())for(const side of ['front','back'])parts(card?.[side],`${base}.cards.${k}.${side}`);
@@ -237,6 +240,8 @@ export function validateCourse(c) {
   if(c.tags!==undefined&&!validCourseTags(c.tags))fail('tags','Теги: уникальные названия от 1 до 60 символов');
   if(c.exportSettings!==undefined&&!validExportSettings(c.exportSettings))fail('exportSettings','Проверьте настройки экспорта SCORM / HTML');
   if(c.protectText!==undefined&&typeof c.protectText!=='boolean')fail('protectText','Проверьте защиту текста от копирования');
+  if(c.kind!==undefined&&!['course','dialogue-trainer'].includes(c.kind))fail('kind','Неизвестный тип проекта');
+  if(c.kind==='dialogue-trainer'&&(c.chapters?.length!==1||c.chapters[0]?.blocks?.length!==1||c.chapters[0]?.blocks[0]?.type!=='dialogue-trainer'))fail('kind','Тренажёр должен содержать один сценарий');
   if(c.blockAnimation!==undefined&&typeof c.blockAnimation!=='boolean')fail('blockAnimation','Проверьте анимацию блоков');
   if(c.assessmentDefaults!==undefined&&(!c.assessmentDefaults||typeof c.assessmentDefaults!=='object'||Array.isArray(c.assessmentDefaults)||Object.keys(c.assessmentDefaults).some(k=>!['shuffleQuestions','shuffleAnswers'].includes(k))||['shuffleQuestions','shuffleAnswers'].some(k=>typeof c.assessmentDefaults[k]!=='boolean')))fail('assessmentDefaults','Проверьте настройки тестов по умолчанию');
   if(c.themeChoice!==undefined&&!boundedText(c.themeChoice,100))fail('themeChoice','Некорректный идентификатор темы');
@@ -270,6 +275,7 @@ export function validateCourse(c) {
       if(b.type==='final-test'&&ch.kind!=='final-test')fail(bp,'Итоговый тест добавляется в структуру курса');
       unique(b.id,`${bp}.id`);const def=blockRegistry.get(b.type);
       if(!def||b.version!==1){fail(bp,'Неизвестный тип или версия блока');return;}
+      if(b.trainerSource!==undefined&&(b.type!=='dialogue-trainer'||!idOk(b.trainerSource?.id)||!Number.isInteger(b.trainerSource?.revision)||b.trainerSource.revision<1))fail(bp+'.trainerSource','Некорректная связь с диалогом');
       if(b.required!==undefined&&(typeof b.required!=='boolean'||(b.required&&!supportsRequired(def))))fail(`${bp}.required`,'Обязательное изучение доступно интерактивам с правилами прохождения');
       if(!def.validate(b.content))fail(`${bp}.content`,'Содержимое не соответствует типу блока');
       if(!validateStyle(b.style,true))fail(`${bp}.style`,'Некорректные стили блока');
@@ -283,14 +289,14 @@ export function duplicateChapter(course,id){
  const source=course.chapters[index];if(course.chapters.reduce((n,ch)=>n+ch.blocks.length,0)+source.blocks.length>2000)return null;
  const copy=structuredClone(source),ids=new Map();const fresh=value=>{if(!ids.has(value))ids.set(value,uid());return ids.get(value);};
  function visit(value){if(!value||typeof value!=='object')return;for(const [key,child]of Object.entries(value)){if((key==='id'||key==='spoiler')&&typeof child==='string'&&/^[a-f0-9-]{36}$/.test(child))value[key]=fresh(child);else visit(child);}}
- visit(copy);remapAssessmentReferences(copy,ids);remapStepsReferences(copy,ids);if(source.title.length<=292){copy.title=source.title+' — копия';if(copy.rich?.title?.length)copy.rich.title.at(-1).runs.push({text:' — копия',marks:{}});else if(copy.rich)delete copy.rich.title;}
+ visit(copy);remapTrainer({chapters:[copy]},ids);remapAssessmentReferences(copy,ids);remapStepsReferences(copy,ids);if(source.title.length<=292){copy.title=source.title+' — копия';if(copy.rich?.title?.length)copy.rich.title.at(-1).runs.push({text:' — копия',marks:{}});else if(copy.rich)delete copy.rich.title;}
  course.chapters.splice(index+1,0,copy);return copy;
 }
 
 export function copyCourseDocument(source){
  const course=structuredClone(source),ids=new Map(),fresh=value=>{if(!ids.has(value))ids.set(value,uid());return ids.get(value);};
  function visit(value){if(!value||typeof value!=='object')return;for(const [key,child]of Object.entries(value)){if((key==='id'||key==='spoiler')&&typeof child==='string'&&/^[a-f0-9-]{36}$/.test(child))value[key]=fresh(child);else visit(child);}}
- visit(course);remapAssessmentReferences(course,ids);remapStepsReferences(course,ids);remapCourseMedia(course,ids);course.title=course.title.slice(0,190)+' — копия';delete course.share;if(course.exportSettings){course.exportSettings.identifier='cs_'+course.id.replaceAll('-','_');if(source.exportSettings.title===source.title)course.exportSettings.title=course.title;}return {course,assetMap:new Map(source.assets.map(a=>[a.id,ids.get(a.id)]))};
+ visit(course);remapTrainer(course,ids);remapAssessmentReferences(course,ids);remapStepsReferences(course,ids);remapCourseMedia(course,ids);course.title=course.title.slice(0,190)+' — копия';delete course.share;if(course.exportSettings){course.exportSettings.identifier='cs_'+course.id.replaceAll('-','_');if(source.exportSettings.title===source.title)course.exportSettings.title=course.title;}return {course,assetMap:new Map(source.assets.map(a=>[a.id,ids.get(a.id)]))};
 }
 
 registerBlock({type:'table',label:'Таблица',icon:'▦',group:'Контент',defaults:newTableContent,fields:[{kind:'table'}],validate:validTable,render:'table'});
