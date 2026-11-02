@@ -10,7 +10,7 @@ export async function archiveCourse(row,revision,user,{get,all,run,now=Date.now(
 }
 export async function archiveList(user,{all,now=Date.now()}){
  const rows=await all("SELECT c.id,c.owner_id,c.document,u.name AS owner_name,s.value FROM courses c JOIN settings s ON s.key='archive:'||c.id JOIN users u ON u.id=c.owner_id WHERE c.owner_id=? OR ?='admin'",user.id,user.role);
- return rows.map(r=>{const a=JSON.parse(r.value),d=JSON.parse(r.document);return {id:r.id,title:d.title,ownerName:r.owner_name,deletedAt:a.deletedAt,purgeAt:a.purgeAt};}).filter(a=>a.purgeAt>now).sort((a,b)=>b.deletedAt-a.deletedAt);
+ return rows.map(r=>{const a=JSON.parse(r.value),d=JSON.parse(r.document);return {id:r.id,kind:d.kind||'course',title:d.title,ownerName:r.owner_name,deletedAt:a.deletedAt,purgeAt:a.purgeAt};}).filter(a=>a.purgeAt>now).sort((a,b)=>b.deletedAt-a.deletedAt);
 }
 async function purge(row,{get,run,deleteAssets=async()=>{}}){
  const a=JSON.parse(row.value);const removed=await run('DELETE FROM courses WHERE id=? AND EXISTS(SELECT 1 FROM settings WHERE key=? AND value=?)',a.courseId,row.key,row.value);

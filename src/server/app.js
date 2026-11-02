@@ -1,3 +1,4 @@
+import {syncTrainerLinks,inheritTrainerLinks} from './trainer-links.js';
 import {acquireLock} from './process-lock.js';
 import {importSource} from './source-import.js';
 import {loadConfig,assetLimit} from './config.js';
@@ -13,7 +14,8 @@ import {archiveCourse,archiveList,restoreArchivedCourse,emptyCourseArchive,purge
 import {publicRead,issueDeliveryDownload,issueDownload,issueQuestionDownload,manageShare} from './public-read.js';
 import {createServer} from 'node:http';
 import {randomUUID,timingSafeEqual} from 'node:crypto';
-import {readFileSync} from 'node:fs';
+import {readFileSync,createReadStream} from 'node:fs';
+import {stat} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import {validateCourse,demoCourse,remapCourseMedia,mediaUsage,validateStyle,courseMediaEntries,removeCourseAsset,copyCourseDocument,copyChapterToCourse} from '../domain/course.js';
 import {openStore,transaction,courseAccess,saveCourse} from './store.js';
@@ -50,6 +52,11 @@ export function createApp(options={}) {
       const url=new URL(req.url,'http://localhost'),path=url.pathname,method=req.method;
       if(!path.startsWith('/api/')){
         if(method!=='GET'&&method!=='HEAD')throw httpError(405,'Метод не поддерживается');
+        if(/^\/trainer-stock\/[a-f0-9]{24}\.webp$/.test(path)){
+          const filename=resolve(root,path.slice(1));let info;try{info=await stat(filename);}catch{throw httpError(404,'Стоковое изображение не найдено');}
+          res.writeHead(200,{'Content-Type':'image/webp','Content-Length':info.size,'Cache-Control':'public, max-age=31536000, immutable'});
+          if(method==='HEAD'){res.end();return;}await pipeline(createReadStream(filename),res);return;
+        }
         const name=path==='/'?'index.html':/^\/view\/[a-f0-9]{64}$/.test(path)?'viewer.html':path.slice(1);
         if(!/^[a-z0-9-]+\.(html|js|css)$/.test(name)&&!['question-template.xlsx','course-studio-ai-guide.json','course-studio-ai-example.json','course-studio-ai-prompt.txt'].includes(name)&&name!=='vendor/fflate.js'&&!/^textures\/(learning|skills|play|growth|team|organic|geometry|contours)\.svg$/.test(name))throw httpError(404,'Страница не найдена');
         let file;try{file=readFileSync(resolve(root,name));}catch{throw httpError(404,'Страница не найдена');}
@@ -123,7 +130,7 @@ export function createApp(options={}) {
       const archiveRestore=path.match(/^\/api\/archive\/([a-f0-9-]{36})\/restore$/);if(archiveRestore&&method==='POST')return send(200,await restoreArchivedCourse(archiveRestore[1],user,archiveIO));
       if(path==='/api/courses'&&method==='GET'){
         const rows=db.prepare(`SELECT c.id,c.revision,c.updated_at,c.owner_id,c.document,u.name AS owner_name,m.role AS member_role,(SELECT COALESCE(SUM(size),0) FROM assets WHERE course_id=c.id) AS media_bytes FROM courses c JOIN users u ON u.id=c.owner_id LEFT JOIN members m ON m.course_id=c.id AND m.user_id=? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE key='archive:'||c.id) AND (c.owner_id=? OR m.user_id=? OR ?='admin') ORDER BY c.updated_at DESC`).all(user.id,user.id,user.id,user.role);
-        return send(200,rows.map(r=>{const d=JSON.parse(r.document);return {id:r.id,title:d.title,description:d.description,tags:d.tags||[],mode:d.mode,chapters:d.chapters.length,blocks:d.chapters.reduce((a,c)=>a+c.blocks.length,0),accent:d.theme.accent,revision:r.revision,updatedAt:r.updated_at,ownerName:r.owner_name,sizeBytes:Buffer.byteLength(r.document)+r.media_bytes,canManage:user.role==='admin'||r.owner_id===user.id,canEdit:user.role==='admin'||r.owner_id===user.id||r.member_role==='editor'};}));
+        return send(200,rows.map(r=>{const d=JSON.parse(r.document);return {id:r.id,kind:d.kind||'course',title:d.title,description:d.description,tags:d.tags||[],mode:d.mode,chapters:d.chapters.length,blocks:d.chapters.reduce((a,c)=>a+c.blocks.length,0),accent:d.theme.accent,revision:r.revision,updatedAt:r.updated_at,ownerName:r.owner_name,sizeBytes:Buffer.byteLength(r.document)+r.media_bytes,canManage:user.role==='admin'||r.owner_id===user.id,canEdit:user.role==='admin'||r.owner_id===user.id||r.member_role==='editor'};}));
       }
       if(path==='/api/courses'&&method==='POST'){
         const b=await json(req),doc=b.demo?demoCourse():b.course;
@@ -152,6 +159,22 @@ export function createApp(options={}) {
       if(am&&['GET','HEAD'].includes(method)){
         const a=db.prepare('SELECT * FROM assets WHERE id=?').get(am[1]);if(!a||!courseAccess(db,a.course_id,user))throw httpError(404,'Материал не найден');
         await serveMedia(req,res,a,media,{...svgHeaders(a.mime),...(a.mime==='application/octet-stream'?{'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(a.name)}:{}),'Cache-Control':'private, max-age=300'});return;
+      }
+      const trainerCopy=path.match(/^\/api\/trainers\/([a-f0-9-]{36})\/copy$/);
+      if(trainerCopy&&method==='POST'){
+        const b=await json(req,16384),sourceRow=courseAccess(db,trainerCopy[1],user),targetRow=courseAccess(db,b.targetCourseId,user);
+        if(!sourceRow?.canEdit||!targetRow?.canEdit)throw httpError(403,'Нет доступа к тренажёру или курсу');
+        if(sourceRow.revision!==b.sourceRevision||targetRow.revision!==b.targetRevision)throw httpError(409,'Проект изменился. Обновите его перед вставкой.');
+        const source=JSON.parse(sourceRow.document),target=JSON.parse(targetRow.document);
+        if(source.kind!=='dialogue-trainer'||source.id===target.id)throw httpError(422,'Выберите другой диалоговый тренажёр');
+        const copied=copyCourseDocument(source),block=copied.course.chapters[0].blocks[0],materials=[];
+        if(b.resourcesOnly){if(target.kind!=='dialogue-trainer')throw httpError(422,'Библиотека доступна в редакторе диалогов');const content=target.chapters[0].blocks[0].content;content.backgrounds.push(...block.content.backgrounds);content.characters.push(...block.content.characters);}
+        else {if(target.kind==='dialogue-trainer')throw httpError(422,'Выберите курс');const chapter=target.chapters.find(ch=>ch.id===b.chapterId);if(!chapter||chapter.kind==='final-test')throw httpError(422,'Выберите главу курса');const index=b.beforeId?chapter.blocks.findIndex(bl=>bl.id===b.beforeId):chapter.blocks.length;if(index<0)throw httpError(409,'Место вставки больше не существует');block.trainerSource={id:source.id,revision:sourceRow.revision};chapter.blocks.splice(index,0,block);}
+        for(const [oldId,newId]of copied.assetMap){const a=db.prepare('SELECT * FROM assets WHERE id=? AND course_id=?').get(oldId,source.id);if(!a)throw httpError(409,'Материал тренажёра отсутствует');materials.push({...a,newId});}
+        target.assets.push(...copied.course.assets);quota(target.id,materials.reduce((n,a)=>n+a.size,0));
+        const errors=validateCourse(target);if(errors.length)throw httpError(422,'Не удалось добавить тренажёр',errors);
+        const saved=saveCourse(db,targetRow,target,b.targetRevision,user.id,()=>{if(!db.prepare('SELECT 1 FROM courses WHERE id=? AND revision=? AND NOT EXISTS(SELECT 1 FROM settings WHERE key=?)').get(source.id,b.sourceRevision,'archive:'+source.id))throw httpError(409,'Исходный тренажёр изменился');for(const a of materials)addAsset(a,a.newId,target.id);if(!b.resourcesOnly)db.prepare('INSERT INTO settings(key,value) VALUES(?,?)').run('trainer-link:'+target.id+':'+block.id,JSON.stringify({sourceId:source.id,targetId:target.id,blockId:block.id,assets:Object.fromEntries(copied.assetMap)}));});
+        if(!saved)throw httpError(409,'Целевой проект изменился');return send(201,{blockId:block.id,revision:saved.revision});
       }
       const chapterCopy=path.match(/^\/api\/courses\/([a-f0-9-]{36})\/chapters\/([a-f0-9-]{36})\/copy$/);
       if(chapterCopy&&method==='POST'){
@@ -228,15 +251,16 @@ export function createApp(options={}) {
         if(!action&&method==='PUT'){
           const b=await json(req),errors=validateCourse(b.course);
           if(errors.length)throw httpError(422,'Проверьте данные курса',errors);
+          if((b.course.kind||'course')!==(JSON.parse(row.document).kind||'course'))throw httpError(422,'Тип проекта нельзя менять после создания');
           if(b.course.id!==id||!Number.isInteger(b.revision)||b.revision<1)throw httpError(400,'Некорректные ID курса или версия');
           for(const a of b.course.assets)if(!db.prepare('SELECT 1 FROM assets WHERE id=? AND course_id=? AND name=? AND mime=?').get(a.id,id,a.name,a.mime))throw httpError(422,'Материал недоступен этому курсу');
-          const saved=saveCourse(db,row,b.course,b.revision,user.id);if(!saved)throw httpError(409,'Курс уже изменён другим автором. Ваши правки остались в редакторе.');return send(200,saved);
+          const saved=saveCourse(db,row,b.course,b.revision,user.id,b.course.kind==='dialogue-trainer'?()=>syncTrainerLinks(db,b.course,b.revision+1,user.id,{addAsset,quota}):()=>inheritTrainerLinks(db,b.course));if(!saved)throw httpError(409,'Курс уже изменён другим автором. Ваши правки остались в редакторе.');return send(200,saved);
         }
         if(action==='restore'&&method==='POST'){
           const b=await json(req,16384);if(!Number.isInteger(b.revision)||!Number.isInteger(b.targetRevision))throw httpError(400,'Некорректная версия');
           const old=db.prepare('SELECT document FROM revisions WHERE course_id=? AND revision=?').get(id,b.targetRevision);if(!old)throw httpError(404,'Версия не найдена');
           const doc=JSON.parse(old.document);for(const a of doc.assets){const actual=db.prepare('SELECT name,mime FROM assets WHERE id=? AND course_id=?').get(a.id,id);if(!actual)throw httpError(409,'В этой версии есть удалённые из библиотеки файлы. Восстановление недоступно.');a.name=actual.name;a.mime=actual.mime;}
-          const saved=saveCourse(db,row,doc,b.revision,user.id);if(!saved)throw httpError(409,'Курс уже изменён. Обновите страницу.');return send(200,saved);
+          const saved=saveCourse(db,row,doc,b.revision,user.id,doc.kind==='dialogue-trainer'?()=>syncTrainerLinks(db,doc,b.revision+1,user.id,{addAsset,quota}):()=>inheritTrainerLinks(db,doc));if(!saved)throw httpError(409,'Курс уже изменён. Обновите страницу.');return send(200,saved);
         }
         if(!action&&method==='DELETE'){
           const b=await json(req,16384);return send(200,await archiveCourse(row,b.revision,user,archiveIO));
