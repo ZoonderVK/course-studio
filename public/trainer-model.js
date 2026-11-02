@@ -21,3 +21,13 @@ export function trainerResult(c,state){const s=trainerState(c,state),keys=new Se
 export function advanceTrainer(c,value,answerId){const s=trainerState(c,value),n=c.cards.find(n=>n.id===s.cardId);if(n.type==='result')return s;if(n.type==='choice'){const a=n.answers.find(a=>a.id===answerId);if(!a)return s;if(!s.earned.includes(a.id))s.earned.push(a.id);s.cardId=a.next;}else s.cardId=n.next;return s;}
 export function shuffledAnswers(node,random=Math.random){const out=[...node.answers];if(node.shuffle)for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}return out;}
 export function remapTrainer(c,map){for(const ch of c.chapters||[])for(const b of ch.blocks||[])if(b.type==='dialogue-trainer'){const t=b.content;t.startId=map.get(t.startId)||t.startId;for(const n of t.cards){for(const key of ['next','backgroundId','characterId','emotionId'])if(n[key])n[key]=map.get(n[key])||n[key];for(const a of n.answers)a.next=map.get(a.next)||a.next;}}}
+
+export function appendTrainerCard(c,type,previousId){
+ if(c.cards.length>=500||!['speech','info','choice'].includes(type))return null;
+ const end=c.cards.find(n=>n.type==='result'),previous=c.cards.find(n=>n.id===previousId&&n.type!=='result')||c.cards.filter(n=>n.type!=='result').at(-1),n=trainerCard(type,end.id);
+ n.backgroundId=previous?.backgroundId||'';n.characterId=previous?.characterId||'';n.emotionId='';
+ n.x=Math.min(19000,(previous?.x||40)+320);n.y=previous?.y||40;
+ while(c.cards.some(card=>Math.abs(card.x-n.x)<280&&Math.abs(card.y-n.y)<180)&&n.y<19000)n.y=Math.min(19000,n.y+220);
+ if(type==='choice'){n.next='';n.answers=[{id:id(),text:'Новый ответ',points:0,next:end.id}];}
+ c.cards.splice(c.cards.indexOf(end),0,n);return n;
+}
