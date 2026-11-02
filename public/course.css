@@ -237,3 +237,15 @@ html.course-preview-open,html.course-preview-open body{overflow:hidden;overscrol
 .trainer-player img.trainer-background-leaving{opacity:0}
 .trainer-player img.trainer-character{display:block;width:auto;height:93%;max-width:90%;max-height:none;margin:0;border-radius:0}
 @container (max-width:500px){.trainer-player img.trainer-character{height:86%;max-width:120%}}
+
+/* A persistent cast avoids full-scene blinking when only the text changes. */
+.trainer-cast{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.trainer-scene{z-index:2}
+.trainer-player img.trainer-character{filter:brightness(1);transform:translateX(-50%) scale(.99);transition:opacity .14s ease-out,filter .18s ease,transform .22s ease}
+.trainer-player[data-scene-type="speech"] img.trainer-character{filter:brightness(1.03);transform:translateX(-50%) scale(1.03)}
+.trainer-player[data-scene-type="choice"] img.trainer-character{filter:brightness(.9);transform:translateX(-50%) scale(.97)}
+.trainer-player img.trainer-character-leaving{opacity:0}
+.trainer-result .trainer-text{top:auto;bottom:20px;max-height:52%}
+.trainer-score-badge{position:absolute;top:12px;right:12px;z-index:4;max-width:calc(100% - 24px);box-sizing:border-box;padding:8px 12px;border:1px solid #ffffff38;border-radius:20px;background:rgba(14,23,40,.85);color:#f4f0ff;font:500 12px/1.4 system-ui;box-shadow:0 2px 12px #0002;pointer-events:none}
+@container(max-width:500px){.trainer-result .trainer-text{bottom:10px}.trainer-score-badge{top:10px;right:10px;max-width:calc(100% - 20px);padding:7px 10px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.trainer-player img.trainer-character{transition:none}}
