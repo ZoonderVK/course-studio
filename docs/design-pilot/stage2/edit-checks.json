@@ -1,0 +1,16 @@
+[
+  {
+    "width": 1440,
+    "uploadAndCleanup": true,
+    "answerScoreAndRouteEdit": true,
+    "graphDragAndUndo": true,
+    "documentRestored": true
+  },
+  {
+    "width": 390,
+    "uploadAndCleanup": true,
+    "answerScoreAndRouteEdit": true,
+    "graphDragAndUndo": true,
+    "documentRestored": true
+  }
+]

@@ -1,0 +1,190 @@
+[
+  {
+    "version": "before",
+    "width": 1440,
+    "name": "editor",
+    "scrollWidth": 1440,
+    "errors": []
+  },
+  {
+    "version": "before",
+    "width": 1440,
+    "name": "library",
+    "scrollWidth": 1440,
+    "errors": []
+  },
+  {
+    "version": "before",
+    "width": 1440,
+    "name": "export",
+    "scrollWidth": 1440,
+    "errors": [],
+    "downloadY": 602.265625
+  },
+  {
+    "version": "before",
+    "width": 1440,
+    "name": "trainer",
+    "scrollWidth": 1440,
+    "errors": []
+  },
+  {
+    "version": "before",
+    "width": 390,
+    "name": "editor",
+    "scrollWidth": 390,
+    "errors": []
+  },
+  {
+    "version": "before",
+    "width": 390,
+    "name": "library",
+    "scrollWidth": 390,
+    "errors": []
+  },
+  {
+    "version": "before",
+    "width": 390,
+    "name": "export",
+    "scrollWidth": 390,
+    "errors": [],
+    "downloadY": 2893.828125
+  },
+  {
+    "version": "before",
+    "width": 390,
+    "name": "trainer",
+    "scrollWidth": 390,
+    "errors": []
+  },
+  {
+    "version": "before",
+    "width": 320,
+    "name": "editor",
+    "scrollWidth": 320,
+    "errors": []
+  },
+  {
+    "version": "before",
+    "width": 320,
+    "name": "library",
+    "scrollWidth": 320,
+    "errors": []
+  },
+  {
+    "version": "before",
+    "width": 320,
+    "name": "export",
+    "scrollWidth": 320,
+    "errors": [],
+    "downloadY": 3093.234375
+  },
+  {
+    "version": "before",
+    "width": 320,
+    "name": "trainer",
+    "scrollWidth": 320,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 1440,
+    "name": "editor",
+    "scrollWidth": 1440,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 1440,
+    "name": "library",
+    "scrollWidth": 1440,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 1440,
+    "name": "export",
+    "scrollWidth": 1440,
+    "errors": [],
+    "downloadY": 483
+  },
+  {
+    "version": "after",
+    "width": 1440,
+    "name": "trainer",
+    "scrollWidth": 1440,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 390,
+    "name": "editor",
+    "scrollWidth": 390,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 390,
+    "name": "library",
+    "scrollWidth": 390,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 390,
+    "name": "export",
+    "scrollWidth": 390,
+    "errors": [],
+    "downloadY": 696
+  },
+  {
+    "version": "after",
+    "width": 390,
+    "name": "trainer",
+    "scrollWidth": 390,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 390,
+    "name": "trainer-card",
+    "scrollWidth": 390,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 320,
+    "name": "editor",
+    "scrollWidth": 320,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 320,
+    "name": "library",
+    "scrollWidth": 320,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 320,
+    "name": "export",
+    "scrollWidth": 320,
+    "errors": [],
+    "downloadY": 780
+  },
+  {
+    "version": "after",
+    "width": 320,
+    "name": "trainer",
+    "scrollWidth": 320,
+    "errors": []
+  },
+  {
+    "version": "after",
+    "width": 320,
+    "name": "trainer-card",
+    "scrollWidth": 320,
+    "errors": []
+  }
+]

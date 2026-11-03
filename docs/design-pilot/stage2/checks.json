@@ -1,0 +1,35 @@
+[
+  {
+    "width": 1440,
+    "passed": true,
+    "downloads": [
+      "HTML",
+      "SCORM"
+    ],
+    "trainerNavigationDoesNotMutate": true,
+    "courseThemeAndChaptersUnchanged": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "passed": true,
+    "downloads": [
+      "HTML",
+      "SCORM"
+    ],
+    "trainerNavigationDoesNotMutate": true,
+    "courseThemeAndChaptersUnchanged": true,
+    "errors": []
+  },
+  {
+    "width": 320,
+    "passed": true,
+    "downloads": [
+      "HTML",
+      "SCORM"
+    ],
+    "trainerNavigationDoesNotMutate": true,
+    "courseThemeAndChaptersUnchanged": true,
+    "errors": []
+  }
+]
