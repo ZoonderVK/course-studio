@@ -4734,6 +4734,14 @@
                                 "maxItems": 2000,
                                 "minItems": 0
                               },
+                              "successText": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "failureText": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
                               "rich": {
                                 "type": "object",
                                 "properties": {
@@ -4762,6 +4770,9 @@
                           },
                           "maxItems": 500,
                           "minItems": 2
+                        },
+                        "showScore": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
