@@ -249,3 +249,26 @@ html.course-preview-open,html.course-preview-open body{overflow:hidden;overscrol
 .trainer-score-badge{position:absolute;top:12px;right:12px;z-index:4;max-width:calc(100% - 24px);box-sizing:border-box;padding:8px 12px;border:1px solid #ffffff38;border-radius:20px;background:rgba(14,23,40,.85);color:#f4f0ff;font:500 12px/1.4 system-ui;box-shadow:0 2px 12px #0002;pointer-events:none}
 @container(max-width:500px){.trainer-result .trainer-text{bottom:10px}.trainer-score-badge{top:10px;right:10px;max-width:calc(100% - 20px);padding:7px 10px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.trainer-player img.trainer-character{transition:none}}
+
+/* Shared, theme-aware loading state for authoring and standalone courses. */
+.course-loading-indicator{display:grid;justify-items:center;align-content:center;gap:20px;min-height:220px;padding:40px 20px;color:var(--loader-text,var(--ink,#292834));font:14px/1.6 system-ui,sans-serif;text-align:center}
+.course-loading-indicator p{margin:0}
+.course-loading-art{display:flex;align-items:center;justify-content:center;gap:7px;height:60px;color:var(--loader-accent,var(--accent,#7560d3))}
+.course-loading-art>span{display:block;width:22px;height:34px;border:2px solid currentColor;border-radius:6px;background:color-mix(in srgb,currentColor 10%,transparent);animation:course-loading-wave 1400ms ease-in-out infinite}
+.course-loading-art>span:nth-child(2){height:46px;animation-delay:150ms}
+.course-loading-art>span:nth-child(3){animation-delay:300ms}
+@keyframes course-loading-wave{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-8px);opacity:1}}
+@media(prefers-reduced-motion:reduce){.course-loading-art>span{animation:none;opacity:1}}
+@media(forced-colors:active){.course-loading-art>span{background:Canvas;border-color:CanvasText}}
+
+/* Menu remains in the grid while closing; inert removes hidden controls from interaction. */
+.course-player.has-course-menu:not(.player-phone){grid-template-columns:0px minmax(0,1fr);transition:grid-template-columns 240ms cubic-bezier(.2,.7,.2,1)}
+.course-player.has-course-menu.menu-visible:not(.player-phone){grid-template-columns:235px minmax(0,1fr)}
+.course-player.has-course-menu:not(.player-phone)>.course-player-main{grid-column:2}
+.course-player:not(.player-phone)>.course-menu{width:235px;min-width:0}
+.course-player>.course-menu,.course-player>.course-menu-backdrop{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 220ms ease,transform 240ms cubic-bezier(.2,.7,.2,1),visibility 240ms}
+.course-player>.course-menu{transform:translateX(-16px)}
+.course-player.menu-visible>.course-menu,.course-player.menu-visible>.course-menu-backdrop{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(0);transition-delay:0s}
+.course-player .course-menu-chapter,.course-player .course-menu-toggle,.course-player .chapter-next{transition:background-color 180ms,color 180ms,border-color 180ms}
+.course-player .course-menu-chapter:hover:not(:disabled),.course-player .course-menu-toggle:hover{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+@media(prefers-reduced-motion:reduce){.course-player.has-course-menu:not(.player-phone),.course-player>.course-menu,.course-player>.course-menu-backdrop,.course-player .course-menu-chapter,.course-player .course-menu-toggle,.course-player .chapter-next{transition:none}}

@@ -1,0 +1,43 @@
+{
+  "studio": [
+    {
+      "width": 1440,
+      "reduced": false,
+      "fields": 11,
+      "structure": true,
+      "zipRoundtrip": true,
+      "menuOpenClose": true,
+      "loaderTheme": true,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "reduced": true,
+      "fields": 11,
+      "structure": true,
+      "zipRoundtrip": false,
+      "menuOpenClose": true,
+      "loaderTheme": true,
+      "errors": []
+    }
+  ],
+  "htmlExport": [
+    {
+      "width": 1440,
+      "loaderAccent": true,
+      "menuOpenClose": true,
+      "errors": []
+    },
+    {
+      "width": 390,
+      "loaderAccent": true,
+      "menuOpenClose": true,
+      "errors": []
+    }
+  ],
+  "tests": {
+    "passed": 330,
+    "failed": 0,
+    "cleanSourceArchivePassed": 330
+  }
+}

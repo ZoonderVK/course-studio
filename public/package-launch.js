@@ -1,3 +1,5 @@
+import {loadingIndicator} from './loading-indicator.js';
+import {applyTheme} from './renderer.js?v=nested-lists-55';
 import {createCoursePlayer} from './course-player.js?v=nested-lists-55';
 import {findScormAPI,createScormAPI} from './scorm-api.js';
 import {createScormReporter} from './scorm-reporting.js';
@@ -15,7 +17,7 @@ function currentState(){const snapshot=player?.snapshot()||latest;return snapsho
 function save(){clearTimeout(timer);if(stopped||!player)return;const state=currentState();if(!state)return;latest=state.snapshot;try{const encoded=encodeSuspend(course,state,{limit:api?64000:2000000});if(api){if(review)return;let ok=reporter.update(latest);const position={chapterId:course.chapters[latest.current]?.id,...latest.position};ok=api.write('cmi.location',JSON.stringify(position).slice(0,1000))&&ok;ok=api.write('cmi.suspend_data',encoded)&&ok;ok=api.write('cmi.exit','suspend')&&ok;ok=api.flushComments()&&ok;ok=api.commit()&&ok;if(ok){if(!notice.textContent||notice.dataset.kind==='error')show(latest.finished?'Результат передан в LMS.':'Прогресс сохранён в LMS.','saved');savedFinished=latest.finished;if(!latest.finished)setTimeout(()=>{if(notice.dataset.kind==='saved')notice.textContent='';},1800);}return ok;}else{try{localStorage.setItem(storageKey,encoded);}catch{show('Браузер запретил сохранение. Прогресс останется только до закрытия этой вкладки.');}}}catch(e){show(e.message);return false;}}
 function changed(index,snapshot){latest=snapshot;if(api&&!review&&reporter)reporter.update(snapshot);clearTimeout(timer);timer=setTimeout(save,snapshot.finished&&!savedFinished?0:900);}
 async function start(scorm=true){
- host.replaceChildren(el('p',{class:'package-loading'},'Открываем курс…'));let saved=null,priorState=false;
+ applyTheme(host,course.theme);host.replaceChildren(loadingIndicator('Открываем курс'));let saved=null,priorState=false;
  if(scorm){api=createScormAPI(findScormAPI(),{onError:message=>show(message)});if(!api.initialize()){host.replaceChildren(el('div',{class:'package-loading'},el('h2',{},'Не удалось подключиться к LMS'),el('p',{},'Загрузите SCORM ZIP в систему с поддержкой SCORM 2004 4th Edition и запускайте курс оттуда. Из отдельной папки результаты не отправляются.'),el('button',{type:'button',onclick:()=>location.reload()},'Повторить'),el('button',{type:'button',onclick:()=>{api=null;notice.textContent='';start(false);}},'Просмотреть без LMS')));return;}
   // Some hosts restore suspend_data before Terminate has changed entry to resume.
   // Honor a matching LMS-provided snapshot and the author's resume policy; never
