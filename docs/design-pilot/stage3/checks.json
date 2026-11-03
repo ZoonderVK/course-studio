@@ -1,0 +1,35 @@
+[
+  {
+    "width": 1440,
+    "passed": true,
+    "disclosuresPreserved": true,
+    "nestedCopyDeleteAndAdd": true,
+    "allSevenQuestionTypes": true,
+    "testCancelAndUndo": true,
+    "searchReplacementUndoAndNavigation": true,
+    "fullDocumentRestored": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "passed": true,
+    "disclosuresPreserved": true,
+    "nestedCopyDeleteAndAdd": true,
+    "allSevenQuestionTypes": true,
+    "testCancelAndUndo": true,
+    "searchReplacementUndoAndNavigation": true,
+    "fullDocumentRestored": true,
+    "errors": []
+  },
+  {
+    "width": 320,
+    "passed": true,
+    "disclosuresPreserved": true,
+    "nestedCopyDeleteAndAdd": true,
+    "allSevenQuestionTypes": true,
+    "testCancelAndUndo": true,
+    "searchReplacementUndoAndNavigation": true,
+    "fullDocumentRestored": true,
+    "errors": []
+  }
+]
