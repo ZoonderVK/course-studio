@@ -85,3 +85,26 @@
  .studio-action,.studio-action-label,.studio-action>svg,.sidebar-collapsed .nav-button,.sidebar-collapsed .nav-button>.studio-icon,.sidebar-collapsed .nav-label,.block-catalog .block-option{transition:none!important}
  .studio-arrival{animation:none;outline:2px solid var(--studio-accent)}
 }
+
+/* Author controls share short colour transitions; course content stays independent. */
+:where(.shell,.dialog,.auth-form) :is(button,a.button,.input,summary){transition:background-color var(--studio-duration) var(--studio-ease),color var(--studio-duration) var(--studio-ease),border-color var(--studio-duration) var(--studio-ease),box-shadow var(--studio-duration) var(--studio-ease)}
+:where(.shell,.dialog,.auth-form) select.input:not([multiple]):not([size]){appearance:none;padding-right:40px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+:where(.shell,.dialog) .button.library-cleanup{border-color:var(--studio-line);color:var(--studio-danger);background:var(--studio-surface)}
+:where(.shell,.dialog) .button.library-cleanup:is(:hover,:focus-visible):not(:disabled){color:var(--studio-danger);border-color:var(--studio-danger);background:var(--studio-danger-bg);box-shadow:0 0 0 3px var(--studio-danger-bg)}
+.studio-structure .add-chapter:is(:hover,:focus-visible):not(:disabled){color:var(--studio-accent-dark);border-color:var(--studio-accent);background:var(--studio-tint);box-shadow:0 3px 10px var(--studio-shadow)}
+:where(.shell,.dialog) .icon-button:is(:hover,:focus-visible):not(:disabled){background:var(--studio-tint);color:var(--studio-accent-dark)}
+.loading,.studio-course-loading{--loader-accent:var(--studio-accent);--loader-text:var(--studio-secondary)}
+.studio-course-loading{position:fixed;inset:0;z-index:90;background:var(--studio-bg);display:grid;align-content:center;pointer-events:auto}
+@media(prefers-reduced-motion:reduce){:where(.shell,.dialog,.auth-form) :is(button,a.button,.input,summary){transition:none!important}}
+@media(forced-colors:active){:where(.shell,.dialog,.auth-form) select.input:not([multiple]):not([size]){appearance:auto;background-image:none}}
+
+.studio-section-enter{animation:studio-section-enter 220ms var(--studio-ease)}
+@keyframes studio-section-enter{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+@supports(interpolate-size:allow-keywords){
+ :where(.shell,.dialog) details:not(.chapter-menu):not(.course-card-menu):not(.mobile-editor-actions){interpolate-size:allow-keywords}
+ :where(.shell,.dialog) details:not(.chapter-menu):not(.course-card-menu):not(.mobile-editor-actions)::details-content{block-size:0;opacity:0;overflow:clip;transition:block-size 220ms var(--studio-ease),opacity 180ms,content-visibility 220ms allow-discrete}
+ :where(.shell,.dialog) details[open]:not(.chapter-menu):not(.course-card-menu):not(.mobile-editor-actions)::details-content{block-size:auto;opacity:1}
+}
+@media(prefers-reduced-motion:reduce){.studio-section-enter{animation:none}:where(.shell,.dialog) details::details-content{transition:none!important}}
+.shell .nav-button:is(:hover,:focus-visible):not(.active){background:var(--studio-tint);color:var(--studio-accent-dark)}
+.shell .nav-button.active:is(:hover,:focus-visible){background:var(--studio-tint)}

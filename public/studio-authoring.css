@@ -41,7 +41,7 @@
 .studio-pilot .export-package-help>summary{font-size:14px;font-weight:500}
 .studio-pilot .export-passport .field:last-child{margin-bottom:0}
 /* Trainer shell: the player, user artwork and scene data keep their existing styles. */
-.trainer-editor{--studio-secondary:var(--studio-secondary);--studio-line:var(--studio-line);--studio-accent:var(--studio-accent)}
+/* Inherit shell palette: self-referencing custom properties invalidate colours. */
 .trainer-editor>.heading-row{align-items:center;gap:16px;margin-bottom:24px}
 .trainer-editor>.heading-row .page-title{font-size:24px;line-height:32px;font-weight:600;margin:0}
 .trainer-editor>.heading-row .actions>.button{font-size:14px;line-height:20px;min-height:44px;overflow-wrap:normal;word-break:normal;box-shadow:none}
@@ -119,3 +119,14 @@
  .studio-pilot.export-page{padding-top:16px}
  .studio-editor-shell .trainer-editor>.heading-row .trainer-local-preview{display:none}
 }
+
+/* Explicit author fields, including trainer card and resource editors. */
+.trainer-editor .input{min-height:44px;border:1px solid var(--studio-line);background:var(--studio-raised);color:var(--studio-text);border-radius:8px;font-size:14px;padding:11px 12px}
+.trainer-editor .input:hover:not(:disabled){border-color:var(--studio-line-strong)}
+.trainer-editor .input:focus{border-color:var(--studio-accent);background:var(--studio-surface);box-shadow:0 0 0 3px var(--studio-glow)}
+.trainer-editor .field{min-width:0}
+.trainer-editor .field>span{display:block;margin-bottom:8px}
+@media(max-width:800px){.trainer-editor .input{font-size:16px}.settings-page .actions{flex-wrap:wrap}}
+
+.rail-chapter small:has(.exam-symbol){display:flex;align-items:center;gap:6px}.chapter-number>.exam-symbol{width:22px;height:22px}.rail-chapter small>.exam-symbol{width:16px;height:16px;flex:0 0 16px}
+.settings-page .actions{flex-wrap:wrap}
