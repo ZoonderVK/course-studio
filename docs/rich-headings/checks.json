@@ -1,0 +1,56 @@
+{
+  "studio": [
+    {
+      "width": 1440,
+      "mixedHeadings": true,
+      "localSize": true,
+      "themeSize": true,
+      "movePreservesSelection": true,
+      "legacyHeading": true,
+      "preview": true,
+      "notification": {
+        "height": 25.390625,
+        "background": "rgba(255, 244, 221, 0.76)",
+        "pointerEvents": "none"
+      },
+      "errors": []
+    },
+    {
+      "width": 390,
+      "mixedHeadings": true,
+      "localSize": true,
+      "themeSize": true,
+      "movePreservesSelection": true,
+      "legacyHeading": true,
+      "preview": true,
+      "notification": {
+        "height": 25.390625,
+        "background": "rgba(255, 244, 221, 0.76)",
+        "pointerEvents": "none"
+      },
+      "errors": []
+    }
+  ],
+  "integration": {
+    "aiExampleImport": true,
+    "newUnifiedBlock": true,
+    "undoRedo": true,
+    "exported": [
+      {
+        "format": "html",
+        "mixedHeadings": true,
+        "themeSize": true,
+        "localSize": true,
+        "errors": []
+      },
+      {
+        "format": "scorm2004",
+        "mixedHeadings": true,
+        "themeSize": true,
+        "localSize": true,
+        "errors": []
+      }
+    ],
+    "errors": []
+  }
+}

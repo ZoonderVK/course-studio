@@ -1,3 +1,4 @@
+import {unifyTextContent} from './rich-model.js?v=nested-lists-55';
 import {loadingIndicator} from './loading-indicator.js';
 import {trainerIcon} from './trainer-icon.js';
 import {trainerLibraryBrowser} from './trainer-library.js';
@@ -263,6 +264,7 @@ function paintCanvas(){
    const b=ch.blocks.find(b=>b.id===id);if(!b)return;const target=contentTarget(b.content,path);if(!target)return;const {holder:content,key}=target;
    if(['check-test','final-test'].includes(b.type)&&/^questions\.\d+\.(?:correctFeedback|incorrectFeedback)$/.test(path)&&b.content.feedbackMode==='individual')customizeQuestionFeedback(b.content,content);
    content[key]=plain;content.rich||={};content.rich[key]=doc;if(b.type==='tabs'&&/^items\.\d+\.title$/.test(path)){const label=document.querySelector('#canvas [data-block-id="'+id+'"] [data-tab-index="'+path.split('.')[1]+'"] .etp-tab-label');if(label)label.textContent=plain;}markChanged(group?id+':'+path:null);
+   if(!group&&b.type==='text'&&state.blockId===b.id)document.querySelector('#properties')?.replaceChildren(propertiesPanel());
    const matching=document.querySelector('#properties [data-content-key="'+path+'"]');if(matching&&document.activeElement!==matching)matching.value=plain;
   });inlineEditor.toolbar.append(historyControls());canvas.prepend(inlineEditor.toolbar);
   updateHistoryButtons();
@@ -291,7 +293,7 @@ function blockPicker(beforeId=null){
    for(const def of definitions)grid.append(el('button',{type:'button',class:'block-option',onclick:()=>{
     if(course()!==targetCourse||chapter()!==targetChapter){d.close();return;}
     if(def.type==='dialogue-trainer'){d.close();trainerPicker(beforeId);return;}
-    const block=newBlock(def.type,targetCourse);if(['accordion','tabs'].includes(block.type))ensureAccordionIds(block.content);
+    const block=newBlock(def.type,targetCourse);if(block.type==='text'){const {heading,body}=block.content;block.content={heading:'',body:heading+'\n\n'+body,rich:{body:[{type:'h2',runs:[{text:heading,marks:{}}]},{runs:[{text:body,marks:{}}]}]}};}if(['accordion','tabs'].includes(block.type))ensureAccordionIds(block.content);
     if(!insertBlockBefore(targetChapter,block,beforeId)){toast('Максимум 500 блоков в главе');return;}
     state.blockId=block.id;noteInsertion(block.id);markChanged();d.close();render({keepPixels:true});
    }},catalogIcon(def.type),el('strong',{},def.label)));
@@ -312,6 +314,7 @@ function propertiesPanel(){
   if(!b){panel.append(el('h3',{},'Создайте свою историю'),el('p',{class:'inline-help'},'Добавьте первый блок или выберите существующий, чтобы изменить его содержимое и стиль.'),el('div',{class:'panel-divider'}),button('Добавить блок',blockPicker,'primary','plus'));return panel;}
   const def=blockRegistry.get(b.type),index=chapter().blocks.indexOf(b);panel.append(el('h3',{},def.label),el('p',{class:'inline-help'},'Содержимое и индивидуальный стиль блока'),b.type==='final-test'?el('p',{class:'inline-help'},'Тест защищён от удаления внутри главы. Удалить итоговый тест целиком можно в структуре или библиотеке.'):el('div',{class:'actions'},ib('up','Поднять блок',()=>moveBlock(index,-1),index===0),ib('down','Опустить блок',()=>moveBlock(index,1),index===chapter().blocks.length-1),ib('copy','Дублировать блок',()=>{const copy=structuredClone(b);copy.id=uid();chapter().blocks.splice(index+1,0,copy);state.blockId=copy.id;noteInsertion(copy.id);markChanged();render();}),ib('trash','Удалить блок',()=>{if(removeBlock(chapter(),b.id)){state.blockId=null;markChanged();render();toast('Блок удалён. Ctrl+Z — восстановить.');}})));
   if(supportsRequired(def))panel.append(selectField('Обязательный для изучения',b.required?'yes':'no',[['no','Нет — свободное изучение'],['yes','Да — изучить весь блок']],v=>{b.required=v==='yes';markChanged();render();}),el('p',{class:'inline-help'},b.type==='steps'?'Продолжение откроется по кнопке с действием «Продолжить обучение». Карточки, пропущенные по ветвлению, изучать не требуется.':'В предпросмотре и курсе продолжение скрыто до изучения всего материала блока. В редакторе все блоки доступны.'));
+  if(b.type==='text'&&b.content.heading)panel.append(button('Объединить заголовок и текст',()=>{b.content=unifyTextContent(b.content);markChanged();render();},'','edit'),el('p',{class:'inline-help'},'Заголовок станет первым абзацем единого текстового поля. Затем его можно перемещать вместе с другими абзацами. Действие можно отменить.'));
   if(b.type==='code')panel.append(codeCompletionHelp());
   for(const f of def.fields){
     if(f.kind==='embedSource'){panel.append(embedSourceEditor(b));continue;}
@@ -359,6 +362,7 @@ function propertiesPanel(){
       const items=el('div',{class:'accordion-items-editor'});b.content.items.forEach((item,i)=>items.append(accordionItemEditor(b,item,i)));panel.append(items);bindChapterDrag(items,(source,target,placement)=>{if(reorderChapter(b.content.items,source,target,placement))refreshAccordion();},{rowSelector:'.accordion-item-editor',handleSelector:'.sidebar-item-drag',idKey:'itemId',directChildren:true,scrollElement:document.querySelector('#properties')});
       panel.append(button(b.type==='tabs'?'Добавить вкладку':'Добавить пункт',()=>{if(b.content.items.length>=100)return toast('Максимум 100 пунктов');const item={id:uid(),title:'Новый пункт',body:'',parts:[newAccordionPart('text')]};state.inspectorNewItem=item.id;noteInsertion(item.id);b.content.items.push(item);refreshAccordion();},'','plus'));continue;
     }
+    if(b.type==='text'&&b.content.rich?.body?.some(p=>p.type)){if(f.key==='heading'&&!b.content.heading)continue;if(f.key==='body'){panel.append(el('p',{class:'inline-help'},'Текст и заголовки редактируются прямо в блоке. Выберите абзац и задайте его тип или размер в верхней панели.'),button('Редактировать текст',()=>{const node=document.querySelector('#canvas [data-block-id="'+b.id+'"] [data-rich-path="body"]');node?.focus({preventScroll:true});node?.scrollIntoView({block:'nearest',behavior:'smooth'});},'','edit'));continue;}}
     const contentField=field(f.label,b.content[f.key],v=>changeContent(b,f.key,v),{type:f.kind==='number'?'number':'text',min:f.min,max:f.max,multiline:f.kind==='textarea',code:b.type==='code'});contentField.querySelector('input,textarea')?.setAttribute('data-content-key',f.key);panel.append(contentField);
   }
   if(b.type==='divider')return panel;
@@ -463,6 +467,7 @@ function styleFields(style,base,change,block=false){
   const grid=el('div',{class:'field-grid'});for(const [key,label]of colors){const hex=el('span',{},all[key]),i=el('input',{type:'color',value:all[key],'aria-label':label,oninput:e=>{change(key,e.target.value);hex.textContent=e.target.value;}});grid.append(el('label',{class:'field'},el('span',{},label),el('div',{class:'color-field'},i,hex)));}box.append(grid,field('Непрозрачность фона '+(block?'блока':'блоков')+', %',all.surfaceOpacity,v=>change('surfaceOpacity',v),{type:'number',min:0,max:100}));
   box.append(selectField('Шрифт',all.font,Object.keys(fonts).map(k=>[k,({system:'Системный гротеск',humanist:'Гуманистический',editorial:'С засечками',mono:'Моноширинный'})[k]]),v=>change('font',v)));
   box.append(el('div',{class:'field-grid'},field('Размер текста, px',all.fontSize,v=>change('fontSize',v),{type:'number',min:12,max:32}),field('Интерлиньяж',all.lineHeight,v=>change('lineHeight',v),{type:'number',min:1.2,max:2.4,step:.1}),field('Скругление, px',all.radius,v=>change('radius',v),{type:'number',min:0,max:64}),field('Обводка, px',all.borderWidth,v=>change('borderWidth',v),{type:'number',min:0,max:8})));
+  box.append(el('details',{class:'heading-type-settings'},el('summary',{},'Заголовки H1–H3'),el('p',{class:'inline-help'},'Размеры для заголовков внутри текста. В панели форматирования можно задать размер отдельного абзаца или вернуть «По теме».'),...[[1,2],[2,1.5],[3,1.25]].map(([level,ratio])=>field('Заголовок H'+level+', px',all['h'+level+'Size']??Math.round(all.fontSize*ratio),v=>change('h'+level+'Size',v),{type:'number',min:12,max:96,step:1}))));
   box.append(selectField('Тень',all.shadow,[['none','Без тени'],['soft','Мягкая'],['bold','Выраженная']],v=>change('shadow',v)));
   if(block)box.append(field('Внутренний отступ, px',style.padding??base.padding??32,v=>change('padding',v),{type:'number',min:0,max:96}));else box.append(widthFields(style,base,change));return box;
 }

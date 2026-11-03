@@ -66,7 +66,7 @@
 .studio-pilot .subheading{margin:0 0 8px;gap:12px;flex-wrap:wrap}
 .studio-pilot .subheading h2{font-size:20px;line-height:28px;font-weight:600;margin:0}
 .studio-pilot .subheading small{font-size:12px;line-height:20px;color:var(--studio-secondary)}
-.studio-pilot .reorder-hint{margin:0 0 16px;max-width:75ch}
+.studio-pilot .reorder-hint{margin:0 0 16px;max-width:none}
 .studio-pilot .chapter-list{display:grid;gap:12px}
 .studio-pilot .chapter-row{display:flex;gap:12px;padding:16px;margin:0;border:1px solid var(--studio-line);border-radius:var(--studio-radius);background:var(--studio-surface);min-width:0;overflow:visible}
 .studio-pilot .chapter-number{width:36px;flex:0 0 36px;background:var(--studio-subtle);color:var(--studio-accent-dark);border-radius:8px;font-size:14px;font-variant-numeric:tabular-nums}

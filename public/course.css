@@ -272,3 +272,18 @@ html.course-preview-open,html.course-preview-open body{overflow:hidden;overscrol
 .course-player .course-menu-chapter,.course-player .course-menu-toggle,.course-player .chapter-next{transition:background-color 180ms,color 180ms,border-color 180ms}
 .course-player .course-menu-chapter:hover:not(:disabled),.course-player .course-menu-toggle:hover{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 @media(prefers-reduced-motion:reduce){.course-player.has-course-menu:not(.player-phone),.course-player>.course-menu,.course-player>.course-menu-backdrop,.course-player .course-menu-chapter,.course-player .course-menu-toggle,.course-player .chapter-next{transition:none}}
+
+/* Paragraph types use course tokens; a local inline size wins over the theme. */
+[data-rich-path] .rich-paragraph[data-rich-type]{white-space:pre-wrap;overflow-wrap:anywhere}
+[data-rich-path] .rich-paragraph[data-rich-type=p]{font-size:calc(var(--course-size,18px) * var(--course-text-scale,1));font-weight:400;line-height:inherit;letter-spacing:normal;margin:0 0 1em}
+[data-rich-path] .rich-paragraph[data-rich-type=h1]{font-size:calc(var(--heading-h1,36px) * var(--course-text-scale,1))}
+[data-rich-path] .rich-paragraph[data-rich-type=h2]{font-size:calc(var(--heading-h2,27px) * var(--course-text-scale,1))}
+[data-rich-path] .rich-paragraph[data-rich-type=h3]{font-size:calc(var(--heading-h3,23px) * var(--course-text-scale,1))}
+[data-rich-path] .rich-paragraph:is([data-rich-type=h1],[data-rich-type=h2],[data-rich-type=h3]){font-weight:700;line-height:1.25;letter-spacing:-.02em;margin:1em 0 .5em}
+[data-rich-path]>.rich-paragraph:first-child{margin-top:0}
+
+/* Explicit theme settings also apply to legacy heading fields, with old defaults retained. */
+[data-heading-h1] .chapter-heading>h1[data-rich-path]{font-size:var(--custom-h1)}
+[data-heading-h2] h2[data-rich-path]{font-size:var(--custom-h2)}
+
+[data-heading-h3] h3[data-rich-path]{font-size:var(--custom-h3)}

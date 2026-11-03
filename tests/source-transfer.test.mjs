@@ -13,7 +13,7 @@ const kit=JSON.parse(readFileSync(new URL('../public/course-studio-ai-guide.json
 test('AI kit covers all registered blocks, exercise types and nested types with executable validator',async()=>{
  assert.deepEqual(kit.blockCatalog.map(x=>x.type),[...blockRegistry.keys()]);assert.equal(kit.assessments.questionCatalog.length,7);assert.equal(kit.nestedContent.kinds.length,6);
  const dir=mkdtempSync(join(tmpdir(),'cs-ai-'));try{const path=join(dir,'validator.mjs');writeFileSync(path,kit.validator.source);const {validateCourse:validate}=await import(pathToFileURL(path));
-  for(const k of ['minimalExample','referenceCourse','entryExample'])assert.deepEqual(validate(kit[k].course),[]);
+  for(const k of ['minimalExample','referenceCourse','entryExample','richHeadingsExample'])assert.deepEqual(validate(kit[k].course),[]);
   for(const b of kit.blockCatalog){const c=structuredClone(kit.minimalExample.course);c.chapters[0].blocks=[b.template];if(b.structureOnly)c.chapters[0].kind='final-test';assert.deepEqual(validate(c),[],b.type);}
   const c=structuredClone(kit.minimalExample.course),b=newBlock('check-test');b.content.questions=kit.assessments.questionCatalog.map(q=>q.template);c.chapters[0].blocks=[b];assert.deepEqual(validate(c),[]);
   for(const type of ['accordion','tabs','steps','flip-cards']){const b=newBlock(type),parts=kit.nestedContent.kinds.map(x=>x.template);if(type==='steps')b.content.steps[0].parts=parts;else if(type==='flip-cards')b.content.cards[0].front.parts=parts;else b.content.items[0].parts=parts;c.chapters[0].blocks=[b];assert.deepEqual(validate(c),[],type);}

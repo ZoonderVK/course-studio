@@ -2,7 +2,7 @@ export function safeRichLink(value){if(typeof value!=='string'||value.length>409
 const boolMarks=['bold','italic','underline','strike'];
 export function validRichDoc(doc){
  if(!Array.isArray(doc)||doc.length>1000)return false;let count=0,length=0;
- for(const p of doc){if(!p||!Array.isArray(p.runs)||(p.align!==undefined&&!['left','center','right','justify'].includes(p.align)))return false;for(const r of p.runs){
+ for(const p of doc){if(!p||!Array.isArray(p.runs)||(p.type!==undefined&&!['p','h1','h2','h3'].includes(p.type))||(p.fontSize!==undefined&&(!Number.isInteger(p.fontSize)||p.fontSize<12||p.fontSize>96))||(p.align!==undefined&&!['left','center','right','justify'].includes(p.align)))return false;for(const r of p.runs){
   if(!r||typeof r.text!=='string'||!r.marks||typeof r.marks!=='object'||Array.isArray(r.marks))return false;
   count++;length+=r.text.length;
   for(const [k,v]of Object.entries(r.marks))if(boolMarks.includes(k)?typeof v!=='boolean':['color','highlight'].includes(k)?!/^#[0-9a-f]{6}$/i.test(v):k==='vertical'?!['sub','sup'].includes(v):k==='spoiler'?!(v===true||v===false||typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v)):k==='link'?!safeRichLink(v):k==='note'?!(typeof v==='string'&&v.trim().length>0&&v.length<=5000):true)return false;
@@ -16,14 +16,14 @@ export function colorHex(value){
  const m=value.match(/^rgb\(\s*(\d+)[, ]+\s*(\d+)[, ]+\s*(\d+)\s*\)$/);return m&&m.slice(1).every(x=>Number(x)<=255)?'#'+m.slice(1).map(x=>Number(x).toString(16).padStart(2,'0')).join(''):null;
 }
 export function readRichDOM(root,{positions}={}){
- const out=[];let runs=[],align=root.style?.textAlign||'left';
- const flush=()=>{out.push({runs,...(align!=='left'?{align}:{})});runs=[];};
- const walk=(node,marks={},inheritedAlign=root.style?.textAlign||'left')=>{
+ const out=[];let runs=[],align=root.style?.textAlign||'left',type=null,fontSize=null;
+ const flush=()=>{out.push({runs,...(align!=='left'?{align}:{}),...(type?{type}:{}),...(fontSize?{fontSize}:{})});runs=[];type=null;fontSize=null;};
+ const walk=(node,marks={},inheritedAlign=root.style?.textAlign||'left',inheritedType=root.getAttribute?.('data-rich-type')||null,inheritedSize=/^\d+px$/.test(root.style?.fontSize||'')?parseInt(root.style.fontSize,10):null)=>{
   if(positions?.has(node)){positions.set(node,out.reduce((n,p)=>n+p.runs.reduce((m,r)=>m+r.text.length,0)+2,0)+runs.reduce((n,r)=>n+r.text.length,0));return;}
-  if(node.nodeType===3){const text=node.nodeValue||'';if(text)runs.push({text,marks:{...marks}});return;}
+  if(node.nodeType===3){if(!runs.length){align=inheritedAlign;type=inheritedType;fontSize=inheritedSize;}const text=node.nodeValue||'';if(text)runs.push({text,marks:{...marks}});return;}
   if(node.nodeType!==1)return;const tag=node.tagName.toUpperCase();if(['SCRIPT','STYLE','IFRAME','OBJECT','SVG','IMG'].includes(tag))return;
   if(tag==='BR'){flush();return;}
-  const s=node.style||{},block=['P','DIV','LI','H1','H2','H3','BLOCKQUOTE'].includes(tag)||s.display==='block';if(block&&runs.length)flush();const nextAlign=['left','center','right','justify'].includes(s.textAlign)?s.textAlign:inheritedAlign;if(!runs.length)align=nextAlign;const m={...marks};
+  const s=node.style||{},block=['P','DIV','LI','H1','H2','H3','BLOCKQUOTE'].includes(tag)||s.display==='block';if(block&&runs.length)flush();const nextAlign=['left','center','right','justify'].includes(s.textAlign)?s.textAlign:inheritedAlign;const kind=node.getAttribute('data-rich-type'),nextType=['p','h1','h2','h3'].includes(kind)?kind:/^H[123]$/.test(tag)?tag.toLowerCase():inheritedType,size=/^\d+px$/.test(s.fontSize||'')?parseInt(s.fontSize,10):null,nextSize=size>=12&&size<=96?size:inheritedSize;if(!runs.length){align=nextAlign;type=nextType;fontSize=nextSize;}const m={...marks};
   if(['B','STRONG'].includes(tag)||s.fontWeight==='bold'||Number(s.fontWeight)>=600)m.bold=true;
   if(['I','EM'].includes(tag)||s.fontStyle==='italic')m.italic=true;
   const decoration=s.textDecorationLine||s.textDecoration||'';if(tag==='U'||decoration.includes('underline'))m.underline=true;
@@ -33,7 +33,7 @@ export function readRichDOM(root,{positions}={}){
   const link=node.getAttribute('href'),note=node.getAttribute('data-rich-note'),spoiler=node.getAttribute('data-rich-spoiler');
   if(tag==='A'&&safeRichLink(link))m.link=link;if(note&&note.length<=5000)m.note=note;if(spoiler==='true')m.spoiler=true;else if(spoiler&&/^[a-f0-9-]{36}$/.test(spoiler))m.spoiler=spoiler;
   const color=colorHex(s.color||node.getAttribute('color')||''),highlight=colorHex(s.backgroundColor||'');if(color)m.color=color;if(highlight)m.highlight=highlight;
-  for(const child of node.childNodes)walk(child,m,nextAlign);if(block){flush();align=inheritedAlign;}
+  for(const child of node.childNodes)walk(child,m,nextAlign,nextType,nextSize);if(block){flush();align=inheritedAlign;}
  };
  for(const child of root.childNodes)walk(child);if(runs.length||!out.length)flush();
  while(out.length>1&&!out.at(-1).runs.length)out.pop();return out;
@@ -75,4 +75,31 @@ export function nonbreakingRichSpaces(doc,from=0,to=richPlainText(doc).length){
   for(const pattern of [/[А-ЯЁA-Z]\.[ \t]+(?=[А-ЯЁA-Z])/gu,/\d[ \t]+(?=(?:₽|%|кг|г|мг|км|см|мм|м|л|мл|руб\.|мин|сек)(?=$|[^\p{L}]))/gu])for(const m of text.matchAll(pattern))for(let j=m.index+1;j<m.index+m[0].length;j++)if(/[ \t]/.test(text[j]))replace.add(j);
   let local=0;const runs=p.runs.map(r=>{let value='';for(const ch of r.text){const at=offset+local;value+=replace.has(local)&&at>=from&&at<to?'\u00a0':ch;local+=ch.length;}return {...structuredClone(r),text:value};});offset+=text.length+(index<doc.length-1?2:0);return {...structuredClone(p),runs};
  });
+}
+
+// Paragraph formatting is additive; plain text and character marks are unchanged.
+function paragraphRange(doc,from,to){
+ if(!validRichDoc(doc)||!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<from||to>richPlainText(doc).length)throw Error('Выберите абзац в одном поле');
+ let offset=0;return doc.map((p,index)=>{const start=offset,end=start+p.runs.reduce((n,r)=>n+r.text.length,0);offset=end+(index<doc.length-1?2:0);return {index,start,end,selected:from===to?from>=start&&from<=end:from<end&&to>start||start===end&&from<=start&&to>start};});
+}
+export function formatRichParagraphs(doc,from,to,format){
+ if(Object.entries(format).some(([k,v])=>k==='type'?!['p','h1','h2','h3'].includes(v):k==='fontSize'?v!==null&&(!Number.isInteger(v)||v<12||v>96):true))throw Error('Проверьте формат абзаца');
+ const selected=new Set(paragraphRange(doc,from,to).filter(p=>p.selected).map(p=>p.index));
+ return doc.map((p,index)=>{const next=structuredClone(p);if(selected.has(index))for(const [key,value]of Object.entries(format)){if(value===null)delete next[key];else next[key]=value;}return next;});
+}
+export function moveRichParagraphs(doc,from,to,direction){
+ if(![-1,1].includes(direction))throw Error('Проверьте направление');const ranges=paragraphRange(doc,from,to),selected=ranges.filter(p=>p.selected),next=structuredClone(doc);
+ if(!selected.length)return {doc:next,from,to};const first=selected[0].index,last=selected.at(-1).index;
+ if(first+direction<0||last+direction>=doc.length)return {doc:next,from,to};
+ const delta=direction<0?-(ranges[first-1].end-ranges[first-1].start+2):ranges[last+1].end-ranges[last+1].start+2;
+ if(direction<0){const previous=next.splice(first-1,1)[0];next.splice(last,0,previous);}else{const following=next.splice(last+1,1)[0];next.splice(first,0,following);}
+ return {doc:next,from:from+delta,to:to+delta};
+}
+
+// Explicit, undoable upgrade of a legacy text block; never runs during import/open.
+export function unifyTextContent(content){
+ const next=structuredClone(content);if(!next.heading)return next;
+ const paragraphs=(key)=>validRichDoc(next.rich?.[key])?structuredClone(next.rich[key]):String(next[key]||'').split('\n\n').map(text=>({runs:[{text,marks:{}}]}));
+ const body=[...paragraphs('heading').map(p=>({...p,type:p.type||'h2'})),...paragraphs('body')];
+ next.heading='';next.body=richPlainText(body);next.rich={...next.rich,body};delete next.rich.heading;return next;
 }

@@ -108,3 +108,6 @@
 @media(prefers-reduced-motion:reduce){.studio-section-enter{animation:none}:where(.shell,.dialog) details::details-content{transition:none!important}}
 .shell .nav-button:is(:hover,:focus-visible):not(.active){background:var(--studio-tint);color:var(--studio-accent-dark)}
 .shell .nav-button.active:is(:hover,:focus-visible){background:var(--studio-tint)}
+
+.rich-paragraph-select,.rich-size-select{height:32px;max-width:145px;min-width:0;border:1px solid var(--studio-line);border-radius:6px;background:var(--studio-surface);color:var(--studio-text);padding:4px 8px;font:12px system-ui}
+.rich-size-select{max-width:95px}.heading-type-settings{margin:16px 0;padding:12px;border:1px solid var(--studio-line);border-radius:8px}.heading-type-settings>summary{cursor:pointer;color:var(--studio-accent-dark);min-height:28px}.heading-type-settings .field{margin-top:12px}
