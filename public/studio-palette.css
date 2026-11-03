@@ -19,6 +19,9 @@
  --studio-tint:color-mix(in srgb,var(--studio-accent) 12%,var(--studio-surface));
  --studio-raised:color-mix(in srgb,var(--studio-subtle) 45%,var(--studio-surface));
  --studio-focus:color-mix(in srgb,var(--studio-accent) 65%,var(--studio-surface));
+ --studio-graph-active:var(--studio-accent);
+ --studio-graph-link:color-mix(in srgb,var(--studio-accent) 38%,var(--studio-secondary));
+ --studio-graph-arrow:var(--studio-graph-active);
  --studio-glow:color-mix(in srgb,var(--studio-accent) 22%,transparent);
  --studio-shadow:color-mix(in srgb,var(--studio-text) 10%,transparent);
  --studio-backdrop:color-mix(in srgb,var(--studio-text) 38%,transparent);

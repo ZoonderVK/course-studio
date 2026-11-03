@@ -1,0 +1,40 @@
+[
+  {
+    "width": 1440,
+    "reducedMotion": false,
+    "courseCopyHighlight": true,
+    "sceneHighlightAndExpiry": true,
+    "graphFollowsPalette": {
+      "active": "rgb(34, 123, 115)",
+      "arrow": "rgb(34, 123, 115)"
+    },
+    "groups": [
+      ".trainer-course-settings",
+      ".export-passport",
+      ".search-replacement-tools",
+      ".check-rules-settings",
+      "details.check-add-questions"
+    ],
+    "trainerDocumentRestored": true,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "reducedMotion": true,
+    "courseCopyHighlight": true,
+    "sceneHighlightAndExpiry": true,
+    "graphFollowsPalette": {
+      "active": "rgb(34, 123, 115)",
+      "arrow": "rgb(34, 123, 115)"
+    },
+    "groups": [
+      ".trainer-course-settings",
+      ".export-passport",
+      ".search-replacement-tools",
+      ".check-rules-settings",
+      "details.check-add-questions"
+    ],
+    "trainerDocumentRestored": true,
+    "errors": []
+  }
+]
