@@ -1,6 +1,6 @@
 import {renderTrainer} from './trainer-player.js';
 import {richRun} from './rich-interactions.js?v=nested-lists-55';
-import {textElement} from './rich-text.js';
+import {textElement,styleRichParagraph} from './rich-text.js';
 import {embedSandbox} from './embed-model.js';
 import {arrowIcon} from './accordion-icons.js';
 import {renderDialogue} from './dialogue-block.js';
@@ -25,7 +25,7 @@ export {el} from './dom.js?v=nested-lists-55';
 import {courseImage,resolveMedia} from './media-viewer.js?v=nested-lists-55';
 import {validRichDoc} from './rich-model.js?v=nested-lists-55';
 export function applyTheme(node,theme,style={}) {
-  const t={...theme,...style};const tokens={'--accent':t.accent,'--course-bg':t.background,'--surface':t.surface,'--block-surface':surfaceColor(t.surface,t.surfaceOpacity??100),'--ink':t.text,'--radius':t.radius+'px','--block-shadow':shadows[t.shadow],'--line':t.borderColor,'--border-width':t.borderWidth+'px','--content-width':t.widthMode==='full'?'100%':t.contentWidth+'px','--course-font':fonts[t.font],'--course-size':t.fontSize+'px','--course-leading':t.lineHeight,'--block-padding':(t.padding??32)+'px'};for(const [key,value]of Object.entries(tokens))node.style.setProperty(key,String(value));
+  const t={...theme,...style};const tokens={'--accent':t.accent,'--course-bg':t.background,'--surface':t.surface,'--block-surface':surfaceColor(t.surface,t.surfaceOpacity??100),'--ink':t.text,'--radius':t.radius+'px','--block-shadow':shadows[t.shadow],'--line':t.borderColor,'--border-width':t.borderWidth+'px','--content-width':t.widthMode==='full'?'100%':t.contentWidth+'px','--course-font':fonts[t.font],'--course-size':t.fontSize+'px','--course-leading':t.lineHeight,'--custom-h1':t.h1Size===undefined?'initial':t.h1Size+'px','--custom-h2':t.h2Size===undefined?'initial':t.h2Size+'px','--custom-h3':t.h3Size===undefined?'initial':t.h3Size+'px','--heading-h1':(t.h1Size??Math.round(t.fontSize*2))+'px','--heading-h2':(t.h2Size??Math.round(t.fontSize*1.5))+'px','--heading-h3':(t.h3Size??Math.round(t.fontSize*1.25))+'px','--block-padding':(t.padding??32)+'px'};for(const [key,value]of Object.entries(tokens))node.style.setProperty(key,String(value));for(const level of [1,2,3]){const name='data-heading-h'+level;if(t['h'+level+'Size']!==undefined)node.setAttribute?.(name,'');else node.removeAttribute?.(name);}
 }
 export {textElement} from './rich-text.js';
 
@@ -45,7 +45,7 @@ export function renderAccordionParts(item,index,options={}){
   if(part.kind==='list'){
    const list=el(part.ordered?'ol':'ul',{class:'accordion-list','data-rich-path':path,...(part.ordered?{start:part.start??1}:{})});const paragraphs=validRichDoc(part.rich?.body)?part.rich.body:part.body.split(/\n/).filter(line=>line.trim()).map(line=>({runs:[{text:line,marks:{}}]}));
    if(part.ordered)list.style.setProperty('--list-number-chars',Math.max(String(part.start??1).length,String((part.start??1)+paragraphs.length-1).length));
-   for(const paragraph of paragraphs)list.append(el('li',{},...paragraph.runs.map(run=>richRun(run,{editing:options.editing}))));
+   for(const paragraph of paragraphs)list.append(styleRichParagraph(el('li',{},...paragraph.runs.map(run=>richRun(run,{editing:options.editing}))),paragraph));
    if(options.editing){list.setAttribute('contenteditable','true');list.setAttribute('role','textbox');list.setAttribute('aria-label','Список');list.classList.add('inline-rich');}wrapper.append(list);
   }
   if(part.kind==='image'){
@@ -150,7 +150,7 @@ export const renderers={
  columns:(c,o={})=>el('div',{class:'columns-content',style:{'--columns':String(c.columns.length)}},...c.columns.map((col,i)=>el('div',{class:'text-column'},o.editing?el('div',{class:'unit-author-tools'},el('span',{},'Колонка '+(i+1)),deleteControl('Удалить колонку',()=>o.onRemoveUnit?.('columns',i))):null,col.heading||o.editing?textElement('h2',col.heading,col.rich?.heading,`columns.${i}.heading`,o.editing):null,textElement('div',col.body,col.rich?.body,`columns.${i}.body`,o.editing)))),
  list:listContent,
  divider:renderDivider,
- text:(c,o={})=>el('div',{},c.heading||o.editing?textElement('h2',c.heading,c.rich?.heading,'heading',o.editing):null,textElement('div',c.body,c.rich?.body,'body',o.editing)),
+ text:(c,o={})=>el('div',{},c.heading||(o.editing&&!c.rich?.body?.some(p=>p.type))?textElement('h2',c.heading,c.rich?.heading,'heading',o.editing):null,textElement('div',c.body,c.rich?.body,'body',o.editing)),
  callout:(c,o={})=>el('div',{class:'callout-content'},c.icon==='none'?null:el('span',{class:'callout-icon','aria-hidden':'true'},calloutIcons[c.icon||'sparkle']),el('div',{},textElement('h3',c.heading,c.rich?.heading,o.pathPrefix?o.pathPrefix+'.heading':'heading',o.editing),textElement('div',c.body,c.rich?.body,o.pathPrefix?o.pathPrefix+'.body':'body',o.editing))),
  image:imageWithText,
  accordion,

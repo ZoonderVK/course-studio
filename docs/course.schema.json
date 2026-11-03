@@ -94,6 +94,21 @@
           "minimum": 0,
           "maximum": 96
         },
+        "h1Size": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 96
+        },
+        "h2Size": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 96
+        },
+        "h3Size": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 96
+        },
         "surfaceOpacity": {
           "type": "integer",
           "minimum": 0,
@@ -912,6 +927,21 @@
                             "padding": {
                               "type": "integer",
                               "minimum": 0,
+                              "maximum": 96
+                            },
+                            "h1Size": {
+                              "type": "integer",
+                              "minimum": 12,
+                              "maximum": 96
+                            },
+                            "h2Size": {
+                              "type": "integer",
+                              "minimum": 12,
+                              "maximum": 96
+                            },
+                            "h3Size": {
+                              "type": "integer",
+                              "minimum": 12,
                               "maximum": 96
                             },
                             "surfaceOpacity": {
@@ -5911,6 +5941,21 @@
           "minimum": 0,
           "maximum": 96
         },
+        "h1Size": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 96
+        },
+        "h2Size": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 96
+        },
+        "h3Size": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 96
+        },
         "surfaceOpacity": {
           "type": "integer",
           "minimum": 0,
@@ -6064,6 +6109,19 @@
                 "marks"
               ]
             }
+          },
+          "type": {
+            "enum": [
+              "p",
+              "h1",
+              "h2",
+              "h3"
+            ]
+          },
+          "fontSize": {
+            "type": "integer",
+            "minimum": 12,
+            "maximum": 96
           },
           "align": {
             "enum": [
