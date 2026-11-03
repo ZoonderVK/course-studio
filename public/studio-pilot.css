@@ -1,0 +1,160 @@
+/* Authoring shell pilot. Deliberately excluded from course.css and export runtime. */
+.studio-pilot,.pilot-chrome{
+ --studio-accent:#7560d3;
+ --studio-text:#292834;
+ --studio-secondary:#625e73;
+ --studio-line:#dedde7;
+ --studio-surface:#fff;
+ --studio-subtle:#f4f1fc;
+ --studio-radius:12px;
+ color:var(--studio-text);
+}
+.studio-pilot{max-width:1440px;width:100%;margin:0 auto;padding:32px 40px 48px}
+.studio-pilot .page-title{font-size:30px;line-height:36px;letter-spacing:-.6px;margin:0 0 8px;font-weight:600}
+.studio-pilot .subtitle{font-size:14px;line-height:20px;color:var(--studio-secondary);margin:0}
+.studio-pilot .heading-row{margin-bottom:24px;gap:24px;align-items:center}
+.studio-pilot .button,.pilot-chrome .button{min-height:44px;font-size:14px;line-height:20px;padding:10px 16px;border-radius:8px;overflow-wrap:normal;word-break:normal;font-weight:600;box-shadow:none}
+.studio-pilot .button:not(.primary):not(.danger){color:var(--studio-secondary)}
+.studio-pilot :is(button,a,summary,input,[contenteditable]):focus-visible,.pilot-chrome :is(button,summary):focus-visible{outline:3px solid var(--studio-accent);outline-offset:3px}
+.studio-pilot .button:hover:not(:disabled){filter:brightness(.97)}
+.studio-pilot button:disabled{opacity:.45}
+.studio-pilot .inline-help,.studio-pilot .reorder-hint{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.studio-pilot .welcome-banner{padding:24px;background:var(--studio-subtle);border:1px solid var(--studio-line);border-radius:var(--studio-radius);margin:0 0 24px;min-height:0}
+.studio-pilot .welcome-banner h2{font-size:20px;line-height:28px;margin-bottom:8px}
+.studio-pilot .welcome-banner p{font-size:14px;line-height:24px;color:var(--studio-secondary);max-width:65ch;margin-bottom:16px}
+.studio-pilot .library-tools{margin:0;align-items:center}
+.studio-pilot .count-label{font-size:14px;color:var(--studio-text)}
+.studio-pilot .count-label span{font-size:14px;color:var(--studio-secondary);font-variant-numeric:tabular-nums}
+.studio-pilot .library-view-switch{border-color:var(--studio-line);border-radius:8px}
+.studio-pilot .library-view-switch .button{min-height:36px;padding:8px 12px;line-height:20px}
+.studio-pilot .library-view-switch [aria-pressed=true]{background:var(--studio-subtle);color:#5a429f;box-shadow:none}
+.studio-pilot .library-find-row{margin:16px 0 0;gap:12px}
+.studio-pilot .search-wrap{min-height:44px;border-color:var(--studio-line);border-radius:8px}
+.studio-pilot .search-wrap input{font-size:14px;color:var(--studio-text);min-width:0}
+.studio-pilot .search-wrap:focus-within{outline:2px solid var(--studio-accent);outline-offset:2px}
+.studio-pilot .library-filter-summary{min-height:0;margin:8px 0 24px}
+.studio-pilot .library-filter-summary:has(.inline-help[hidden]):has(.button[hidden]){margin:0 0 24px}
+.studio-pilot .course-grid{gap:24px}
+.studio-pilot .course-card{border-color:var(--studio-line);border-radius:var(--studio-radius);box-shadow:none;transition:border-color .15s}
+.studio-pilot .course-card:hover{transform:none;border-color:var(--studio-accent)}
+.studio-pilot .course-card .card-art{height:128px;border-radius:12px 12px 0 0}
+.studio-pilot .card-body{padding:20px 20px 16px}
+.studio-pilot .card-body h3{font-size:18px;line-height:28px;font-weight:600;margin:8px 0}
+.studio-pilot .card-body p{font-size:14px;line-height:20px;color:var(--studio-secondary);min-height:0}
+.studio-pilot .card-badge{font-size:12px;line-height:16px;color:#5a429f;background:var(--studio-subtle)}
+.studio-pilot .card-owner,.studio-pilot .card-footer{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.studio-pilot .card-footer{margin:0 20px;padding:12px 0;border-color:var(--studio-line);gap:8px}
+.studio-pilot .course-tag-badge{font-size:12px;line-height:16px;color:#5a429f;background:var(--studio-subtle);border-color:#d7cdeb}
+.studio-pilot .tag-filter{min-height:44px;padding:12px}
+.studio-pilot .course-card-menu>summary{width:44px;height:44px;border-radius:8px;color:var(--studio-text);box-shadow:none}
+.studio-pilot .course-card-actions{border-color:var(--studio-line);padding:8px;max-width:calc(100vw - 48px)}
+.studio-pilot .course-card-actions .button{min-height:44px;font-size:14px;padding:10px 12px}
+.studio-pilot .is-list>.course-card{padding:16px 72px 16px 16px}
+.studio-pilot .is-list .card-art{height:80px;width:80px;border-radius:8px}
+.studio-pilot .is-list .card-body{padding:0}
+.studio-pilot .is-list .card-body h3{font-size:16px;line-height:24px;margin:0 0 4px}
+.studio-pilot .is-list .card-footer{margin:0;padding:0;border:0}
+.studio-pilot .is-list .card-owner{margin-top:8px}
+.studio-pilot .course-overview{border-color:var(--studio-line);border-radius:var(--studio-radius);margin:0 0 24px;overflow:hidden}
+.studio-pilot .course-summary{padding:24px;gap:16px;align-items:center}
+.studio-pilot .mini-cover{width:48px;height:48px;flex:0 0 48px;border-radius:8px;font-size:32px;margin:0}
+.studio-pilot .tiny-label{font-size:12px;line-height:16px;letter-spacing:0;color:var(--studio-secondary)}
+.studio-pilot .course-summary h1{font-size:24px;line-height:32px;letter-spacing:-.4px;margin:4px 0 0;font-weight:600}
+.studio-pilot .overview-edit-hint{font-size:12px;line-height:20px;color:var(--studio-secondary);margin-top:8px}
+.studio-pilot .overview-details{border-top:1px solid var(--studio-line)}
+.studio-pilot .overview-details>summary{padding:12px 24px;min-height:44px;cursor:pointer;color:#5a429f;font-size:14px;line-height:20px;border-radius:0 0 12px 12px}
+.studio-pilot .overview-details>summary:hover{background:var(--studio-subtle)}
+.studio-pilot .overview-description{padding:0 24px 16px}
+.studio-pilot .overview-description p{font-size:14px;line-height:24px;color:var(--studio-secondary);margin:0;min-height:24px}
+.studio-pilot .overview-cover-bar{padding:16px 24px;background:var(--studio-subtle);border-top:1px solid var(--studio-line);border-bottom:0}
+.studio-pilot .overview-cover-status strong,.studio-pilot .overview-cover-status>div>span{color:var(--studio-secondary);font-size:12px;line-height:20px}
+.studio-pilot .overview-tags{padding:16px 24px;border-color:var(--studio-line);border-radius:0 0 12px 12px}
+.studio-pilot .subheading{margin:0 0 8px;gap:12px;flex-wrap:wrap}
+.studio-pilot .subheading h2{font-size:20px;line-height:28px;font-weight:600;margin:0}
+.studio-pilot .subheading small{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.studio-pilot .reorder-hint{margin:0 0 16px;max-width:75ch}
+.studio-pilot .chapter-list{display:grid;gap:12px}
+.studio-pilot .chapter-row{display:flex;gap:12px;padding:16px;margin:0;border:1px solid var(--studio-line);border-radius:var(--studio-radius);background:var(--studio-surface);min-width:0;overflow:visible}
+.studio-pilot .chapter-number{width:36px;flex:0 0 36px;background:var(--studio-subtle);color:#5a429f;border-radius:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.studio-pilot .chapter-title{min-width:0;flex:1;text-align:left;padding:4px 0;min-height:44px}
+.studio-pilot .chapter-title strong{font-size:16px;line-height:24px;font-weight:600;color:var(--studio-text);overflow-wrap:anywhere}
+.studio-pilot .chapter-title small{font-size:12px;line-height:20px;color:var(--studio-secondary);margin-top:4px}
+.studio-pilot .chapter-drag{width:24px;flex:0 0 24px;min-height:44px;color:var(--studio-secondary)}
+.studio-pilot .row-actions{gap:4px;flex-wrap:nowrap;margin:0}
+.studio-pilot .row-actions>.icon-button,.studio-pilot .chapter-menu>summary{width:44px;height:44px;min-width:44px;min-height:44px;color:var(--studio-secondary);border-radius:8px;display:grid;place-items:center;background:transparent}
+.studio-pilot .row-actions>.icon-button:hover:not(:disabled),.studio-pilot .chapter-menu>summary:hover{background:var(--studio-subtle)}
+.studio-pilot .chapter-menu{position:relative;flex-shrink:0}
+.studio-pilot .chapter-menu>summary{cursor:pointer;list-style:none;font-size:24px;line-height:1}
+.studio-pilot .chapter-menu>summary::-webkit-details-marker{display:none}
+.studio-pilot .chapter-menu[open]{z-index:15}
+.studio-pilot .chapter-menu-items{position:absolute;right:0;top:48px;width:260px;max-width:calc(100vw - 64px);padding:8px;background:var(--studio-surface);border:1px solid var(--studio-line);border-radius:12px;box-shadow:0 8px 24px #29283418}
+.studio-pilot .chapter-menu-action.icon-button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:44px;height:auto;padding:10px 12px;border-radius:8px;font-size:14px;line-height:20px;color:var(--studio-secondary)}
+.studio-pilot .chapter-menu-action:hover:not(:disabled){background:var(--studio-subtle)}
+.studio-pilot .chapter-menu-action[aria-label="Удалить главу"]{color:#a82b42}
+.studio-pilot .chapter-creation-actions{display:flex;flex-wrap:wrap;gap:12px}
+.studio-pilot .add-chapter{flex:1;min-height:48px;padding:12px 16px;margin:0;border:1px dashed #b9add8;border-radius:8px;background:var(--studio-surface);font-size:14px;line-height:20px;color:#5a429f;overflow-wrap:normal}
+.studio-pilot .chapter-creation-actions>.inline-help{flex-basis:100%;margin:0}
+.pilot-chrome .breadcrumb{font-size:12px;color:var(--studio-secondary)}
+.pilot-chrome .save-status{font-size:12px;color:var(--studio-secondary)}
+.pilot-chrome .tab{font-size:14px;color:var(--studio-secondary);min-height:44px}
+.pilot-chrome .tab.active{color:#5a429f}
+@media(max-width:1100px){
+ .studio-pilot{padding:24px}
+ .studio-pilot .chapter-row{flex-wrap:wrap}
+ .studio-pilot .row-actions{flex-basis:100%;justify-content:flex-end}
+}
+@media(max-width:800px){
+ .studio-pilot{padding:24px 16px 40px}
+ .studio-pilot .page-title{font-size:24px;line-height:32px}
+ .studio-pilot .heading-row{gap:16px;margin-bottom:24px}
+ .studio-pilot .heading-row>.actions{gap:8px}
+ .studio-pilot .heading-row>.actions>.button{flex:1 1 140px}
+ .studio-pilot .library-tools{flex-direction:row;gap:8px}
+ .studio-pilot .library-view-switch .button{min-height:44px;padding:8px;font-size:12px}
+ .studio-pilot .library-find-row{display:flex;flex-direction:column;gap:12px}
+ .studio-pilot .library-find-row>.search-wrap{flex:auto;width:100%;margin:0}
+ .studio-pilot .library-tags-controls{flex:auto;width:100%;gap:8px}
+ .studio-pilot .library-tag-filter{padding:0;flex-basis:auto}
+ .studio-pilot .library-filter-summary{margin:8px 0 16px}
+ .studio-pilot .library-filter-summary:has(.inline-help[hidden]):has(.button[hidden]){margin-bottom:16px}
+ .studio-pilot .course-grid{gap:16px}
+ .studio-pilot .course-card .card-art{height:96px}
+ .studio-pilot .card-body{padding:16px}
+ .studio-pilot .card-body h3{font-size:16px;line-height:24px}
+ .studio-pilot .card-footer{margin:0 16px}
+ .studio-pilot .is-list>.course-card{padding:16px 60px 16px 12px}
+ .studio-pilot .is-list .card-art{width:58px;height:65px}
+ .studio-pilot .is-list .card-body{padding:0}
+ .studio-pilot .is-list .course-card-menu{right:8px;top:12px}
+ .studio-pilot .course-summary{padding:16px;gap:12px;flex-wrap:nowrap}
+ .studio-pilot .mini-cover{display:none}
+ .studio-pilot .course-summary h1{font-size:20px;line-height:28px}
+ .studio-pilot .overview-edit-hint{margin-top:4px}
+ .studio-pilot .overview-details>summary{padding:12px 16px}
+ .studio-pilot .overview-description{padding:0 16px 16px}
+ .studio-pilot .overview-cover-bar,.studio-pilot .overview-tags{padding:16px}
+ .studio-pilot .overview-cover-bar .button{margin:0}
+ .studio-pilot .chapter-row{display:grid;grid-template-columns:24px 32px minmax(0,1fr);padding:12px;gap:8px;align-items:center}
+ .studio-pilot .chapter-row>.chapter-drag{grid-column:1;grid-row:1;width:24px;min-height:44px}
+ .studio-pilot .chapter-row>.chapter-number{grid-column:2;grid-row:1;width:32px;min-width:32px}
+ .studio-pilot .chapter-row>.chapter-title{grid-column:3;grid-row:1;min-width:0}
+ .studio-pilot .chapter-row:not(:has(>.chapter-drag))>.chapter-number{grid-column:1 / 3;justify-self:center}
+ .studio-pilot .chapter-row>.row-actions{grid-column:1 / -1;gap:4px;width:auto;justify-content:flex-end}
+ .studio-pilot .row-actions>.button{padding:8px 12px}
+ .studio-pilot .chapter-menu-items{max-width:calc(100vw - 56px)}
+ .studio-pilot .chapter-creation-actions{gap:8px}
+ .studio-pilot .add-chapter{flex:1 1 200px}
+ .pilot-chrome.topbar{padding:8px 12px;gap:8px}
+ .pilot-chrome.topbar .actions{gap:8px}
+ .pilot-chrome.topbar .actions .button{min-height:40px;font-size:12px;padding:8px}
+ .pilot-chrome.topbar .mobile-menu-toggle{min-height:44px}
+ .pilot-chrome.editor-toolbar{padding:0 12px 4px}
+ .pilot-chrome .tab{font-size:12px;padding:8px 4px}
+ .pilot-chrome .save-status{font-size:12px}
+}
+
+.studio-pilot .chapter-menu.opens-up .chapter-menu-items{top:auto;bottom:48px}
+@media(max-width:800px){
+ /* The chapter title already opens its content; omit the duplicate arrow on touch screens. */
+ .studio-pilot .row-actions>.icon-button:last-child{display:none}
+}
