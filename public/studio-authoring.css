@@ -1,0 +1,121 @@
+/* Authoring controls only. Never applied to the content of course blocks or exported player. */
+.editor-secondary-actions{display:contents}
+.mobile-editor-actions{display:none}
+.studio-editor-shell .editor-toolbar.pilot-chrome .save-status{font-size:12px;color:#625e73}
+.studio-pilot .library-usage-help{margin:16px 0;color:var(--studio-secondary);font-size:14px;line-height:24px}
+.studio-pilot .library-usage-help>summary{cursor:pointer;min-height:44px;padding:10px 0;color:#5a429f}
+.studio-pilot .library-usage-help p{max-width:75ch;margin:8px 0}
+.studio-pilot .asset-tabs{gap:8px;flex-wrap:wrap;margin:16px 0}
+.studio-pilot .asset-tabs .button{min-height:44px}
+.studio-pilot .media-library-card{border-color:var(--studio-line);border-radius:12px;box-shadow:none}
+.studio-pilot .asset-card-body h3{font-size:16px;line-height:24px;color:var(--studio-text)}
+.studio-pilot .asset-file-meta,.studio-pilot .asset-usage{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.studio-pilot .asset-usage>summary{min-height:44px;cursor:pointer;padding:12px 0}
+.studio-pilot .asset-card-actions{flex-wrap:wrap;padding:8px 12px;gap:8px}
+.studio-pilot .asset-card-actions .icon-button{width:44px;height:44px;color:var(--studio-secondary)}
+.studio-pilot .media-library-empty{padding:32px 24px;border-radius:12px;min-height:0;margin:0;color:var(--studio-secondary)}
+.studio-pilot .media-library-empty h3{font-size:20px;line-height:28px;color:var(--studio-text);margin:16px 0 8px}
+.studio-pilot .media-library-empty p{font-size:14px;line-height:24px;max-width:55ch;margin:0 auto 16px;color:var(--studio-secondary)}
+.studio-pilot .media-library-page .heading-row{align-items:flex-start}
+.studio-pilot .actions>.button[hidden]{display:none}
+/* Formats and download precede optional metadata in both visual and DOM navigation order. */
+.studio-pilot .export-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:'formats summary' 'issue summary' 'fields summary';gap:24px;margin-top:24px}
+.studio-pilot .export-format-section{grid-area:formats;margin:0}
+.studio-pilot .export-fields{grid-area:fields}
+.studio-pilot .export-layout>.dialog-error{grid-area:issue;margin:0}
+.studio-pilot .dialog-error[hidden]{display:none}
+.studio-pilot .export-summary{grid-area:summary;position:static;margin:0}
+.studio-pilot .settings-card{border:1px solid var(--studio-line);border-radius:12px;padding:24px;background:#fff}
+.studio-pilot .settings-card h2{font-size:20px;line-height:28px;color:var(--studio-text);margin-bottom:16px}
+.studio-pilot .settings-card p{color:var(--studio-secondary);font-size:14px;line-height:24px}
+.studio-pilot .field>span{font-size:14px;line-height:20px;color:var(--studio-secondary)}
+.studio-pilot .input{font-size:14px;line-height:20px;min-height:44px;color:var(--studio-text);border-color:var(--studio-line);border-radius:8px}
+.studio-pilot .export-format{padding:16px;gap:8px;border-radius:8px;min-width:0;color:var(--studio-secondary)}
+.studio-pilot .export-format strong{font-size:16px;line-height:24px;color:var(--studio-text)}
+.studio-pilot .export-format small{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.studio-pilot .export-ready-mark{display:none}
+.studio-pilot .export-facts{font-size:14px;line-height:24px;color:var(--studio-secondary);background:var(--studio-subtle);padding:12px;gap:4px}
+.studio-pilot .export-passport>summary,.studio-pilot .export-package-help>summary{font-size:16px;line-height:24px;font-weight:600;color:#5a429f;cursor:pointer;min-height:44px;padding:10px 0}
+.studio-pilot .export-passport[open]>summary{margin-bottom:16px}
+.studio-pilot .export-package-help{font-size:14px;line-height:24px;margin-top:12px}
+.studio-pilot .export-package-help>summary{font-size:14px;font-weight:500}
+.studio-pilot .export-passport .field:last-child{margin-bottom:0}
+/* Trainer shell: the player, user artwork and scene data keep their existing styles. */
+.trainer-editor{--studio-secondary:#625e73;--studio-line:#dedde7;--studio-accent:#7560d3}
+.trainer-editor>.heading-row{align-items:center;gap:16px;margin-bottom:24px}
+.trainer-editor>.heading-row .page-title{font-size:24px;line-height:32px;font-weight:600;margin:0}
+.trainer-editor>.heading-row .actions>.button{font-size:14px;line-height:20px;min-height:44px;overflow-wrap:normal;word-break:normal;box-shadow:none}
+.trainer-editor>.heading-row .actions>.button:first-child.primary{background:#f4f1fc;color:#5a429f;border-color:#d7cdeb}
+.trainer-course-settings{border:1px solid var(--studio-line);border-radius:12px;padding:0 16px;margin-bottom:16px;background:#fff}
+.trainer-course-settings>summary{min-height:44px;cursor:pointer;font-size:14px;line-height:24px;padding:10px 0;color:#5a429f}
+.trainer-course-settings[open]>summary{margin-bottom:12px}
+.trainer-course-settings .field>span,.trainer-properties .field>span{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.trainer-course-settings .trainer-settings p{font-size:14px;line-height:24px;color:var(--studio-secondary)}
+.trainer-create-actions{flex-wrap:wrap;gap:8px}
+.trainer-create-actions>.button{min-height:44px;white-space:normal;overflow-wrap:normal;font-size:14px}
+.trainer-mobile-navigation,.trainer-scene-list,.trainer-mobile-scene-picker{display:none}
+@media(max-width:1050px){
+ .studio-pilot .export-layout{grid-template-columns:minmax(0,1fr);grid-template-areas:'formats' 'issue' 'summary' 'fields'}
+}
+@media(max-width:800px){
+ .studio-editor-shell .editor-secondary-actions{display:none}
+ .studio-editor-shell>.topbar>.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:8px;width:100%;align-items:center}
+ .studio-editor-shell .mobile-editor-actions{display:block;position:relative}
+ .mobile-editor-actions>summary{list-style:none;display:grid;place-items:center;height:44px;border:1px solid #dedde7;background:#fff;color:#625e73;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600}
+ .mobile-editor-actions>summary::-webkit-details-marker{display:none}
+ .mobile-editor-actions[open]{z-index:60}
+ .editor-more-items{position:absolute;top:48px;right:0;width:240px;max-width:calc(100vw - 32px);padding:8px;background:#fff;border:1px solid #dedde7;border-radius:12px;box-shadow:0 8px 24px #29283418}
+ .editor-more-items>.button{display:flex;width:100%;justify-content:flex-start;min-height:44px!important;font-size:14px!important;padding:12px!important;text-align:left}
+ .studio-editor-shell .editor-toolbar>.tabs{display:flex;gap:16px;overflow-x:auto;scrollbar-width:thin;padding:0 0 4px;max-width:100%}
+ .studio-editor-shell .editor-toolbar .tab{flex:0 0 auto;white-space:nowrap;min-height:44px;padding:8px 0;font-size:14px}
+ .studio-editor-shell .editor-toolbar>.actions{min-height:32px}
+ .studio-editor-shell .editor-toolbar .history-controls .icon-button{min-width:44px;min-height:44px}
+ .studio-pilot .export-layout{gap:16px;margin-top:16px}
+ .studio-pilot .settings-card{padding:16px}
+ .studio-pilot .export-format-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .studio-pilot .export-format{padding:12px}
+ .studio-pilot .export-format-icon{display:none}
+ .studio-pilot .export-format strong{font-size:14px;line-height:20px}
+ .studio-pilot .export-summary>.button{margin:16px 0 8px;min-height:44px}
+ .studio-pilot .export-summary>h2{margin-bottom:8px}
+ .studio-pilot .export-summary>p{margin-bottom:12px}
+ .studio-pilot .export-facts{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;line-height:20px}
+ .studio-pilot .input{font-size:16px;line-height:24px}
+ .studio-pilot .export-package-help{margin-top:0}
+ .studio-pilot .export-input-pair{grid-template-columns:minmax(0,1fr)}
+ .studio-pilot .media-library-grid{margin-top:16px;gap:16px}
+ .studio-pilot .media-library-empty{padding:24px 16px}
+ .trainer-editor{padding:16px 12px 32px}
+ .trainer-editor>.heading-row{gap:16px;margin-bottom:16px}
+ .trainer-editor>.heading-row .actions{display:flex;flex-wrap:wrap;gap:8px}
+ .trainer-editor>.heading-row .actions>.button{flex:1 1 140px;min-width:0;padding:10px 12px;font-size:14px;line-height:20px}
+ .trainer-course-settings .trainer-settings{display:block}
+ .trainer-course-settings .field{min-width:0;margin-bottom:16px}
+ .trainer-mobile-navigation{display:flex;gap:8px;position:sticky;top:0;z-index:25;padding:8px 0;background:#f7f8fa;margin:8px 0}
+ .trainer-mobile-navigation>.button{flex:1;min-width:0;min-height:44px;font-size:14px;color:#625e73;box-shadow:none}
+ .trainer-mobile-navigation [aria-pressed=true]{background:#f4f1fc;border-color:#7560d3;color:#5a429f}
+ .trainer-scene-list{display:grid;gap:12px;margin:8px 0 16px}
+ .trainer-scene-list-item{display:grid;gap:8px;width:100%;text-align:left;padding:16px;border:1px solid #dedde7;border-radius:12px;background:#fff;color:#292834;min-width:0}
+ .trainer-scene-list-item small{color:#625e73;font-size:12px;line-height:20px}
+ .trainer-scene-list-item strong{font-size:16px;line-height:24px;overflow-wrap:anywhere}
+ .trainer-scene-list-item span{font-size:14px;line-height:20px;color:#625e73;overflow-wrap:anywhere}
+ .trainer-scene-list-item.is-selected{border-color:#7560d3;background:#faf8ff}
+ .trainer-editor[data-mobile-view=list] .trainer-workbench{display:none}
+ .trainer-editor[data-mobile-view=graph] .trainer-scene-list,.trainer-editor[data-mobile-view=card] .trainer-scene-list{display:none}
+ .trainer-editor[data-mobile-view=graph] .trainer-properties,.trainer-editor[data-mobile-view=card] .trainer-map-panel{display:none}
+ .trainer-editor .trainer-workbench{grid-template-columns:minmax(0,1fr);margin-top:8px}
+ .trainer-editor .trainer-properties{min-width:0;border-color:#dedde7;padding:16px;scroll-margin-top:64px}
+ .trainer-mobile-scene-picker{display:block}
+ .trainer-properties .input{font-size:16px;line-height:24px;min-height:44px}
+ .trainer-properties .button{min-height:44px;font-size:14px;white-space:normal;overflow-wrap:normal}
+ .trainer-create-actions{margin:8px 0}
+ .trainer-create-actions>.button{flex:1 1 130px;min-width:0;padding:10px 12px}
+ .trainer-zoom-tools>.button{min-height:44px;min-width:44px;font-size:14px}
+ .trainer-editor .trainer-map-viewport{height:480px}
+ .trainer-editor [aria-pressed]:focus-visible,.trainer-scene-list-item:focus-visible{outline:3px solid #7560d3;outline-offset:3px}
+}
+
+@media(max-width:800px){
+ .studio-pilot.export-page{padding-top:16px}
+ .studio-editor-shell .trainer-editor>.heading-row .trainer-local-preview{display:none}
+}
