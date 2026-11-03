@@ -1,11 +1,5 @@
 /* Authoring shell pilot. Deliberately excluded from course.css and export runtime. */
 .studio-pilot,.pilot-chrome{
- --studio-accent:#7560d3;
- --studio-text:#292834;
- --studio-secondary:#625e73;
- --studio-line:#dedde7;
- --studio-surface:#fff;
- --studio-subtle:#f4f1fc;
  --studio-radius:12px;
  color:var(--studio-text);
 }
@@ -27,7 +21,7 @@
 .studio-pilot .count-label span{font-size:14px;color:var(--studio-secondary);font-variant-numeric:tabular-nums}
 .studio-pilot .library-view-switch{border-color:var(--studio-line);border-radius:8px}
 .studio-pilot .library-view-switch .button{min-height:36px;padding:8px 12px;line-height:20px}
-.studio-pilot .library-view-switch [aria-pressed=true]{background:var(--studio-subtle);color:#5a429f;box-shadow:none}
+.studio-pilot .library-view-switch [aria-pressed=true]{background:var(--studio-subtle);color:var(--studio-accent-dark);box-shadow:none}
 .studio-pilot .library-find-row{margin:16px 0 0;gap:12px}
 .studio-pilot .search-wrap{min-height:44px;border-color:var(--studio-line);border-radius:8px}
 .studio-pilot .search-wrap input{font-size:14px;color:var(--studio-text);min-width:0}
@@ -41,10 +35,10 @@
 .studio-pilot .card-body{padding:20px 20px 16px}
 .studio-pilot .card-body h3{font-size:18px;line-height:28px;font-weight:600;margin:8px 0}
 .studio-pilot .card-body p{font-size:14px;line-height:20px;color:var(--studio-secondary);min-height:0}
-.studio-pilot .card-badge{font-size:12px;line-height:16px;color:#5a429f;background:var(--studio-subtle)}
+.studio-pilot .card-badge{font-size:12px;line-height:16px;color:var(--studio-accent-dark);background:var(--studio-subtle)}
 .studio-pilot .card-owner,.studio-pilot .card-footer{font-size:12px;line-height:20px;color:var(--studio-secondary)}
 .studio-pilot .card-footer{margin:0 20px;padding:12px 0;border-color:var(--studio-line);gap:8px}
-.studio-pilot .course-tag-badge{font-size:12px;line-height:16px;color:#5a429f;background:var(--studio-subtle);border-color:#d7cdeb}
+.studio-pilot .course-tag-badge{font-size:12px;line-height:16px;color:var(--studio-accent-dark);background:var(--studio-subtle);border-color:var(--studio-line-strong)}
 .studio-pilot .tag-filter{min-height:44px;padding:12px}
 .studio-pilot .course-card-menu>summary{width:44px;height:44px;border-radius:8px;color:var(--studio-text);box-shadow:none}
 .studio-pilot .course-card-actions{border-color:var(--studio-line);padding:8px;max-width:calc(100vw - 48px)}
@@ -62,7 +56,7 @@
 .studio-pilot .course-summary h1{font-size:24px;line-height:32px;letter-spacing:-.4px;margin:4px 0 0;font-weight:600}
 .studio-pilot .overview-edit-hint{font-size:12px;line-height:20px;color:var(--studio-secondary);margin-top:8px}
 .studio-pilot .overview-details{border-top:1px solid var(--studio-line)}
-.studio-pilot .overview-details>summary{padding:12px 24px;min-height:44px;cursor:pointer;color:#5a429f;font-size:14px;line-height:20px;border-radius:0 0 12px 12px}
+.studio-pilot .overview-details>summary{padding:12px 24px;min-height:44px;cursor:pointer;color:var(--studio-accent-dark);font-size:14px;line-height:20px;border-radius:0 0 12px 12px}
 .studio-pilot .overview-details>summary:hover{background:var(--studio-subtle)}
 .studio-pilot .overview-description{padding:0 24px 16px}
 .studio-pilot .overview-description p{font-size:14px;line-height:24px;color:var(--studio-secondary);margin:0;min-height:24px}
@@ -75,7 +69,7 @@
 .studio-pilot .reorder-hint{margin:0 0 16px;max-width:75ch}
 .studio-pilot .chapter-list{display:grid;gap:12px}
 .studio-pilot .chapter-row{display:flex;gap:12px;padding:16px;margin:0;border:1px solid var(--studio-line);border-radius:var(--studio-radius);background:var(--studio-surface);min-width:0;overflow:visible}
-.studio-pilot .chapter-number{width:36px;flex:0 0 36px;background:var(--studio-subtle);color:#5a429f;border-radius:8px;font-size:14px;font-variant-numeric:tabular-nums}
+.studio-pilot .chapter-number{width:36px;flex:0 0 36px;background:var(--studio-subtle);color:var(--studio-accent-dark);border-radius:8px;font-size:14px;font-variant-numeric:tabular-nums}
 .studio-pilot .chapter-title{min-width:0;flex:1;text-align:left;padding:4px 0;min-height:44px}
 .studio-pilot .chapter-title strong{font-size:16px;line-height:24px;font-weight:600;color:var(--studio-text);overflow-wrap:anywhere}
 .studio-pilot .chapter-title small{font-size:12px;line-height:20px;color:var(--studio-secondary);margin-top:4px}
@@ -87,17 +81,17 @@
 .studio-pilot .chapter-menu>summary{cursor:pointer;list-style:none;font-size:24px;line-height:1}
 .studio-pilot .chapter-menu>summary::-webkit-details-marker{display:none}
 .studio-pilot .chapter-menu[open]{z-index:15}
-.studio-pilot .chapter-menu-items{position:absolute;right:0;top:48px;width:260px;max-width:calc(100vw - 64px);padding:8px;background:var(--studio-surface);border:1px solid var(--studio-line);border-radius:12px;box-shadow:0 8px 24px #29283418}
+.studio-pilot .chapter-menu-items{position:absolute;right:0;top:48px;width:260px;max-width:calc(100vw - 64px);padding:8px;background:var(--studio-surface);border:1px solid var(--studio-line);border-radius:12px;box-shadow:0 8px 24px color-mix(in srgb,var(--studio-text) 9.4%,transparent)}
 .studio-pilot .chapter-menu-action.icon-button{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:44px;height:auto;padding:10px 12px;border-radius:8px;font-size:14px;line-height:20px;color:var(--studio-secondary)}
 .studio-pilot .chapter-menu-action:hover:not(:disabled){background:var(--studio-subtle)}
-.studio-pilot .chapter-menu-action[aria-label="Удалить главу"]{color:#a82b42}
+.studio-pilot .chapter-menu-action[aria-label="Удалить главу"]{color:var(--studio-danger)}
 .studio-pilot .chapter-creation-actions{display:flex;flex-wrap:wrap;gap:12px}
-.studio-pilot .add-chapter{flex:1;min-height:48px;padding:12px 16px;margin:0;border:1px dashed #b9add8;border-radius:8px;background:var(--studio-surface);font-size:14px;line-height:20px;color:#5a429f;overflow-wrap:normal}
+.studio-pilot .add-chapter{flex:1;min-height:48px;padding:12px 16px;margin:0;border:1px dashed var(--studio-line-strong);border-radius:8px;background:var(--studio-surface);font-size:14px;line-height:20px;color:var(--studio-accent-dark);overflow-wrap:normal}
 .studio-pilot .chapter-creation-actions>.inline-help{flex-basis:100%;margin:0}
 .pilot-chrome .breadcrumb{font-size:12px;color:var(--studio-secondary)}
 .pilot-chrome .save-status{font-size:12px;color:var(--studio-secondary)}
 .pilot-chrome .tab{font-size:14px;color:var(--studio-secondary);min-height:44px}
-.pilot-chrome .tab.active{color:#5a429f}
+.pilot-chrome .tab.active{color:var(--studio-accent-dark)}
 @media(max-width:1100px){
  .studio-pilot{padding:24px}
  .studio-pilot .chapter-row{flex-wrap:wrap}
