@@ -299,7 +299,7 @@ export function copyCourseDocument(source){
  visit(course);remapTrainer(course,ids);remapAssessmentReferences(course,ids);remapStepsReferences(course,ids);remapCourseMedia(course,ids);course.title=course.title.slice(0,190)+' — копия';delete course.share;if(course.exportSettings){course.exportSettings.identifier='cs_'+course.id.replaceAll('-','_');if(source.exportSettings.title===source.title)course.exportSettings.title=course.title;}return {course,assetMap:new Map(source.assets.map(a=>[a.id,ids.get(a.id)]))};
 }
 
-registerBlock({type:'table',label:'Таблица',icon:'▦',group:'Контент',defaults:newTableContent,fields:[{kind:'table'}],validate:validTable,render:'table'});
+registerBlock({type:'table',label:'Таблица',icon:'▦',group:'Контент',defaults:()=>newTableContent(),fields:[{kind:'table'}],validate:validTable,render:'table'});
 
 registerBlock({type:'check-test',label:'Проверочный тест',icon:'✓',group:'Интерактив',interactive:true,assessment:true,assessmentKind:'intermediate',assessmentLabel:'Промежуточный тест',defaults:newCheckTest,fields:[{kind:'checkTest'}],validate:c=>validCheckTest(c,safeMedia)&&validEntrySettings(c),render:'check-test'});
 

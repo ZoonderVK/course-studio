@@ -1,5 +1,5 @@
 /* Author controls only. Course typography, nested content and test rendering keep their themes. */
-.studio-inspector,.studio-test-settings{--inspector-text:#292834;--inspector-muted:#625e73;--inspector-line:#dedde7;--inspector-accent:#7560d3}
+.studio-inspector,.studio-test-settings{--inspector-text:var(--studio-text);--inspector-muted:var(--studio-secondary);--inspector-line:var(--studio-line);--inspector-accent:var(--studio-accent)}
 .studio-inspector-host{padding:20px!important}
 .studio-inspector h3,.studio-test-settings h3{font-size:16px;line-height:24px;color:var(--inspector-text);margin:0 0 12px}
 .studio-inspector h4,.studio-test-settings h4{font-size:14px;line-height:20px;color:var(--inspector-text);margin:24px 0 12px}
@@ -12,47 +12,47 @@
 .studio-inspector .icon-button{min-width:40px;min-height:44px;color:var(--inspector-muted)}
 .studio-inspector .actions{flex-wrap:wrap;gap:4px}
 .studio-inspector :is(input,textarea,select,summary,button):focus-visible,.studio-test-settings :is(input,textarea,select,summary,button):focus-visible{outline:3px solid var(--inspector-accent);outline-offset:2px}
-.studio-inspector .inspector-disclosure{border:1px solid var(--inspector-line);border-radius:8px;background:#fff;padding:0 12px;margin:16px 0;min-width:0}
-.studio-inspector .inspector-disclosure>summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px;line-height:20px;font-weight:600;color:#5a429f;overflow-wrap:anywhere}
+.studio-inspector .inspector-disclosure{border:1px solid var(--inspector-line);border-radius:8px;background:var(--studio-surface);padding:0 12px;margin:16px 0;min-width:0}
+.studio-inspector .inspector-disclosure>summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:14px;line-height:20px;font-weight:600;color:var(--studio-accent-dark);overflow-wrap:anywhere}
 .studio-inspector .inspector-disclosure[open]>summary{margin-bottom:12px}
 .studio-inspector .item-editor-heading{display:flex;flex-wrap:wrap;gap:8px}
 .studio-inspector .item-editor-heading>strong{font-size:14px;line-height:20px;color:var(--inspector-text)}
 .studio-inspector .item-editor-heading .actions{margin-left:auto;gap:0}
 .studio-inspector .item-editor-heading .icon-button{width:36px;min-width:36px;height:44px}
-.studio-inspector .accordion-part-editor{background:#faf9fc;padding:0 8px}
+.studio-inspector .accordion-part-editor{background:var(--studio-raised);padding:0 8px}
 .studio-inspector .accordion-part-editor .field>span{font-size:12px;line-height:20px}
 .studio-inspector .part-add-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
 .studio-inspector .part-add-actions>.button{font-size:12px;padding:8px;min-width:0;justify-content:flex-start}
 .studio-inspector .part-style-settings{margin:16px 0;font-size:14px;line-height:20px}
-.studio-inspector .part-style-settings>summary{cursor:pointer;min-height:44px;padding:12px 0;color:#5a429f}
+.studio-inspector .part-style-settings>summary{cursor:pointer;min-height:44px;padding:12px 0;color:var(--studio-accent-dark)}
 .studio-inspector .part-style-settings[open]>summary{margin-bottom:12px}
 .studio-inspector .field-grid,.studio-test-settings .field-grid{gap:12px}
 .studio-inspector input[type=color]{min-width:36px;max-width:100%}
-.studio-test-settings .check-rules-settings,.studio-inspector .check-rules-settings{padding:0 12px;border:1px solid #dedde7;background:#faf9fc;border-radius:8px;margin:16px 0}
-.studio-test-settings .check-rules-settings>summary,.studio-inspector .check-rules-settings>summary,.studio-test-settings .check-add-questions>summary,.studio-inspector .check-add-questions>summary{min-height:44px;cursor:pointer;font-size:14px;line-height:20px;padding:12px 0;color:#5a429f;font-weight:600}
+.studio-test-settings .check-rules-settings,.studio-inspector .check-rules-settings{padding:0 12px;border:1px solid var(--studio-line);background:var(--studio-raised);border-radius:8px;margin:16px 0}
+.studio-test-settings .check-rules-settings>summary,.studio-inspector .check-rules-settings>summary,.studio-test-settings .check-add-questions>summary,.studio-inspector .check-add-questions>summary{min-height:44px;cursor:pointer;font-size:14px;line-height:20px;padding:12px 0;color:var(--studio-accent-dark);font-weight:600}
 .studio-test-settings .check-rules-settings[open]>summary,.studio-inspector .check-rules-settings[open]>summary{margin-bottom:12px}
-.studio-test-settings .check-question-editor>summary,.studio-inspector .check-question-editor>summary{min-height:44px;font-size:14px;line-height:20px;color:#292834;padding:12px 0;overflow-wrap:anywhere}
+.studio-test-settings .check-question-editor>summary,.studio-inspector .check-question-editor>summary{min-height:44px;font-size:14px;line-height:20px;color:var(--studio-text);padding:12px 0;overflow-wrap:anywhere}
 .studio-test-settings .check-add-questions[open],.studio-inspector .check-add-questions[open]{display:grid;gap:8px}
 .studio-test-settings .check-add-questions>.button,.studio-inspector .check-add-questions>.button{display:flex;width:100%;margin:8px 0;text-align:left;justify-content:flex-start}
 .test-editor-dialog>.test-dialog-tools{gap:8px;padding:12px 16px}
 .test-editor-dialog>.test-dialog-tools>.button,.test-editor-dialog>.dialog-header>.button,.test-editor-dialog>.dialog-footer>.button{min-height:44px;font-size:14px;line-height:20px;padding:10px 12px;overflow-wrap:normal;word-break:normal;box-shadow:none}
-.test-editor-dialog>.dialog-footer>.test-dialog-status{font-size:12px;line-height:20px;color:#625e73}
-.test-library-page .test-library-card{border-color:#dedde7;box-shadow:none;border-radius:12px;padding:20px}
-.test-library-page .test-library-card h2{font-size:20px;line-height:28px;color:#292834;margin:16px 0 8px}
-.test-library-page .test-card-location,.test-library-page .test-card-meta dt,.test-library-page .test-card-types>span{font-size:12px;line-height:20px;color:#625e73}
-.test-library-page .test-card-meta dd{font-size:16px;line-height:24px;color:#292834}
-.course-search-page .course-search-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;margin:24px 0 0;padding:20px;border:1px solid #dedde7;border-radius:12px;background:#fff;align-items:end}
+.test-editor-dialog>.dialog-footer>.test-dialog-status{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.test-library-page .test-library-card{border-color:var(--studio-line);box-shadow:none;border-radius:12px;padding:20px}
+.test-library-page .test-library-card h2{font-size:20px;line-height:28px;color:var(--studio-text);margin:16px 0 8px}
+.test-library-page .test-card-location,.test-library-page .test-card-meta dt,.test-library-page .test-card-types>span{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.test-library-page .test-card-meta dd{font-size:16px;line-height:24px;color:var(--studio-text)}
+.course-search-page .course-search-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;margin:24px 0 0;padding:20px;border:1px solid var(--studio-line);border-radius:12px;background:var(--studio-surface);align-items:end}
 .course-search-page .course-search-form>.field{margin:0}
-.course-search-page .search-case{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;color:#625e73;font-size:14px;line-height:20px}
-.course-search-page .search-case input{width:20px;height:20px;accent-color:#7560d3;flex-shrink:0}
-.course-search-page .search-replacement-tools{grid-column:1/-1;border-top:1px solid #dedde7;padding-top:4px}
-.course-search-page .search-replacement-tools>summary{min-height:44px;cursor:pointer;font-size:14px;line-height:20px;color:#5a429f;padding:12px 0}
+.course-search-page .search-case{display:flex;gap:12px;align-items:center;min-height:44px;margin:0;color:var(--studio-secondary);font-size:14px;line-height:20px}
+.course-search-page .search-case input{width:20px;height:20px;accent-color:var(--studio-accent);flex-shrink:0}
+.course-search-page .search-replacement-tools{grid-column:1/-1;border-top:1px solid var(--studio-line);padding-top:4px}
+.course-search-page .search-replacement-tools>summary{min-height:44px;cursor:pointer;font-size:14px;line-height:20px;color:var(--studio-accent-dark);padding:12px 0}
 .course-search-page .search-replacement-tools .field{max-width:600px;margin:12px 0}
-.course-search-page .search-summary{font-size:14px;line-height:24px;color:#625e73;margin:16px 0}
-.course-search-page .course-search-result{padding:20px;border:1px solid #dedde7;border-radius:12px;background:#fff}
-.course-search-page .course-search-result h2{font-size:18px;line-height:28px;color:#292834;margin:8px 0}
-.course-search-page .search-result-location,.course-search-page .search-match-count{font-size:12px;line-height:20px;color:#625e73}
-.course-search-page .course-search-snippet{font-size:16px;line-height:24px;color:#292834;margin:12px 0 16px}
+.course-search-page .search-summary{font-size:14px;line-height:24px;color:var(--studio-secondary);margin:16px 0}
+.course-search-page .course-search-result{padding:20px;border:1px solid var(--studio-line);border-radius:12px;background:var(--studio-surface)}
+.course-search-page .course-search-result h2{font-size:18px;line-height:28px;color:var(--studio-text);margin:8px 0}
+.course-search-page .search-result-location,.course-search-page .search-match-count{font-size:12px;line-height:20px;color:var(--studio-secondary)}
+.course-search-page .course-search-snippet{font-size:16px;line-height:24px;color:var(--studio-text);margin:12px 0 16px}
 .course-search-page .course-search-result .actions{gap:8px;flex-wrap:wrap}
 .course-search-page [data-search-replace][hidden]{display:none}
 @media(max-width:800px){
@@ -73,9 +73,9 @@
  .test-library-page .test-card-actions>.button{flex:1 1 130px}
 }
 /* Nested author toolbars are separate from authored paragraphs and images. */
-.studio-editor-shell #canvas .accordion-part-tools{gap:8px;flex-wrap:wrap;color:#625e73;font-size:12px;line-height:20px}
+.studio-editor-shell #canvas .accordion-part-tools{gap:8px;flex-wrap:wrap;color:var(--studio-secondary);font-size:12px;line-height:20px}
 .studio-editor-shell #canvas .part-quick-add{gap:8px;flex-wrap:wrap}
-.studio-editor-shell #canvas .part-quick-add-button{min-height:44px;padding:10px 12px;font-size:14px;line-height:20px;color:#5a429f;overflow-wrap:normal;word-break:normal}
+.studio-editor-shell #canvas .part-quick-add-button{min-height:44px;padding:10px 12px;font-size:14px;line-height:20px;color:var(--studio-accent-dark);overflow-wrap:normal;word-break:normal}
 @media(max-width:800px){
  .studio-editor-shell #canvas .accordion-author-button,.studio-editor-shell #canvas .accordion-part-tools .canvas-delete,.studio-editor-shell #canvas .block-editor-controls .canvas-delete,.studio-editor-shell #canvas .block-settings-button{min-width:44px;min-height:44px}
  .studio-editor-shell #canvas .part-quick-add-button{flex:1 1 120px}
