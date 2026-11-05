@@ -30,6 +30,10 @@
             "type": "string",
             "pattern": "^media/"
           },
+          "stock": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
           "sha256": {
             "type": "string",
             "pattern": "^[a-f0-9]{64}$"
@@ -47,6 +51,11 @@
           {
             "required": [
               "path"
+            ]
+          },
+          {
+            "required": [
+              "stock"
             ]
           }
         ]

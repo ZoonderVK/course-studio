@@ -455,6 +455,13 @@
                           "minimum": 1,
                           "maximum": 100
                         },
+                        "verticalAlign": {
+                          "enum": [
+                            "top",
+                            "center",
+                            "bottom"
+                          ]
+                        },
                         "heading": {
                           "type": "string",
                           "maxLength": 100000
@@ -5323,6 +5330,13 @@
             },
             "style": {
               "$ref": "#/$defs/style"
+            },
+            "verticalAlign": {
+              "enum": [
+                "top",
+                "center",
+                "bottom"
+              ]
             },
             "heading": {
               "type": "string",

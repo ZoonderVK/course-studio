@@ -292,3 +292,14 @@ html.course-preview-open,html.course-preview-open body{overflow:hidden;overscrol
 .photo-body>p:last-child{margin-bottom:0}.image-stack{display:grid;gap:16px}
 .block-callout[data-variant$="-filled"] .callout-icon{width:32px;height:32px;flex-basis:32px}
 .block-callout[data-variant$="-filled"] .callout-icon svg{display:block;width:32px;height:32px}
+/* Opt-in vertical alignment. Legacy/top retains float wrapping; aligned modes use natural-height columns. */
+.image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]){display:grid;gap:24px;grid-template-columns:minmax(0,calc((100% - 24px)*var(--image-share,.45))) minmax(0,1fr);grid-template-areas:"media copy";align-items:center}
+.image-text-right:is([data-vertical-align="center"],[data-vertical-align="bottom"]){grid-template-columns:minmax(0,1fr) minmax(0,calc((100% - 24px)*var(--image-share,.45)));grid-template-areas:"copy media"}
+.image-text[data-vertical-align="bottom"]{align-items:end}
+.image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"])>figure{grid-area:media;float:none;width:100%;margin:0;min-width:0}
+.image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"])>.image-copy{grid-area:copy;min-width:0}
+.image-text[data-image-full="true"]:is([data-vertical-align="center"],[data-vertical-align="bottom"]){grid-template-columns:1fr;grid-template-areas:"media" "copy"}
+.accordion-media[data-vertical-align="top"]{align-items:start}.accordion-media[data-vertical-align="bottom"]{align-items:end}
+@container(max-width:580px){.image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]){grid-template-columns:1fr;grid-template-areas:"media" "copy"}}
+@media(max-width:600px){.image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]){grid-template-columns:1fr;grid-template-areas:"media" "copy"}}
+.preview-mobile .image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]),.player-phone .image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]){grid-template-columns:1fr;grid-template-areas:"media" "copy"}

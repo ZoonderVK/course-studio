@@ -1,0 +1,367 @@
+{
+  "format": "course-studio",
+  "version": 1,
+  "course": {
+    "schemaVersion": 1,
+    "id": "c9bca6a1-3f60-4846-8193-9d43bddf2f06",
+    "title": "Клиент ждёт заказ: контакт, решение, договорённость",
+    "description": "",
+    "mode": "chapters",
+    "assessmentDefaults": {
+      "shuffleQuestions": false,
+      "shuffleAnswers": true
+    },
+    "blockAnimation": true,
+    "theme": {
+      "accent": "#7560d3",
+      "background": "#f5f3ee",
+      "surface": "#ffffff",
+      "text": "#292834",
+      "font": "system",
+      "radius": 16,
+      "shadow": "soft",
+      "borderColor": "#e8e4ef",
+      "borderWidth": 1,
+      "contentWidth": 820,
+      "fontSize": 18,
+      "lineHeight": 1.7
+    },
+    "chapters": [
+      {
+        "id": "296d915a-152b-45bb-8aaf-596514fe3863",
+        "title": "Диалог",
+        "description": "",
+        "blocks": [
+          {
+            "id": "91bd6a14-2b58-4285-866a-703b14e5223f",
+            "type": "dialogue-trainer",
+            "version": 1,
+            "content": {
+              "title": "Клиент ждёт заказ: контакт, решение, договорённость",
+              "showScore": true,
+              "passScore": 5,
+              "startId": "246c0548-664e-48cc-80c8-8b03f1acd91b",
+              "backgrounds": [
+                {
+                  "id": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "name": "Магазин Управдом",
+                  "src": "asset:6d26137c-b515-45e7-8e8d-5c65ed5e7fb1"
+                }
+              ],
+              "characters": [
+                {
+                  "id": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "name": "Алина",
+                  "emotions": [
+                    {
+                      "id": "096a4112-2d99-4604-83a2-dfd0bb4b1254",
+                      "name": "Нейтральная",
+                      "src": "asset:c24c70b4-e72e-499d-8866-c8d90254a452"
+                    },
+                    {
+                      "id": "2f85edd0-7224-4640-878a-4438afbc184b",
+                      "name": "Говорит",
+                      "src": "asset:21d1fdc5-d284-4d69-8207-21f5197a43f2"
+                    },
+                    {
+                      "id": "db05b32e-1adf-44d9-8324-f3a9da953ae8",
+                      "name": "Довольная",
+                      "src": "asset:148e572a-234f-4365-8d8f-5b0d8db5a28f"
+                    },
+                    {
+                      "id": "3b875ae5-c607-4961-8e08-d712126e3fa7",
+                      "name": "Недовольная",
+                      "src": "asset:530b2713-88c3-4c28-892b-2cdfdc13be6a"
+                    }
+                  ]
+                },
+                {
+                  "id": "00750c7e-bdc1-4df9-8e3c-10b66557fbe1",
+                  "name": "Валентина",
+                  "emotions": [
+                    {
+                      "id": "8465d9f1-419f-45b3-8108-b2801e15345a",
+                      "name": "Нейтральная",
+                      "src": "asset:70d08ecf-6c34-4499-82ff-a44c10d3fb1c"
+                    },
+                    {
+                      "id": "0cfe42d5-0740-4bfa-8212-ac0900875dc7",
+                      "name": "Говорит",
+                      "src": "asset:324b0c44-d0d6-418b-82b4-b132bd736d5f"
+                    },
+                    {
+                      "id": "092faa3a-e963-4d7c-8843-72b1649ec631",
+                      "name": "Довольная",
+                      "src": "asset:5b5d5047-d25a-48bf-8f1e-03f3fcfa66b9"
+                    },
+                    {
+                      "id": "0f5c3f8c-086b-4160-8756-19cd2300cfb3",
+                      "name": "Недовольная",
+                      "src": "asset:ccc7ecba-9864-4f92-8273-9b29c52f3d12"
+                    }
+                  ]
+                }
+              ],
+              "cards": [
+                {
+                  "id": "246c0548-664e-48cc-80c8-8b03f1acd91b",
+                  "type": "info",
+                  "title": "Задача",
+                  "body": "Клиент ждёт заказ неделю. Выясните ситуацию, предложите реальное решение и договоритесь о следующем шаге. Баллы начисляются за решения, а не за число реплик.",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "emotionId": "096a4112-2d99-4604-83a2-dfd0bb4b1254",
+                  "next": "c7985949-b1bb-4899-8875-5e9422d7bc92",
+                  "shuffle": false,
+                  "answers": [],
+                  "x": 40,
+                  "y": 40
+                },
+                {
+                  "id": "c7985949-b1bb-4899-8875-5e9422d7bc92",
+                  "type": "speech",
+                  "title": "Клиент обеспокоен",
+                  "body": "Я уже неделю жду заказ. Мне никто не отвечает!",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "emotionId": "096a4112-2d99-4604-83a2-dfd0bb4b1254",
+                  "next": "5bb937dc-23ed-4755-89a4-25184c1ee66e",
+                  "shuffle": false,
+                  "answers": [],
+                  "x": 400,
+                  "y": 40
+                },
+                {
+                  "id": "5bb937dc-23ed-4755-89a4-25184c1ee66e",
+                  "type": "choice",
+                  "title": "Начало разговора",
+                  "body": "Как вы ответите?",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "emotionId": "096a4112-2d99-4604-83a2-dfd0bb4b1254",
+                  "next": "",
+                  "shuffle": true,
+                  "answers": [
+                    {
+                      "id": "ea16a06b-b5ef-4b67-8689-d9345ed1e8ca",
+                      "text": "Понимаю ваше беспокойство. Давайте проверим заказ вместе.",
+                      "points": 2,
+                      "next": "bd0cac5e-a0b3-4425-8d49-341838eb1e33"
+                    },
+                    {
+                      "id": "936b6831-f7c0-46e3-8f2b-2373553fd7fc",
+                      "text": "Надо было обратиться раньше.",
+                      "points": -1,
+                      "next": "5ad675cc-d0b0-4f69-8d22-8d25f61d643b"
+                    }
+                  ],
+                  "x": 760,
+                  "y": 40
+                },
+                {
+                  "id": "bd0cac5e-a0b3-4425-8d49-341838eb1e33",
+                  "type": "speech",
+                  "title": "Контакт установлен",
+                  "body": "Спасибо. Сейчас найду номер заказа.",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "emotionId": "db05b32e-1adf-44d9-8324-f3a9da953ae8",
+                  "next": "bd8dee03-8c95-4a8f-870e-0c49c32fd843",
+                  "shuffle": false,
+                  "answers": [],
+                  "x": 40,
+                  "y": 320
+                },
+                {
+                  "id": "5ad675cc-d0b0-4f69-8d22-8d25f61d643b",
+                  "type": "speech",
+                  "title": "Напряжение выросло",
+                  "body": "Я обращаюсь за помощью, а не за обвинениями.",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "emotionId": "3b875ae5-c607-4961-8e08-d712126e3fa7",
+                  "next": "bd8dee03-8c95-4a8f-870e-0c49c32fd843",
+                  "shuffle": false,
+                  "answers": [],
+                  "x": 400,
+                  "y": 320
+                },
+                {
+                  "id": "bd8dee03-8c95-4a8f-870e-0c49c32fd843",
+                  "type": "choice",
+                  "title": "Выбор решения",
+                  "body": "Поставка задерживается. Какой план предложить?",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "emotionId": "096a4112-2d99-4604-83a2-dfd0bb4b1254",
+                  "next": "",
+                  "shuffle": false,
+                  "answers": [
+                    {
+                      "id": "5b8a6846-f613-4e6d-8e04-0c65ebaf13fd",
+                      "text": "Проверю наличие, согласую реальный срок и возможную замену.",
+                      "points": 3,
+                      "next": "62ca1128-2f47-4caa-8866-ed7c60a11530"
+                    },
+                    {
+                      "id": "0cb035f4-e68b-40a8-8ea8-60831db2ce82",
+                      "text": "Гарантирую доставку завтра, хотя ещё не проверял.",
+                      "points": -2,
+                      "next": "62ca1128-2f47-4caa-8866-ed7c60a11530"
+                    }
+                  ],
+                  "x": 760,
+                  "y": 320
+                },
+                {
+                  "id": "62ca1128-2f47-4caa-8866-ed7c60a11530",
+                  "type": "speech",
+                  "title": "Проверка возможности",
+                  "body": "Я уточню наличие и срок. Обещать доставку без проверки нельзя.",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "00750c7e-bdc1-4df9-8e3c-10b66557fbe1",
+                  "emotionId": "0cfe42d5-0740-4bfa-8212-ac0900875dc7",
+                  "next": "e3f9d9e7-16d4-40fa-8951-7a7922310438",
+                  "shuffle": false,
+                  "answers": [],
+                  "x": 40,
+                  "y": 600
+                },
+                {
+                  "id": "e3f9d9e7-16d4-40fa-8951-7a7922310438",
+                  "type": "choice",
+                  "title": "Завершение разговора",
+                  "body": "Что скажете клиенту?",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "emotionId": "096a4112-2d99-4604-83a2-dfd0bb4b1254",
+                  "next": "",
+                  "shuffle": true,
+                  "answers": [
+                    {
+                      "id": "d8d0fefd-cd91-4087-8e86-d2be609fb6d5",
+                      "text": "Согласуем удобное время, когда я сообщу подтверждённый ответ.",
+                      "points": 2,
+                      "next": "cfaac131-d1c3-4457-8c6c-87c047dc8a6d"
+                    },
+                    {
+                      "id": "a8a84260-4a92-4def-8572-16ef36a67eca",
+                      "text": "Просто ждите. Мы когда-нибудь позвоним.",
+                      "points": -2,
+                      "next": "cfaac131-d1c3-4457-8c6c-87c047dc8a6d"
+                    }
+                  ],
+                  "x": 400,
+                  "y": 600
+                },
+                {
+                  "id": "cfaac131-d1c3-4457-8c6c-87c047dc8a6d",
+                  "type": "result",
+                  "title": "Итоги",
+                  "body": "",
+                  "backgroundId": "dc94b855-a453-4670-8919-84c15cf30ce5",
+                  "characterId": "89421f50-b607-48cd-8499-b75263d21f35",
+                  "emotionId": "096a4112-2d99-4604-83a2-dfd0bb4b1254",
+                  "next": "",
+                  "shuffle": false,
+                  "answers": [],
+                  "x": 760,
+                  "y": 600,
+                  "successText": "Вы выстроили контакт, предложили проверяемый план и договорились о следующем шаге.",
+                  "failureText": "Обратите внимание на эмпатию, проверку обещаний и конкретную договорённость. Попробуйте пройти разговор по другому маршруту."
+                }
+              ]
+            },
+            "style": {}
+          }
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "id": "6d26137c-b515-45e7-8e8d-5c65ed5e7fb1",
+        "name": "Магазин Управдом.webp",
+        "mime": "image/webp"
+      },
+      {
+        "id": "c24c70b4-e72e-499d-8866-c8d90254a452",
+        "name": "Алина — Нейтральная.webp",
+        "mime": "image/webp"
+      },
+      {
+        "id": "21d1fdc5-d284-4d69-8207-21f5197a43f2",
+        "name": "Алина — Говорит.webp",
+        "mime": "image/webp"
+      },
+      {
+        "id": "148e572a-234f-4365-8d8f-5b0d8db5a28f",
+        "name": "Алина — Довольная.webp",
+        "mime": "image/webp"
+      },
+      {
+        "id": "530b2713-88c3-4c28-892b-2cdfdc13be6a",
+        "name": "Алина — Недовольная.webp",
+        "mime": "image/webp"
+      },
+      {
+        "id": "70d08ecf-6c34-4499-82ff-a44c10d3fb1c",
+        "name": "Валентина — Нейтральная.webp",
+        "mime": "image/webp"
+      },
+      {
+        "id": "324b0c44-d0d6-418b-82b4-b132bd736d5f",
+        "name": "Валентина — Говорит.webp",
+        "mime": "image/webp"
+      },
+      {
+        "id": "5b5d5047-d25a-48bf-8f1e-03f3fcfa66b9",
+        "name": "Валентина — Довольная.webp",
+        "mime": "image/webp"
+      },
+      {
+        "id": "ccc7ecba-9864-4f92-8273-9b29c52f3d12",
+        "name": "Валентина — Недовольная.webp",
+        "mime": "image/webp"
+      }
+    ],
+    "kind": "dialogue-trainer"
+  },
+  "assets": [
+    {
+      "id": "6d26137c-b515-45e7-8e8d-5c65ed5e7fb1",
+      "stock": "ebf73d62eeb6b1cd4fcc60e19013b1b615301da0b7dfdfefab2ceeb88b96ccaf"
+    },
+    {
+      "id": "c24c70b4-e72e-499d-8866-c8d90254a452",
+      "stock": "fc2b4a1c1480fdb4f99540c93b68db78a10b04203bf78d716205cdb7b894443f"
+    },
+    {
+      "id": "21d1fdc5-d284-4d69-8207-21f5197a43f2",
+      "stock": "a44699ed7d0de0d4415fa67b88824e13377f714ee72c3912ddf2fc626d48bb67"
+    },
+    {
+      "id": "148e572a-234f-4365-8d8f-5b0d8db5a28f",
+      "stock": "2c0790377527f82bd4f8df0afffec15be64b68b1e7d55cba5568dad38438e920"
+    },
+    {
+      "id": "530b2713-88c3-4c28-892b-2cdfdc13be6a",
+      "stock": "35d1a920f758fb142d3d45da66be42dee4403a7d6b74b068cb1bd5238bd32969"
+    },
+    {
+      "id": "70d08ecf-6c34-4499-82ff-a44c10d3fb1c",
+      "stock": "bce30065051a1e707320635a9ffa1ca3d764b3f2e593e968c7d4f8e6839e14b5"
+    },
+    {
+      "id": "324b0c44-d0d6-418b-82b4-b132bd736d5f",
+      "stock": "ce592c1935ba26edd635629e663ea95b06ed9708d1355445ad98437efc471366"
+    },
+    {
+      "id": "5b5d5047-d25a-48bf-8f1e-03f3fcfa66b9",
+      "stock": "87c2129027b1b2d5e98c1ba2491b9dd986a52ceb67534202f19d8ccfe061bf22"
+    },
+    {
+      "id": "ccc7ecba-9864-4f92-8273-9b29c52f3d12",
+      "stock": "e7e9dc23751b842c0301d5a5138cb718c6d6e67c60a553afafa85a27eec1313a"
+    }
+  ]
+}
