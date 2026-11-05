@@ -1,3 +1,4 @@
+import {listManagedTags,changeManagedTag} from './course-tag-management.js';
 import {syncTrainerLinks,inheritTrainerLinks} from './trainer-links.js';
 import {acquireLock} from './process-lock.js';
 import {importSource} from './source-import.js';
@@ -58,7 +59,7 @@ export function createApp(options={}) {
           if(method==='HEAD'){res.end();return;}await pipeline(createReadStream(filename),res);return;
         }
         const name=path==='/'?'index.html':/^\/view\/[a-f0-9]{64}$/.test(path)?'viewer.html':path.slice(1);
-        if(!/^[a-z0-9-]+\.(html|js|css)$/.test(name)&&!['question-template.xlsx','course-studio-ai-guide.json','course-studio-ai-example.json','course-studio-ai-prompt.txt'].includes(name)&&name!=='vendor/fflate.js'&&!/^textures\/(learning|skills|play|growth|team|organic|geometry|contours)\.svg$/.test(name))throw httpError(404,'Страница не найдена');
+        if(!/^[a-z0-9-]+\.(html|js|css)$/.test(name)&&!['question-template.xlsx','course-studio-ai-guide.json','course-studio-ai-example.json','course-studio-ai-prompt.txt','course-studio-trainer-ai-guide.json','course-studio-trainer-ai-example.json','course-studio-trainer-ai-prompt.txt'].includes(name)&&name!=='vendor/fflate.js'&&!/^textures\/(learning|skills|play|growth|team|organic|geometry|contours)\.svg$/.test(name))throw httpError(404,'Страница не найдена');
         let file;try{file=readFileSync(resolve(root,name));}catch{throw httpError(404,'Страница не найдена');}
         if(name==='sandbox.html')res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'unsafe-inline' https:; img-src https: data: blob:; font-src https: data:; media-src https: data: blob:; frame-src https:; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'; sandbox allow-scripts");
         res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})[extname(name)],'Cache-Control':'no-cache'});res.end(method==='HEAD'?undefined:file);return;
@@ -94,6 +95,7 @@ export function createApp(options={}) {
       }
       const user=sessionUser(db,req);if(!user)throw httpError(401,'Войдите в конструктор');
       if(!['GET','HEAD'].includes(method)&&req.headers['x-csrf-token']!==user.csrf)throw httpError(403,'Обновите страницу и повторите действие');
+      if(path==='/api/trainer-import'&&method==='POST')return send(201,await importSource(req,{db,config,media,user,materialMatches,trainerOnly:true}));
       if(path==='/api/source-import'&&method==='POST')return send(201,await importSource(req,{db,config,media,user,materialMatches}));
       if(path==='/api/logout'&&method==='POST'){
         const session=(req.headers.cookie||'').match(/(?:^|;\s*)cs_session=([^;]+)/)?.[1];if(session)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(session));
@@ -107,7 +109,9 @@ export function createApp(options={}) {
         transaction(db,()=>{db.prepare('UPDATE users SET password_hash=? WHERE id=?').run(passwordHash(b.newPassword),user.id);db.prepare('DELETE FROM sessions WHERE user_id=?').run(user.id);});
         const csrf=setSession(db,res,user,secure);return send(200,{csrf});
       }
+      if(path==='/api/course-tags/manage'&&method==='GET')return send(200,listManagedTags(db,user));
       if(path==='/api/course-tags'){
+        if(['PATCH','DELETE'].includes(method))return send(200,changeManagedTag(db,user,await json(req,16384),method==='DELETE'));
         const prefix=`course-tag:${user.id}:`,end=`course-tag:${user.id};`;
         if(method==='GET'){const own=db.prepare('SELECT value FROM settings WHERE key>=? AND key<?').all(prefix,end).map(r=>JSON.parse(r.value).name),rows=db.prepare("SELECT json_extract(c.document,'$.tags') AS tags FROM courses c LEFT JOIN members m ON m.course_id=c.id AND m.user_id=? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE key='archive:'||c.id) AND (c.owner_id=? OR m.user_id=? OR ?='admin')").all(user.id,user.id,user.id,user.role);return send(200,mergeTags(own,...rows.map(r=>JSON.parse(r.tags||'[]'))));}
         if(method==='POST'){const b=await json(req,16384),name=normalizeTagName(b.name);if(!validTagName(name))throw httpError(422,'Название тега: от 1 до 60 символов');const key=prefix+encodeURIComponent(tagKey(name));db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)').run(key,JSON.stringify({name}));return send(201,JSON.parse(db.prepare('SELECT value FROM settings WHERE key=?').get(key).value));}

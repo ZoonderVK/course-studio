@@ -62,7 +62,7 @@ export function renderAccordionParts(item,index,options={}){
    if(options.editing){list.setAttribute('contenteditable','true');list.setAttribute('role','textbox');list.setAttribute('aria-label','Список');list.classList.add('inline-rich');}wrapper.append(list);
   }
   if(part.kind==='image'){
-   const image=contentImage(part,options,prefix+'.'),row=el('div',{class:'accordion-media media-'+part.layout},image);
+   const image=contentImage(part,options,prefix+'.'),row=el('div',{class:'accordion-media media-'+part.layout,'data-vertical-align':part.verticalAlign||'center'},image);
    if(part.layout!=='full')row.append(el('div',{class:'image-copy'},part.heading||options.editing?textElement('h3',part.heading||'',part.rich?.heading,prefix+'.heading',options.editing):null,textElement('div',part.body,part.rich?.body,path,options.editing)));wrapper.append(row);
   }
   if(options.editing)wrapper.prepend(el('div',{class:'accordion-part-tools'},authorControl('⋮⋮','Перетащить фрагмент',null,{class:'accordion-author-button accordion-part-drag','aria-pressed':'false'}),el('span',{},partKinds[part.kind]),authorControl('⧉','Копировать фрагмент',()=>{const copy=duplicateAccordionPart(item,part.id);if(copy){options.onAccordionEdit?.();options.onAuthorSelect?.({itemId:item.id,partId:copy.id});}}),deleteControl('Удалить фрагмент',()=>{item.parts.splice(n,1);options.onAccordionEdit?.();})));
@@ -118,7 +118,7 @@ function imageWithText(c,o={}){
  }
 
  if(!c.layout||c.layout==='full'){const figure=contentImage(c,o);if(!c.textPosition)return figure;const copy=c.body||o.editing?textElement('div',c.body||'',c.rich?.body,'body',o.editing):null;return el('div',{class:'image-stack'},...(c.textPosition==='above'?[copy,figure]:[figure,copy]));}
- return el('div',{class:'image-text image-text-'+c.layout,style:{'--image-width':(c.imageWidth||45)+'%'}},contentImage(c,o),el('div',{class:'image-copy'},c.heading||o.editing?textElement('h2',c.heading||'',c.rich?.heading,'heading',o.editing):null,textElement('div',c.body||'',c.rich?.body,'body',o.editing)));
+ return el('div',{class:'image-text image-text-'+c.layout,'data-vertical-align':c.verticalAlign||'top','data-image-full':String(c.imageWidth===100),style:{'--image-width':(c.imageWidth||45)+'%','--image-share':(c.imageWidth||45)/100}},contentImage(c,o),el('div',{class:'image-copy'},c.heading||o.editing?textElement('h2',c.heading||'',c.rich?.heading,'heading',o.editing):null,textElement('div',c.body||'',c.rich?.body,'body',o.editing)));
 }
 function listMarker(c,item,index){
  const marker=el('span',{class:'list-marker','aria-hidden':'true'}),src=item.customIcon||(item.icon?'':c.customIcon);
