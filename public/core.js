@@ -64,14 +64,17 @@ export const calloutPresets={
  info:{label:'Уточнение',icon:'info',edge:'outline'},
  quote:{label:'Цитата',icon:'quote',edge:'none'},
  tip:{label:'Совет',icon:'check',edge:'left'},
+ 'tip-filled':{label:'Совет · заполненный',icon:'check-circle',edge:'none',surface:'#e8f7e9',text:'#205d2d',accent:'#3cc755'},
+ 'info-filled':{label:'Уточнение · заполненный',icon:'alert-circle',edge:'none',surface:'#fff0d6',text:'#805819',accent:'#ffa51f'},
+ 'important-filled':{label:'Важно · заполненный',icon:'alert-triangle',edge:'none',surface:'#fdeaf0',text:'#8e2941',accent:'#ef4b6a'},
  accent:{label:'Акцент',icon:'sparkle',edge:'left'}
 };
-export const calloutIcons={sparkle:'✦',warning:'!',info:'i',note:'*',quote:'“',check:'✓',none:''};
+export const calloutIcons={sparkle:'✦',warning:'!',info:'i',note:'*',quote:'“',check:'✓','check-circle':'Галочка в круге','alert-circle':'Восклицательный знак в круге','alert-triangle':'Восклицательный знак в треугольнике',none:''};
 export const calloutEdges=['left','top','outline','none'];
 export function setCalloutPreset(content,variant){if(calloutPresets[variant])Object.assign(content,{variant,icon:calloutPresets[variant].icon,edge:calloutPresets[variant].edge});}
 registerBlock({type:'callout',label:'Акцент',icon:'!',group:'Контент',defaults:()=>({heading:'Обратите внимание',body:'Выделите главное, чтобы читатель точно это запомнил.'}),fields:[{kind:'calloutAppearance'},textField('heading','Заголовок'),textField('body','Текст',true)],validate:c=>contentValidator(['heading','body'])(c)&&validRichFields(c.rich,['heading','body'])&&(c.variant===undefined||Object.hasOwn(calloutPresets,c.variant))&&(c.icon===undefined||Object.hasOwn(calloutIcons,c.icon))&&(c.edge===undefined||calloutEdges.includes(c.edge)),render:'callout'});
 export const imageLayouts={full:'Только изображение',left:'Изображение слева, текст справа',right:'Изображение справа, текст слева',bleed:'На всю ширину без текста',hero:'На всю ширину с текстом поверх'};
-registerBlock({type:'image',label:'Изображение',icon:'▧',group:'Медиа',defaults:()=>({src:'',alt:'',caption:'',heading:'',layout:'full',body:'Добавьте текст рядом с изображением.',imageWidth:45}),fields:[{key:'src',label:'Изображение',kind:'image'},{kind:'imageLayout'},textField('alt','Описание изображения'),textField('caption','Подпись')],validate:c=>contentValidator(['src','alt','caption'])(c)&&safeMedia(c.src)&&(c.layout===undefined||Object.hasOwn(imageLayouts,c.layout))&&(c.heading===undefined||boundedText(c.heading))&&(c.body===undefined||boundedText(c.body))&&validRichFields(c.rich,['heading','body','caption'])&&(c.imageWidth===undefined||(Number.isInteger(c.imageWidth)&&c.imageWidth>=1&&c.imageWidth<=100))&&(c.overlayColor===undefined||/^#[0-9a-f]{6}$/i.test(c.overlayColor))&&(c.overlayOpacity===undefined||(Number.isInteger(c.overlayOpacity)&&c.overlayOpacity>=0&&c.overlayOpacity<=100))&&(c.heroTextColor===undefined||/^#[0-9a-f]{6}$/i.test(c.heroTextColor)),render:'image'});
+registerBlock({type:'image',label:'Изображение',icon:'▧',group:'Медиа',defaults:()=>({src:'',alt:'',caption:'',heading:'',layout:'full',body:'Добавьте текст рядом с изображением.',imageWidth:45}),fields:[{key:'src',label:'Изображение',kind:'image'},{kind:'imageLayout'},textField('alt','Описание изображения'),textField('caption','Подпись')],validate:c=>contentValidator(['src','alt','caption'])(c)&&safeMedia(c.src)&&(c.layout===undefined||Object.hasOwn(imageLayouts,c.layout))&&(c.heading===undefined||boundedText(c.heading))&&(c.body===undefined||boundedText(c.body))&&validRichFields(c.rich,['heading','body','caption'])&&(c.imageWidth===undefined||(Number.isInteger(c.imageWidth)&&c.imageWidth>=1&&c.imageWidth<=100))&&(c.textPosition===undefined||['above','below'].includes(c.textPosition))&&(c.overlayColor===undefined||/^#[0-9a-f]{6}$/i.test(c.overlayColor))&&(c.overlayOpacity===undefined||(Number.isInteger(c.overlayOpacity)&&c.overlayOpacity>=0&&c.overlayOpacity<=100))&&(c.heroTextColor===undefined||/^#[0-9a-f]{6}$/i.test(c.heroTextColor)),render:'image'});
 export const listIcons={star:'✦',warning:'!',question:'?',plus:'+',minus:'−',check:'✓',arrow:'→',diamond:'◆',heart:'♥'};
 export const listIconLabels={star:'Звезда',warning:'Восклицательный знак',question:'Вопросительный знак',plus:'Плюс',minus:'Минус',check:'Галочка',arrow:'Стрелка',diamond:'Ромб',heart:'Сердце'};
 export function newHotspot(x=50,y=50){return {id:uid(),x,y,heading:'Уточнение',body:'Добавьте пояснение к этой части изображения.',icon:'info'};}
@@ -88,7 +91,7 @@ export const animatedDividerPresets={'flow-wave':'Плавная волна','li
 export const dividerPresets={line:'Тонкая линия','number-badge':'Линия с числом','text-badge':'Линия с названием',double:'Двойная линия',dashed:'Штрихи',dotted:'Пунктир',gradient:'Градиент',fade:'Растворение',short:'Короткий штрих',dots:'Три точки',diamond:'Ромб',star:'Звезда',wave:'Волна',steps:'Ступени',...animatedDividerPresets};
 registerBlock({type:'divider',label:'Разделитель',icon:'—',group:'Контент',defaults:()=>({preset:'line',badgeNumber:1,badgeText:'Раздел',color:'#7560d3',thickness:2,width:100,spacing:20,motionDuration:16}),fields:[{kind:'divider'}],validate:c=>!!c&&validListStart(c.badgeNumber)&&(c.badgeText===undefined||boundedText(c.badgeText,200))&&Object.hasOwn(dividerPresets,c.preset)&&/^#[0-9a-f]{6}$/i.test(c.color)&&Number.isInteger(c.thickness)&&c.thickness>=1&&c.thickness<=8&&Number.isInteger(c.width)&&c.width>=15&&c.width<=100&&Number.isInteger(c.spacing)&&c.spacing>=0&&c.spacing<=80&&(c.motionDuration===undefined||Number.isInteger(c.motionDuration)&&c.motionDuration>=8&&c.motionDuration<=40),render:'divider'});
 export function newPhoto(){return {id:uid(),src:'',alt:'',caption:'',weight:1};}
-const validPhoto=i=>!!i&&typeof i.id==='string'&&/^[a-f0-9-]{36}$/.test(i.id)&&safeMedia(i.src)&&boundedText(i.alt)&&boundedText(i.caption)&&validRichFields(i.rich,['caption'])&&Number.isInteger(i.weight)&&i.weight>=1&&i.weight<=10;
+const validPhoto=i=>!!i&&typeof i.id==='string'&&/^[a-f0-9-]{36}$/.test(i.id)&&safeMedia(i.src)&&boundedText(i.alt)&&boundedText(i.caption)&&(i.body===undefined||boundedText(i.body))&&(i.textPosition===undefined||['above','below'].includes(i.textPosition))&&validRichFields(i.rich,['caption','body'])&&Number.isInteger(i.weight)&&i.weight>=1&&i.weight<=10;
 const validPhotos=(c,count)=>Array.isArray(c?.items)&&c.items.length>=1&&c.items.length<=(count||100)&&(!count||c.items.length===count)&&c.items.every(validPhoto)&&new Set(c.items.map(i=>i.id)).size===c.items.length;
 export function photoShares(items){const total=items.reduce((sum,i)=>sum+i.weight,0);return items.map(i=>i.weight/total*100);}
 for(const count of [2,3])registerBlock({type:count===2?'images-two':'images-three',label:count+' картинки в ряду',icon:'▧',group:'Медиа',defaults:()=>({items:Array.from({length:count},newPhoto)}),fields:[{kind:'photos'}],validate:c=>validPhotos(c,count),render:'photos'});
@@ -113,6 +116,19 @@ export function newAccordionPart(kind){
  if(kind==='callout')return {kind,id:uid(),...blockRegistry.get('callout').defaults(),style:{}};
  if(kind==='image')return {kind,id:uid(),style:{},src:'',alt:'',caption:'',heading:'',layout:'full',body:''};
  return {kind,id:uid(),style:{},body:kind==='list'?'Первый пункт\nВторой пункт':'Добавьте текст',...(kind==='list'?{ordered:false,start:1}:{})};
+}
+// Nested author actions use identities so a selected insertion point survives reordering.
+export function insertAccordionPartBefore(item,kind,beforeId=null){
+ if(!item||!Object.hasOwn(partKinds,kind)||(item.parts?.length||0)>=200)return null;
+ const index=beforeId===null?(item.parts?.length||0):item.parts?.findIndex(part=>part.id===beforeId);
+ if(!Number.isInteger(index)||index<0)return null;
+ const part=newAccordionPart(kind);item.parts||=[];item.parts.splice(index,0,part);return part;
+}
+export function duplicateAccordionPart(item,id){
+ const index=item?.parts?.findIndex(part=>part.id===id);if(!Number.isInteger(index)||index<0||item.parts.length>=200)return null;
+ const copy=structuredClone(item.parts[index]);
+ const renew=node=>{if(!node||typeof node!=='object')return;if(Object.hasOwn(node,'id'))node.id=uid();for(const value of Object.values(node))renew(value);};renew(copy);
+ item.parts.splice(index+1,0,copy);return copy;
 }
 export function validAccordionPart(p){
  if(!p||typeof p!=='object'||!Object.hasOwn(partKinds,p.kind)||!boundedText(p.body)||!validRichFields(p.rich,p.kind==='table'?['heading','body','caption']:p.kind==='callout'?['heading','body']:p.kind==='image'?['heading','body','caption']:['body'])||(p.style!==undefined&&!validateStyle(p.style,true))||(p.id!==undefined&&(typeof p.id!=='string'||!/^[a-f0-9-]{36}$/.test(p.id))))return false;
@@ -140,7 +156,7 @@ export function removeContentUnit(block,collection,index){
   if(units.length===1){block.type='text';block.content=units[0];}
   else block.type='text-two';
  }else if(block.type==='images-three'||block.type==='images-two'){
-  if(units.length===1){const {src,alt,caption,rich}=units[0];block.type='image';block.content={src,alt,caption,layout:'full',body:'',imageWidth:45,...(rich?{rich}:{})};}
+  if(units.length===1){const {src,alt,caption,rich,body,textPosition}=units[0];block.type='image';block.content={src,alt,caption,layout:'full',body:body||'',...(body||textPosition?{textPosition:textPosition||'below'}:{}),imageWidth:45,...(rich?{rich}:{})};}
   else block.type='images-two';
  }
  return 'removed';

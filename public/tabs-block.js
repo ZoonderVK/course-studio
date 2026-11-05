@@ -4,7 +4,7 @@ import {duplicateAccordionItem} from './core.js?v=nested-lists-55';
 import {STUDY_OPEN_DELAY} from './study.js?v=nested-lists-55';
 const authorSelections=new WeakMap();
 export function renderTabs(content,options,renderParts,textElement){
- const count=content.items.length,saved=options.editing?authorSelections.get(content):null;
+ const count=content.items.length,saved=options.editing?(options.authorItemId||authorSelections.get(content)):null;
  const mediaQuery=globalThis.matchMedia?.('(max-width:600px)');let phone=!!mediaQuery?.matches,visibleCount=phone?1:Math.min(3,count),resizeObserver=null,menuOpen=false;
  let current=options.editing?Math.max(0,content.items.findIndex(item=>item.id===saved)):Math.max(0,Math.min(count-1,Number.isInteger(options.resumeIndex)?options.resumeIndex:0)),start=Math.max(0,Math.min(current,count-visibleCount)),timer=null,observer=null,cleanup=null,visible=typeof IntersectionObserver!=='function';
  const visited=new Set(options.visited||[]),identity='tabs-'+crypto.randomUUID(),root=el('div',{class:'etp-tabs etp-'+content.placement}),viewport=el('div',{class:'etp-tab-viewport'}),track=el('div',{class:'etp-tab-track',role:'tablist','aria-label':'Разделы материала','aria-orientation':content.placement==='left'?'vertical':'horizontal',style:{'--visible-tabs':visibleCount}}),panel=el('div',{class:'etp-panel',role:'tabpanel',id:identity+'-panel',tabindex:'0'}),anchor=el('span',{class:'etp-study-anchor','aria-hidden':'true'}),body=el('div',{class:'etp-panel-body'});
@@ -48,7 +48,7 @@ export function renderTabs(content,options,renderParts,textElement){
  function activate(index,focus=false){
   if(index<0||index>=count)return;setMenu(false);clearTimeout(timer);const changed=current!==index;current=index;if(options.editing)authorSelections.set(content,content.items[index].id);
   if(phone)start=current;else if(current<start)start=current;else if(current>=start+visibleCount)start=current-visibleCount+1;
-  paintHeaders();if(changed)paintBody();else armVisit();if(focus)tabs[index].focus({preventScroll:true});
+  paintHeaders();if(changed)paintBody();else armVisit();if(options.editing)options.onAuthorSelect?.({itemId:content.items[current].id});if(focus)tabs[index].focus({preventScroll:true});
  }
  track.addEventListener('keydown',event=>{
   const vertical=content.placement==='left',delta=event.key===(vertical?'ArrowDown':'ArrowRight')?1:event.key===(vertical?'ArrowUp':'ArrowLeft')?-1:0;

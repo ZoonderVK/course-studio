@@ -51,7 +51,7 @@ import {attachInlineEditor} from './inline-editor.js?v=nested-lists-55';
 import {readSidebarPreference,writeSidebarPreference,reorderChapter,bindChapterDrag} from './editor-ui.js?v=nested-lists-55';
 import {sessionTransport} from './session.js';
 import {syncCourseViewport} from './course-viewport.js';
-import {setCourseMode,canAddCourseChapter,addCourseChapter,removeCourseChapter,addFinalTest,newCourse,newBlock,themes,fonts,courseNavigation,sameTheme,uid,validateCourse,blockRegistry,coverLayouts,coverImageFits,newAccordionPart,partKinds,supportsRequired,contentTarget,courseMediaEntries,mediaUsage,replaceMedia,removeCourseAsset,ensureAccordionIds,duplicateAccordionItem,calloutPresets,calloutIcons,setCalloutPreset,imageLayouts,listIcons,listIconLabels,newListItem,applyListItemStyle,dividerPresets,animatedDividerPresets,newPhoto,photoShares,groupedBlocks,insertBlockBefore,newFlipCard,duplicateFlipCard,designDefaults,texturePresets,duplicateChapter,newHotspot,hotspotIcons} from './core.js?v=nested-lists-55';
+import {setCourseMode,canAddCourseChapter,addCourseChapter,removeCourseChapter,addFinalTest,newCourse,newBlock,themes,fonts,courseNavigation,sameTheme,uid,validateCourse,blockRegistry,coverLayouts,coverImageFits,newAccordionPart,partKinds,supportsRequired,contentTarget,courseMediaEntries,mediaUsage,replaceMedia,removeCourseAsset,ensureAccordionIds,duplicateAccordionItem,duplicateAccordionPart,calloutPresets,calloutIcons,setCalloutPreset,imageLayouts,listIcons,listIconLabels,newListItem,applyListItemStyle,dividerPresets,animatedDividerPresets,newPhoto,photoShares,groupedBlocks,insertBlockBefore,newFlipCard,duplicateFlipCard,designDefaults,texturePresets,duplicateChapter,newHotspot,hotspotIcons} from './core.js?v=nested-lists-55';
 import {el,applyTheme,renderBlock,renderChapter,renderCover,renderDivider,textElement} from './renderer.js?v=nested-lists-55';
 const app=document.querySelector('#app');
 let preferenceStorage;try{preferenceStorage=globalThis.localStorage;}catch{}
@@ -143,7 +143,7 @@ function render(options={}){
   else if(state.page==='editor'){workspace.append(editorToolbar());if(state.tab==='structure')workspace.append(structurePage());else if(state.tab==='content')workspace.append(contentPage());else if(state.tab==='design')workspace.append(designPage());else if(state.tab==='media')workspace.append(mediaLibraryPage());else if(state.tab==='export')workspace.append(courseExportPage(course(),{limits:state.session?.limits,field,selectField,button,editable:editable(),onChange:repaint=>{markChanged();if(repaint)render();},onDownload:deliveryDownload}));else workspace.append(settingsPage());}
   else if(state.page==='trainers')workspace.append(trainersPage());else if(state.page==='archive')workspace.append(archivePage());else if(state.page==='users')workspace.append(usersPage());else workspace.append(libraryPage());
   if(app.dataset.viewKey!==viewKey())workspace.lastElementChild?.classList.add('studio-section-enter');
-  app.append(el('div',{class:'shell'+(state.sidebarCollapsed?' sidebar-collapsed':'')},sidebar,workspace));if(state.conflict)renderConflict();updateSaveStatus();updateHistoryButtons();app.dataset.viewKey=viewKey();paintInsertions(app);const tabs=app.querySelector('.studio-editor-shell .tabs'),active=tabs?.querySelector('.active');if(tabs&&active&&matchMedia('(max-width:800px)').matches)tabs.scrollLeft=active.offsetLeft-tabs.offsetLeft-(tabs.clientWidth-active.offsetWidth)/2;if(['properties','chapters'].includes(mobilePanel)&&state.page==='editor'&&state.tab==='content')queueMicrotask(()=>{if(mobilePanel==='properties')showMobileProperties();else showMobileChapters();const body=document.querySelector('.mobile-panel-body');if(body)body.scrollTop=panelScroll;});if(previous)queueMicrotask(()=>{restoreViewport(previous);requestAnimationFrame(()=>restoreViewport(previous));});
+  app.append(el('div',{class:'shell'+(state.sidebarCollapsed?' sidebar-collapsed':'')},sidebar,workspace));if(state.conflict)renderConflict();updateSaveStatus();updateHistoryButtons();app.dataset.viewKey=viewKey();paintInsertions(app);queueMicrotask(revealAuthorSelection);const tabs=app.querySelector('.studio-editor-shell .tabs'),active=tabs?.querySelector('.active');if(tabs&&active&&matchMedia('(max-width:800px)').matches)tabs.scrollLeft=active.offsetLeft-tabs.offsetLeft-(tabs.clientWidth-active.offsetWidth)/2;if(['properties','chapters'].includes(mobilePanel)&&state.page==='editor'&&state.tab==='content')queueMicrotask(()=>{if(mobilePanel==='properties')showMobileProperties();else showMobileChapters();const body=document.querySelector('.mobile-panel-body');if(body)body.scrollTop=panelScroll;});if(previous)queueMicrotask(()=>{restoreViewport(previous);requestAnimationFrame(()=>restoreViewport(previous));});
 }
 function topbar(){
   const editor=state.page==='editor';return el('header',{class:'topbar'+(state.page==='library'||editor?' pilot-chrome':'')},el('button',{type:'button',class:'button mobile-menu-toggle','aria-label':'Открыть главное меню','aria-expanded':'false',onclick:e=>openMobilePanel({kind:'navigation',title:'Главное меню',panel:document.querySelector('#studio-sidebar'),trigger:e.currentTarget,onChoose:'.nav-button'})},'☰',el('span',{},'Меню')),el('div',{class:'breadcrumb'},el('button',{onclick:loadLibrary},'Рабочее пространство'),editor?icon('chevron'):null,editor?el('strong',{},course().title):el('strong',{},state.page==='users'?'Пользователи':state.page==='trainers'?'Мои диалоги':'Мои курсы')),el('div',{class:'actions'},editor?[
@@ -223,7 +223,7 @@ async function copyChapterDialog(ch){
 }
 function chapterDialog(ch){formDialog(ch?'Параметры главы':'Новая глава',form=>{const v={title:ch?.title||'',description:ch?.description||''};form.append(field('Название',v.title,x=>v.title=x),field('Краткое описание',v.description,x=>v.description=x,{multiline:true}));return()=>v;},async v=>{if(!v.title.trim())throw new Error('Добавьте название главы');if(ch){for(const key of ['title','description'])if(ch[key]!==v[key]&&ch.rich)delete ch.rich[key];Object.assign(ch,v);}else {const added=addCourseChapter(course(),v);if(!added)throw Error('В этом формате уже добавлен лонгрид или итоговый тест');state.chapterId=added.id;noteInsertion(added.id);}markChanged();render();},ch?'Сохранить':'Добавить главу');}
 function showMobileChapters(trigger=document.querySelector('[data-mobile-chapters]')){openMobilePanel({kind:'chapters',title:'Главы курса',panel:document.querySelector('.edit-layout>.chapter-rail'),trigger});}
-function showMobileProperties(trigger=document.querySelector('[data-mobile-properties]')){openMobilePanel({kind:'properties',title:selected()?blockRegistry.get(selected().type).label+' · настройки':'Настройки блока',panel:document.querySelector('#properties'),trigger});}
+function showMobileProperties(trigger=document.querySelector('[data-mobile-properties]')){queueMicrotask(()=>revealAuthorSelection(true));openMobilePanel({kind:'properties',title:selected()?blockRegistry.get(selected().type).label+' · настройки':'Настройки блока',panel:document.querySelector('#properties'),trigger});}
 function contentPage(){
   if(!chapter())return structurePage();
   const rail=chapterRail(course(),{selectedId:chapter().id,canEdit:editable(),icon,onSelect:ch=>{closeMobilePanel({focus:false});state.chapterId=ch.id;state.blockId=ch.kind==='final-test'?ch.blocks[0].id:null;render();},onMove:(id,delta)=>moveChapter(course().chapters.findIndex(ch=>ch.id===id),delta)});
@@ -233,6 +233,28 @@ function selectCanvasBlock(id){
  if(state.blockId===id)return;state.blockId=id;
  document.querySelectorAll('#canvas .course-block').forEach(n=>n.classList.toggle('is-selected',n.dataset.blockId===id));
  document.querySelector('#properties')?.replaceChildren(propertiesPanel());
+}
+function selectAuthorElement(blockId,selection={}){
+ state.authorSelection={blockId,...selection};selectCanvasBlock(blockId);revealAuthorSelection();
+}
+function revealAuthorSelection(forceScroll=false){
+ const selection=state.authorSelection;if(!selection||selection.blockId!==state.blockId)return;
+ const host=document.querySelector('#properties');if(!host)return;const oldTarget=host.querySelector('.studio-inspector-target');
+ for(const node of document.querySelectorAll('.studio-inspector-target,.canvas .nested-author-target'))node.classList.remove('studio-inspector-target','nested-author-target');
+ const nodes=[...host.querySelectorAll('[data-item-id],[data-part-id]')],target=(selection.partId&&nodes.find(n=>n.dataset.partId===selection.partId))||(selection.itemId&&nodes.find(n=>n.dataset.itemId===selection.itemId));
+ if(!target)return;
+ for(let node=target;node&&node!==host;node=node.parentElement)if(node.tagName==='DETAILS'){
+  node.open=true;if(node.dataset.inspectorKey){state.inspectorDisclosures||=new Map();state.inspectorDisclosures.set(node.dataset.inspectorKey,true);}
+ }
+ target.classList.add('studio-inspector-target');
+ const canvas=document.querySelector('#canvas [data-block-id="'+selection.blockId+'"]');
+ const selectedNode=selection.partId?[...canvas?.querySelectorAll('[data-part-id]')||[]].find(n=>n.dataset.partId===selection.partId):null;selectedNode?.classList.add('nested-author-target');
+ if(forceScroll||oldTarget!==target)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!target.isConnected||!target.classList.contains('studio-inspector-target')||!host.getClientRects().length)return;const panel=host.closest('.mobile-panel-body')||host,rect=target.getBoundingClientRect(),bounds=panel.getBoundingClientRect();panel.scrollTop+=rect.top-bounds.top-16;}));
+}
+function selectAuthorEvent(blockId,event){
+ const part=event.target.closest('.accordion-part[data-part-id]'),item=event.target.closest('.accordion-item[data-item-id],.etp-panel[data-item-id],.photo-cell[data-item-id],.flip-card[data-item-id]');
+ if(event.type==='focusin'&&!part&&event.target.matches('.etp-panel'))return;
+ selectAuthorElement(blockId,{...(item?{itemId:item.dataset.itemId}:{}),...(part?{partId:part.dataset.partId}:{})});
 }
 function paintCanvas(){
  const canvas=document.querySelector('#canvas');if(!canvas)return;const previous=canvas.childElementCount?captureViewport():null;inlineEditor?.destroy();inlineEditor=null;const c=course(),ch=chapter(),scroll=canvas.scrollTop;
@@ -248,16 +270,16 @@ function paintCanvas(){
  const longread=el('div',{class:'longread'},el('header',{class:'chapter-heading chapter-heading-edit'},el('div',{class:'course-eyebrow'},`${c.title} · ${c.chapters.indexOf(ch)+1}/${c.chapters.length}`),chapterText('h1','title',300,'Название главы'),chapterText('div','description',10000,'Добавьте описание главы')));
  for(const block of ch.blocks){
   if(editable()&&ch.kind!=='final-test')longread.append(insertionSlot(block.id));
-  const node=renderBlock(block,c.theme,{course:c,editing:editable(),scrollElement:canvas,onCheckEdit:refreshAccordion,onCheckImage:holder=>{const d=dialog('Изображение для теста',mediaFields('Изображение',holder,()=>{refreshAccordion();d.close();},'image'));},onDialogueEdit:refreshAccordion,onTableEdit:refreshAccordion,onHotspotEdit:refreshAccordion,onAccordionEdit:refreshAccordion,onListEdit:refreshAccordion,onRemoveBlock:()=>deleteCanvasBlock(block.id)});if(block.id===state.blockId)node.classList.add('is-selected');
+  const node=renderBlock(block,c.theme,{course:c,editing:editable(),scrollElement:canvas,onCheckEdit:refreshAccordion,onCheckImage:holder=>{const d=dialog('Изображение для теста',mediaFields('Изображение',holder,()=>{refreshAccordion();d.close();},'image'));},onDialogueEdit:refreshAccordion,onTableEdit:refreshAccordion,onHotspotEdit:refreshAccordion,onAccordionEdit:refreshAccordion,onAuthorSelect:selection=>selectAuthorElement(block.id,selection),authorItemId:state.authorSelection?.blockId===block.id?state.authorSelection.itemId:undefined,onListEdit:refreshAccordion,onRemoveBlock:()=>deleteCanvasBlock(block.id)});if(block.id===state.blockId)node.classList.add('is-selected');
   if(editable()){
-   node.addEventListener('pointerdown',()=>selectCanvasBlock(block.id));
+   node.addEventListener('pointerdown',event=>selectAuthorEvent(block.id,event));node.addEventListener('focusin',event=>selectAuthorEvent(block.id,event));
    const grip=el('button',{class:'block-drag icon-button',type:'button',title:'Перетащить блок','aria-label':'Переместить блок','aria-pressed':'false'},icon('grip'));
    const controls=el('div',{class:'block-editor-controls'},ch.kind==='final-test'?null:grip,el('button',{class:'block-type-button',type:'button',onclick:()=>{selectCanvasBlock(block.id);if(matchMedia('(max-width:800px)').matches)showMobileProperties();}},blockRegistry.get(block.type).label),el('span',{},'Выберите текст для редактирования'),el('button',{type:'button',class:'icon-button block-settings-button','aria-label':'Настройки блока «'+blockRegistry.get(block.type).label+'»',onclick:e=>{selectCanvasBlock(block.id);showMobileProperties(e.currentTarget);}},icon('settings')),ch.kind==='final-test'?null:deleteControl('Удалить блок',()=>deleteCanvasBlock(block.id)));
    const appearance=blockAppearance(block),wrap=el('div',{class:'block-editor-wrap block-row','data-entity-id':block.id,'data-width':appearance.widthMode||c.theme.widthMode||'fixed'},controls,node);applyTheme(wrap,c.theme,appearance);longread.append(wrap);
   }else longread.append(node);
  }
  if(editable()&&ch.kind!=='final-test')longread.append(el('button',{class:'add-block-inline',onclick:blockPicker},icon('plus'),'Добавить блок'));
- page.append(longread);canvas.replaceChildren(page);rememberEntities(ch);paintInsertions(canvas);
+ page.append(longread);canvas.replaceChildren(page);rememberEntities(ch);paintInsertions(canvas);queueMicrotask(revealAuthorSelection);
  if(editable()){
   inlineEditor=attachInlineEditor(canvas,(id,path,doc,plain,{group=true}={})=>{
    if(id===null&&['chapter.title','chapter.description'].includes(path)){const key=path.split('.')[1],limit=key==='title'?300:10000;if(plain.length>limit){toast('Максимум '+limit+' символов');return;}ch[key]=plain;ch.rich||={};ch.rich[key]=doc;markChanged(group?ch.id+':'+key:null);if(key==='title'){const rail=document.querySelector('.rail-chapter.active');if(rail)rail.firstChild.textContent=`${String(c.chapters.indexOf(ch)+1).padStart(2,'0')}  ${plain}`;}return;}
@@ -333,13 +355,14 @@ function propertiesPanel(){
     if(f.kind==='divider'){panel.append(dividerEditor(b));continue;}
     if(f.kind==='imageLayout'){
       panel.append(selectField('Расположение',b.content.layout||'full',Object.entries(imageLayouts),v=>{b.content.layout=v;if(b.content.body===undefined)b.content.body='';if(['bleed','hero'].includes(v))Object.assign(b.style,{widthMode:'full',padding:0,radius:0,borderWidth:0,shadow:'none'});markChanged();render();}));
+      if(b.content.layout==='full'&&b.content.textPosition)panel.append(selectField('Расположение текста',b.content.textPosition,[['above','Над изображением'],['below','Под изображением']],v=>{b.content.textPosition=v;markChanged();updateCanvas();}),nestedTextField(b,b.content,'body','body','Текст изображения',true));
       if(b.content.layout==='hero'){panel.append(nestedTextField(b,b.content,'body','body','Текст поверх изображения',true),field('Непрозрачность затемнения, %',b.content.overlayOpacity??45,v=>{b.content.overlayOpacity=v;markChanged();updateCanvas();},{type:'number',min:0,max:100}),field('Цвет затемнения',b.content.overlayColor||'#000000',v=>{b.content.overlayColor=v;markChanged();updateCanvas();},{type:'color'}),field('Цвет текста поверх изображения',b.content.heroTextColor||'#ffffff',v=>{b.content.heroTextColor=v;markChanged();updateCanvas();},{type:'color'}));}
       if(['left','right'].includes(b.content.layout)){
        panel.append(field('Ширина изображения, % (1–100)',b.content.imageWidth||45,v=>resizeImage(b,v),{type:'number',min:1,max:100}),nestedTextField(b,b.content,'heading','heading','Заголовок рядом с изображением (необязательно)'),nestedTextField(b,b.content,'body','body','Текст рядом с изображением',true),el('p',{class:'inline-help'},'Длинный текст продолжается под изображением. На телефоне изображение располагается над текстом.'));
       }continue;
     }
     if(f.kind==='calloutAppearance'){
-      panel.append(selectField('Формат выделения',b.content.variant||'accent',Object.entries(calloutPresets).map(([key,v])=>[key,v.label]),v=>{setCalloutPreset(b.content,v);markChanged();render();}),selectField('Иконка',b.content.icon||'sparkle',Object.entries(calloutIcons).map(([key,v])=>[key,({sparkle:'Звезда',warning:'Важно',info:'Информация',note:'Сноска',quote:'Кавычки',check:'Галочка',none:'Без иконки'})[key]]),v=>{b.content.icon=v;markChanged();updateCanvas();}),selectField('Выделение кромок',b.content.edge||'left',[['left','Левая кромка'],['top','Верхняя кромка'],['outline','Рамка целиком'],['none','Без выделения']],v=>{b.content.edge=v;markChanged();updateCanvas();}));continue;
+      panel.append(selectField('Формат выделения',b.content.variant||'accent',Object.entries(calloutPresets).map(([key,v])=>[key,v.label]),v=>{setCalloutPreset(b.content,v);markChanged();render();}),selectField('Иконка',b.content.icon||'sparkle',Object.entries(calloutIcons).map(([key,v])=>[key,({sparkle:'Звезда',warning:'Важно',info:'Информация',note:'Сноска',quote:'Кавычки',check:'Галочка',none:'Без иконки'})[key]||v]),v=>{b.content.icon=v;markChanged();updateCanvas();}),selectField('Выделение кромок',b.content.edge||'left',[['left','Левая кромка'],['top','Верхняя кромка'],['outline','Рамка целиком'],['none','Без выделения']],v=>{b.content.edge=v;markChanged();updateCanvas();}));continue;
     }
     if(f.kind==='codeSize'){
       panel.append(selectField('Высота блока',b.content.autoHeight!==false?'auto':'fixed',[['auto','Автоматически по содержимому'],['fixed','Фиксированная']],v=>{b.content.autoHeight=v==='auto';markChanged();render();}));
@@ -417,6 +440,7 @@ function photosEditor(block){
   card.append(el('div',{class:'item-editor-heading'},dragGrip('Перетащить изображение','photo-item-drag'),el('strong',{},'Изображение '+(i+1)),el('div',{class:'actions'},ib('up','Поднять изображение',()=>{[c.items[i-1],c.items[i]]=[c.items[i],c.items[i-1]];refresh();},i===0),ib('down','Опустить изображение',()=>{[c.items[i+1],c.items[i]]=[c.items[i],c.items[i+1]];refresh();},i===c.items.length-1),carousel?ib('trash','Удалить изображение из карусели',()=>{c.items.splice(i,1);refresh();},c.items.length===1):null)));
   if(item.src)card.append(el('div',{class:'photo-editor-thumbnail'},courseImage(item,{editing:true})));
   card.append(mediaFields('Изображение',item,changed),field('Описание изображения',item.alt,v=>{item.alt=v;changed();}),nestedTextField(block,item,'caption',`items.${i}.caption`,'Подпись',true));
+  if(!carousel)card.append(selectField('Расположение текста',item.textPosition||'below',[['above','Над изображением'],['below','Под изображением']],v=>{item.textPosition=v;changed();}),nestedTextField(block,item,'body',`items.${i}.body`,'Текст изображения',true));
   if(!carousel)card.append(field('Пропорция ширины (1–10)',item.weight,v=>{item.weight=v;changed();photoShares(c.items).forEach((share,n)=>{const label=box.querySelector('[data-share-index="'+n+'"]');if(label)label.textContent='Сейчас: '+Math.round(share)+'% ширины ряда';});},{type:'number',min:1,max:10}),el('p',{class:'inline-help','data-share-index':i},'Сейчас: '+Math.round(shares[i])+'% ширины ряда'));
   items.append(card);
  });box.append(items);
@@ -646,7 +670,7 @@ function deleteCanvasBlock(id){
  if(state.blockId===id)state.blockId=null;
  markChanged();paintCanvas();document.querySelector('#properties')?.replaceChildren(propertiesPanel());toast('Блок удалён. Ctrl+Z — восстановить.');
 }
-function refreshAccordion(){noteNewEntities(chapter());markChanged();paintCanvas();document.querySelector('#properties')?.replaceChildren(propertiesPanel());paintInsertions();}
+function refreshAccordion(){noteNewEntities(chapter());markChanged();paintCanvas();document.querySelector('#properties')?.replaceChildren(propertiesPanel());paintInsertions();revealAuthorSelection();}
 function dragGrip(label,className){return el('button',{class:'icon-button '+className,type:'button',title:label,'aria-label':label,'aria-pressed':'false'},icon('grip'));}
 function flipCardsEditor(block){
  const c=block.content,box=el('div',{}),changed=()=>{markChanged();updateCanvas();};
@@ -669,7 +693,7 @@ function accordionItemEditor(block,item,index,{sidePath=null}={}){
  const parts=el('div',{class:'accordion-parts-editor'});
  for(const [n,part]of (item.parts||[]).entries()){
   const partCard=inspectorDisclosure('part:'+part.id,(n+1)+'. '+partKinds[part.kind],n===0||state.inspectorNewPart===part.id);partCard.classList.add('accordion-part-editor');partCard.dataset.partId=part.id;const prefix=`${itemPath}.parts.${n}`;
-  partCard.append(el('div',{class:'item-editor-heading'},dragGrip('Перетащить фрагмент','sidebar-part-drag'),el('strong',{},partKinds[part.kind]),el('div',{class:'actions'},ib('up','Поднять фрагмент',()=>{[item.parts[n-1],item.parts[n]]=[item.parts[n],item.parts[n-1]];refreshAccordion();},n===0),ib('down','Опустить фрагмент',()=>{[item.parts[n+1],item.parts[n]]=[item.parts[n],item.parts[n+1]];refreshAccordion();},n===item.parts.length-1),ib('trash','Удалить фрагмент',()=>{item.parts.splice(n,1);refreshAccordion();}))));
+  partCard.append(el('div',{class:'item-editor-heading'},dragGrip('Перетащить фрагмент','sidebar-part-drag'),el('strong',{},partKinds[part.kind]),el('div',{class:'actions'},ib('copy','Копировать фрагмент',()=>{const copy=duplicateAccordionPart(item,part.id);if(copy){refreshAccordion();selectAuthorElement(block.id,{itemId:item.id,partId:copy.id});}}),ib('up','Поднять фрагмент',()=>{[item.parts[n-1],item.parts[n]]=[item.parts[n],item.parts[n-1]];refreshAccordion();},n===0),ib('down','Опустить фрагмент',()=>{[item.parts[n+1],item.parts[n]]=[item.parts[n],item.parts[n+1]];refreshAccordion();},n===item.parts.length-1),ib('trash','Удалить фрагмент',()=>{item.parts.splice(n,1);refreshAccordion();}))));
   if(part.kind==='dialogue')partCard.append(dialogueSettings(part,{field,selectField,mediaFields,button,changed,refresh:refreshAccordion}));
   else if(part.kind==='table')partCard.append(tableProperties(block,part,prefix+'.'));
   else if(part.kind==='image'){

@@ -10,7 +10,8 @@ export function photoFigure(item,index,options,textElement,onReady){
 }
 export function renderPhotos(content,options,textElement){
  const shares=photoShares(content.items),grid=el('div',{class:'photo-grid',style:{gridTemplateColumns:content.items.map(i=>`minmax(0,${i.weight}fr)`).join(' ')}});
- content.items.forEach((item,i)=>{const cell=el('div',{class:'photo-cell','data-item-id':item.id},photoFigure(item,i,options,textElement));if(options.editing)cell.prepend(el('div',{class:'unit-author-tools'},el('span',{},Math.round(shares[i])+'% ширины'),deleteControl('Удалить изображение из ряда',()=>options.onRemoveUnit?.('items',i))));grid.append(cell);});return grid;
+ content.items.forEach((item,i)=>{const figure=photoFigure(item,i,options,textElement),copy=item.body||options.editing?textElement('div',item.body||'',item.rich?.body,`items.${i}.body`,options.editing):null;
+ const cell=el('div',{class:'photo-cell','data-item-id':item.id,'data-text-position':item.textPosition||'below'},...(item.textPosition==='above'?[copy,figure]:[figure,copy]));if(copy){copy.classList.add('photo-body');if(options.editing){copy.setAttribute('aria-label','Текст изображения '+(i+1));copy.setAttribute('data-placeholder','Добавьте текст изображения');}}if(options.editing)cell.prepend(el('div',{class:'unit-author-tools'},el('span',{},Math.round(shares[i])+'% ширины'),deleteControl('Удалить изображение из ряда',()=>options.onRemoveUnit?.('items',i))));grid.append(cell);});return grid;
 }
 const authorSlides=new WeakMap();
 export function renderCarousel(content,options,textElement){

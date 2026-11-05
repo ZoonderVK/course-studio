@@ -287,3 +287,8 @@ html.course-preview-open,html.course-preview-open body{overflow:hidden;overscrol
 [data-heading-h2] h2[data-rich-path]{font-size:var(--custom-h2)}
 
 [data-heading-h3] h3[data-rich-path]{font-size:var(--custom-h3)}
+/* Image-row body is independent from a figure caption. Natural DOM order also serves mobile/export. */
+.photo-body{margin:16px 0 0;min-width:0}.photo-cell[data-text-position="above"]>.photo-body{margin:0 0 16px}
+.photo-body>p:last-child{margin-bottom:0}.image-stack{display:grid;gap:16px}
+.block-callout[data-variant$="-filled"] .callout-icon{width:32px;height:32px;flex-basis:32px}
+.block-callout[data-variant$="-filled"] .callout-icon svg{display:block;width:32px;height:32px}
