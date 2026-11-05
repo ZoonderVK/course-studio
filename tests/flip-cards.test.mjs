@@ -83,3 +83,11 @@ test('image renderer readiness starts mandatory face credit after the image actu
  const study=createStudySession(),node=renderBlock(b,c.theme,{studySession:study});body.append(node);await Promise.resolve();t.mock.timers.tick(FLIP_STUDY_DELAY);assert.equal(study.status(b).visited.size,0);
  find(node,n=>n.tagName==='IMG')[0].onload();await Promise.resolve();t.mock.timers.tick(FLIP_STUDY_DELAY);assert.equal(study.status(b).visited.size,1);
 });
+
+test('nested canvas insertion and copying work by identity and author controls stay out of playback',t=>{
+ fakeDOM(t);const course=newCourse(),block=newBlock('accordion');block.content.items=[{id:crypto.randomUUID(),title:'Раздел',body:'',parts:[newAccordionPart('text'),newAccordionPart('image')]}];const item=block.content.items[0];let changes=0,selection;
+ const options={editing:true,onAccordionEdit:()=>changes++,onAuthorSelect:value=>selection=value},node=renderBlock(block,course.theme,options);
+ const menus=byClass(node,'nested-insertion-menu');assert.equal(menus.length,2);find(menus[1],n=>n.getAttribute('aria-label')==='Вставить: Акцент')[0].click();assert.equal(item.parts[1].kind,'callout');assert.equal(item.parts[2].kind,'image');assert.equal(selection.partId,item.parts[1].id);
+ const copyNode=renderBlock(block,course.theme,options);find(copyNode,n=>n.getAttribute('aria-label')==='Копировать фрагмент')[1].click();assert.equal(item.parts[2].kind,'callout');assert.notEqual(item.parts[1].id,item.parts[2].id);assert.equal(changes,2);assert.equal(selection.partId,item.parts[2].id);assert.deepEqual(validateCourse({...course,chapters:[{...course.chapters[0],blocks:[block]}]}),[]);
+ const playback=renderBlock(block,course.theme);assert.equal(byClass(playback,'nested-insertion-menu').length,0);assert.equal(byClass(playback,'accordion-part-tools').length,0);
+});

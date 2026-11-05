@@ -327,6 +327,9 @@
                             "info",
                             "quote",
                             "tip",
+                            "tip-filled",
+                            "info-filled",
+                            "important-filled",
                             "accent"
                           ]
                         },
@@ -338,6 +341,9 @@
                             "note",
                             "quote",
                             "check",
+                            "check-circle",
+                            "alert-circle",
+                            "alert-triangle",
                             "none"
                           ]
                         },
@@ -416,6 +422,12 @@
                             "right",
                             "bleed",
                             "hero"
+                          ]
+                        },
+                        "textPosition": {
+                          "enum": [
+                            "above",
+                            "below"
                           ]
                         },
                         "body": {
@@ -1425,10 +1437,23 @@
                                 "properties": {
                                   "caption": {
                                     "$ref": "#/$defs/rich"
+                                  },
+                                  "body": {
+                                    "$ref": "#/$defs/rich"
                                   }
                                 },
                                 "required": [],
                                 "additionalProperties": false
+                              },
+                              "body": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "textPosition": {
+                                "enum": [
+                                  "above",
+                                  "below"
+                                ]
                               }
                             },
                             "required": [
@@ -1520,10 +1545,23 @@
                                 "properties": {
                                   "caption": {
                                     "$ref": "#/$defs/rich"
+                                  },
+                                  "body": {
+                                    "$ref": "#/$defs/rich"
                                   }
                                 },
                                 "required": [],
                                 "additionalProperties": false
+                              },
+                              "body": {
+                                "type": "string",
+                                "maxLength": 100000
+                              },
+                              "textPosition": {
+                                "enum": [
+                                  "above",
+                                  "below"
+                                ]
                               }
                             },
                             "required": [
@@ -5334,6 +5372,9 @@
                 "info",
                 "quote",
                 "tip",
+                "tip-filled",
+                "info-filled",
+                "important-filled",
                 "accent"
               ]
             },
@@ -5345,6 +5386,9 @@
                 "note",
                 "quote",
                 "check",
+                "check-circle",
+                "alert-circle",
+                "alert-triangle",
                 "none"
               ]
             },

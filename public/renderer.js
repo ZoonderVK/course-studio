@@ -19,7 +19,7 @@ import {bindChapterDrag,reorderChapter} from './editor-ui.js?v=nested-lists-55';
 import {createStudySession,STUDY_OPEN_DELAY,STUDY_REVEAL_DELAY} from './study.js?v=nested-lists-55';
 import {sandboxSource,applyCodeMessage} from './code-runtime.js?v=nested-lists-55';
 import {sessionTransport} from './session.js';
-import {fonts,shadows,blockRegistry,calloutIcons,duplicateAccordionItem,newAccordionPart,partKinds,courseNavigation,animatedDividerPresets,listIcons,listColumnCount,newListItem,removeContentUnit} from './core.js?v=nested-lists-55';
+import {fonts,shadows,blockRegistry,calloutIcons,calloutPresets,duplicateAccordionItem,duplicateAccordionPart,insertAccordionPartBefore,newAccordionPart,partKinds,courseNavigation,animatedDividerPresets,listIcons,listColumnCount,newListItem,removeContentUnit} from './core.js?v=nested-lists-55';
 import {el} from './dom.js?v=nested-lists-55';
 export {el} from './dom.js?v=nested-lists-55';
 import {courseImage,resolveMedia} from './media-viewer.js?v=nested-lists-55';
@@ -30,13 +30,26 @@ export function applyTheme(node,theme,style={}) {
 export {textElement} from './rich-text.js';
 
 function authorControl(text,label,action,extra={}){return el('button',{type:'button',class:'accordion-author-button',title:label,'aria-label':label,...extra,...(action?{onclick:action}:{})},text);}
+function nestedInsertion(item,beforeId,options){
+ const menu=el('details',{class:'nested-insertion-menu'}),trigger=el('summary',{'aria-label':'Вставить фрагмент в это место'},'+'),choices=el('div',{class:'nested-insertion-choices',role:'group','aria-label':'Тип фрагмента'});
+ for(const [kind,label]of Object.entries(partKinds))choices.append(authorControl(label,'Вставить: '+label,()=>{const part=insertAccordionPartBefore(item,kind,beforeId);if(part){options.onAccordionEdit?.();options.onAuthorSelect?.({itemId:item.id,partId:part.id});}},{...(item.parts.length>=200?{disabled:''}:{})}));
+ menu.append(trigger,choices);menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();menu.open=false;trigger.focus();}});return el('div',{class:'nested-insertion-slot'},menu);
+}
+function calloutIcon(name){
+ if(!['check-circle','alert-circle','alert-triangle'].includes(name))return calloutIcons[name]||'';
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');for(const [key,value]of Object.entries({viewBox:'0 0 32 32',width:'32',height:'32','aria-hidden':'true'}))svg.setAttribute(key,value);
+ const shape=document.createElementNS(svg.namespaceURI,'path');shape.setAttribute('fill','currentColor');shape.setAttribute('d',name==='alert-triangle'?'M16 2 31 29H1Z':'M16 2a14 14 0 1 0 0 28 14 14 0 0 0 0-28');
+ const mark=document.createElementNS(svg.namespaceURI,'path');for(const [key,value]of Object.entries({d:name==='check-circle'?'m9 16 5 5 9-10':'M16 11v8M16 23h.01',fill:'none',stroke:'var(--callout-icon-ink, white)','stroke-width':'2.5','stroke-linecap':'round','stroke-linejoin':'round'}))mark.setAttribute(key,value);svg.append(shape,mark);return svg;
+}
+function calloutAppearance(content){const preset=calloutPresets[content.variant];return preset?.surface?{surface:preset.surface,text:preset.text,accent:preset.accent,surfaceOpacity:100}:{};}
 export function renderAccordionParts(item,index,options={}){
  const content=el('div',{class:'accordion-material'});
  const basePath=options.partsPath||`items.${index}`;
  if(item.body)content.append(textElement('div',item.body,item.rich?.body,basePath+'.body',options.editing));
  for(const [n,part]of (item.parts||[]).entries()){
+  if(options.editing)content.append(nestedInsertion(item,part.id,options));
   const prefix=`${basePath}.parts.${n}`,path=prefix+'.body',wrapper=el('div',{class:'accordion-part'+(part.kind==='callout'?' block-callout nested-callout':''),'data-part-id':part.id||String(n)});
-  applyTheme(wrapper,options.theme||{}, {borderWidth:0,radius:0,shadow:'none',padding:part.kind==='callout'?20:0,...part.style});
+  applyTheme(wrapper,options.theme||{}, {borderWidth:0,radius:0,shadow:'none',padding:part.kind==='callout'?20:0,...(part.kind==='callout'?calloutAppearance(part):{}),...part.style});
   wrapper.dataset.surface=String(!!part.style?.surface||part.kind==='callout');
   if(part.kind==='callout'){wrapper.dataset.variant=part.variant||'accent';wrapper.dataset.edge=part.edge||'left';wrapper.append(renderers.callout(part,{...options,pathPrefix:prefix}));}
   if(part.kind==='dialogue')wrapper.append(renderDialogue(part,{...options,pathPrefix:prefix,dialogueTextColor:part.style?.text||options.dialogueTextColor}));
@@ -52,12 +65,12 @@ export function renderAccordionParts(item,index,options={}){
    const image=contentImage(part,options,prefix+'.'),row=el('div',{class:'accordion-media media-'+part.layout},image);
    if(part.layout!=='full')row.append(el('div',{class:'image-copy'},part.heading||options.editing?textElement('h3',part.heading||'',part.rich?.heading,prefix+'.heading',options.editing):null,textElement('div',part.body,part.rich?.body,path,options.editing)));wrapper.append(row);
   }
-  if(options.editing)wrapper.prepend(el('div',{class:'accordion-part-tools'},authorControl('⋮⋮','Перетащить фрагмент',null,{class:'accordion-author-button accordion-part-drag','aria-pressed':'false'}),el('span',{},partKinds[part.kind]),deleteControl('Удалить фрагмент',()=>{item.parts.splice(n,1);options.onAccordionEdit?.();})));
+  if(options.editing)wrapper.prepend(el('div',{class:'accordion-part-tools'},authorControl('⋮⋮','Перетащить фрагмент',null,{class:'accordion-author-button accordion-part-drag','aria-pressed':'false'}),el('span',{},partKinds[part.kind]),authorControl('⧉','Копировать фрагмент',()=>{const copy=duplicateAccordionPart(item,part.id);if(copy){options.onAccordionEdit?.();options.onAuthorSelect?.({itemId:item.id,partId:copy.id});}}),deleteControl('Удалить фрагмент',()=>{item.parts.splice(n,1);options.onAccordionEdit?.();})));
   content.append(wrapper);
  }
  if(options.editing){
   const add=el('div',{class:'part-quick-add',role:'group','aria-label':'Добавить фрагмент'});
-  for(const [kind,label]of Object.entries(partKinds))add.append(el('button',{type:'button',class:'steps-tool part-quick-add-button',title:'Добавить: '+label,...((item.parts?.length||0)>=200?{disabled:''}:{}),onclick:()=>{item.parts||=[];if(item.parts.length>=200)return;item.parts.push(newAccordionPart(kind));options.onAccordionEdit?.();}},'+ '+label));
+  for(const [kind,label]of Object.entries(partKinds))add.append(el('button',{type:'button',class:'steps-tool part-quick-add-button',title:'Добавить: '+label,...((item.parts?.length||0)>=200?{disabled:''}:{}),onclick:()=>{item.parts||=[];if(item.parts.length>=200)return;const part=insertAccordionPartBefore(item,kind);if(part){options.onAccordionEdit?.();options.onAuthorSelect?.({itemId:item.id,partId:part.id});}}},'+ '+label));
   content.append(add);
  }
  if(options.editing)bindChapterDrag(content,(source,target,placement)=>{if(reorderChapter(item.parts,source,target,placement))options.onAccordionEdit?.();},{rowSelector:'.accordion-part',handleSelector:'.accordion-part-drag',idKey:'partId',directChildren:true,scrollElement:options.scrollElement});
@@ -104,7 +117,7 @@ function imageWithText(c,o={}){
   return el('div',{class:'image-wide-shell'},stage,c.caption||o.editing?textElement('figcaption',c.caption||'',c.rich?.caption,'caption',o.editing):null);
  }
 
- if(!c.layout||c.layout==='full')return contentImage(c,o);
+ if(!c.layout||c.layout==='full'){const figure=contentImage(c,o);if(!c.textPosition)return figure;const copy=c.body||o.editing?textElement('div',c.body||'',c.rich?.body,'body',o.editing):null;return el('div',{class:'image-stack'},...(c.textPosition==='above'?[copy,figure]:[figure,copy]));}
  return el('div',{class:'image-text image-text-'+c.layout,style:{'--image-width':(c.imageWidth||45)+'%'}},contentImage(c,o),el('div',{class:'image-copy'},c.heading||o.editing?textElement('h2',c.heading||'',c.rich?.heading,'heading',o.editing):null,textElement('div',c.body||'',c.rich?.body,'body',o.editing)));
 }
 function listMarker(c,item,index){
@@ -151,7 +164,7 @@ export const renderers={
  list:listContent,
  divider:renderDivider,
  text:(c,o={})=>el('div',{},c.heading||(o.editing&&!c.rich?.body?.some(p=>p.type))?textElement('h2',c.heading,c.rich?.heading,'heading',o.editing):null,textElement('div',c.body,c.rich?.body,'body',o.editing)),
- callout:(c,o={})=>el('div',{class:'callout-content'},c.icon==='none'?null:el('span',{class:'callout-icon','aria-hidden':'true'},calloutIcons[c.icon||'sparkle']),el('div',{},textElement('h3',c.heading,c.rich?.heading,o.pathPrefix?o.pathPrefix+'.heading':'heading',o.editing),textElement('div',c.body,c.rich?.body,o.pathPrefix?o.pathPrefix+'.body':'body',o.editing))),
+ callout:(c,o={})=>el('div',{class:'callout-content'},c.icon==='none'?null:el('span',{class:'callout-icon','aria-hidden':'true'},calloutIcon(c.icon||'sparkle')),el('div',{},textElement('h3',c.heading,c.rich?.heading,o.pathPrefix?o.pathPrefix+'.heading':'heading',o.editing),textElement('div',c.body,c.rich?.body,o.pathPrefix?o.pathPrefix+'.body':'body',o.editing))),
  image:imageWithText,
  accordion,
   code:(c,o={})=>{
@@ -168,7 +181,7 @@ export const renderers={
 };
 export function renderBlock(block,theme,options={}){
   const study=options.studySession||createStudySession(),definition=blockRegistry.get(block.type),renderer=definition&&renderers[definition.render];
-  const appearance=blockAppearance(block),node=el('section',{class:`course-block block-${block.type}`,'data-block-id':block.id,'data-width':appearance.widthMode||theme.widthMode||'fixed'});applyTheme(node,theme,appearance);
+  const appearance=blockAppearance(block),node=el('section',{class:`course-block block-${block.type}`,'data-block-id':block.id,'data-width':appearance.widthMode||theme.widthMode||'fixed'});applyTheme(node,theme,{...(block.type==='callout'?calloutAppearance(block.content):{}),...appearance});
   if(block.type==='callout'){node.dataset.variant=block.content.variant||'accent';node.dataset.edge=block.content.edge||'left';}
   let renderOptions={...options,dialogueTextColor:block.style?.text,onVisit:index=>{study.visit(block,index);options.onStudyChange?.();},theme:{...theme,...block.style},onRemoveUnit:(collection,index)=>{if(!options.editing)return;const result=removeContentUnit(block,collection,index);if(result==='block')options.onRemoveBlock?.();else if(result==='removed')(options.onListEdit||options.onAccordionEdit)?.();}};
   if(['check-test','final-test'].includes(block.type)){renderOptions={...renderOptions,assessmentKind:block.type==='final-test'?'final':block.content.testKind==='entry'?'entry':'intermediate',renderEntryResult:()=>entryOutcome(options.course,block,study,{progress:options.progress,onComplete:options.onComplete,index:options.chapterIndex}),quizState:study.quiz(block),onQuizChange:value=>{study.setQuiz(block,value);options.onStudyChange?.();if(study.status(block).complete||options.isChapterCredited?.())options.onStudyComplete?.();}};}
