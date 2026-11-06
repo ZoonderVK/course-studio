@@ -16,7 +16,7 @@ async function shutdownLocal(c){
  for(let n=0;n<200;n++){if(!existsSync(join(c.mysqlDataDir,'mysqld.pid')))return true;await pause(100);}throw Error('Local MySQL is still shutting down; wait before moving its data.');
 }
 export async function startLocalMysql(c,{binDir,log=console.log}={}){
- if(c.mysqlMode!=='local')return async()=>{};
+ if(c.dbEngine==='sqlite'||c.mysqlMode!=='local')return async()=>{};
  const m=c.mysql;if(m.host!=='127.0.0.1'||m.ssl||!/^[A-Za-z0-9_]{1,32}$/.test(m.user)||m.user==='root'||m.password.length<24)throw Error('Local MySQL requires 127.0.0.1, a dedicated user and MYSQL_PASSWORD of at least 24 characters. Run npm run init.');
  const bin=c.mysqlBin||binDir||resolve(import.meta.dirname,'../../../mysql/bin'),exe=join(bin,process.platform==='win32'?'mysqld.exe':'mysqld');
  if(!existsSync(exe))throw Error('Local MySQL binary not found. Use the Windows portable distribution, set MYSQL_BIN, or configure MYSQL_MODE=external.');

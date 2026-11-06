@@ -1,10 +1,12 @@
 # Обновления, backup и восстановление
 
+Для новой Windows-версии без аккаунтов: [LOCAL](LOCAL.md) и [OFFLINE_WORKSPACE](OFFLINE_WORKSPACE.md). Она использует общие файловые исходники, без MySQL. Разделы MySQL ниже относятся к серверу и исторической portable 1.2.0. Логический backup v2 поддерживает оба движка; SQLite backup требует поддерживаемой схемы и предварительного преобразования legacy BLOB. Desktop backup отмечается mode:files и не восстанавливается как серверная аккаунтная установка.
+
 Код и данные хранить отдельно. MySQL database и MEDIA_DIR сохранять вместе; `.env` содержит секреты. TEMP_DIR — промежуточные файлы. Не коммитить data/.env/backups и не заменять данные пустой папкой. Переход с SQLite 1.1.x выполняется по [MYSQL_MIGRATION](MYSQL_MIGRATION.md), обычное обновление ниже — для MySQL-версий.
 
-## Backup MySQL
+## Backup MySQL сервера
 
-Из исходников: `npm run backup`. Docker: `docker compose exec studio node scripts/backup.mjs`. Portable: `runtime\node.exe --env-file=.env app\scripts\backup.mjs` из корня установки. Для внешнего MySQL сервер должен работать; собственная portable MySQL запускается командой автоматически. Backup разрешён при работающем приложении.
+Из исходников: `npm run backup`. Docker: `docker compose exec studio node scripts/backup.mjs`. Историческая portable 1.2.0: `runtime\node.exe --env-file=.env app\scripts\backup.mjs` из корня установки. Для внешнего MySQL сервер должен работать; собственная portable MySQL запускается командой автоматически. Backup разрешён при работающем приложении.
 
 Команда открывает InnoDB READ ONLY REPEATABLE READ consistent snapshot. Таблицы читаются построчно в `database.jsonl`, неизменяемые медиа копируются по ссылкам snapshot и проверяются SHA-256/размером. `backup.json` версии 2 содержит размер/хеш JSONL и количество/хеш каждой таблицы; записывается только после успеха. Папка без него незавершённая. Копируется локальный `.env` как environment.env, если есть. **Docker получает переменные без файла `.env` внутри — сохранить `.env` хоста отдельно.** Копии содержат аккаунты и материалы; доступ ограничить и хранить вторую копию на другом диске.
 
@@ -21,7 +23,7 @@ Backup, restore, migration и GC координируются maintenance lease.
 ## Восстановление MySQL backup v2
 
 1. Остановить приложение. Сохранить текущую базу, медиа, `.env` и прежний тег отдельно.
-2. Создать **новую пустую MySQL database**, выдать отдельному пользователю права на неё и указать её в MYSQL_* целевой `.env`. Не направлять restore в рабочую/непустую базу. Внешний MySQL должен работать; собственная portable MySQL запускается автоматически. В свежей portable-папке сначала создать .env через runtime\node.exe app\scripts\init.mjs --local, затем выполнить restore до первого запуска конструктора/создания администратора. Новые MYSQL_DATA_DIR и MEDIA_DIR должны быть отдельными от старой установки.
+2. Создать **новую пустую MySQL database**, выдать отдельному пользователю права на неё и указать её в MYSQL_* целевой `.env`. Не направлять restore в рабочую/непустую базу. Внешний MySQL должен работать; собственная portable MySQL запускается автоматически. Для исторической portable 1.2.0 в свежей папке сначала создать .env через runtime\node.exe app\scripts\init.mjs --local, затем выполнить restore до первого запуска конструктора/создания администратора. Новые MYSQL_DATA_DIR и MEDIA_DIR должны быть отдельными от старой установки.
 3. Выбрать **новый пустой каталог** для восстановленных файлов:
 
 ```sh

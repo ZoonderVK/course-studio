@@ -5,7 +5,7 @@ import {existsSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadConfig} from '../src/server/config.js';
-import {openStore} from '../src/server/store.js';
+import {openMysqlStore} from '../src/server/store.js';
 import {acquireLock} from '../src/server/process-lock.js';
 import {runMigrations} from '../src/server/migrations.js';
 import {createMediaStore} from '../src/server/media-store.js';
@@ -15,7 +15,7 @@ export async function migrateSqlite(c,{source=c.dbFile,sourceMedia=c.mediaDir,db
  source=resolve(source);if(!existsSync(source))throw Error('SQLite source does not exist; no database was created.');
  const unlock=acquireLock(source);let db,snapshot;
  try{
-  db=provided||await openStore(c);return await db.maintenance(async()=>{
+  db=provided||await openMysqlStore(c);if(db.dialect!=='mysql')throw Error('Migration target must be MySQL');return await db.maintenance(async()=>{
    await requireEmpty(db);
    const dest=join(c.backupDir,'sqlite-before-mysql-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+crypto.randomUUID().slice(0,8));await mkdir(dest,{recursive:true,mode:0o700});
    const original=new DatabaseSync(source,{readOnly:true});try{if(original.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('Corrupt SQLite source');const versions=original.prepare('SELECT version FROM migrations').all();if(!versions.length||versions.some(v=>v.version>4))throw Error('Unsupported SQLite version; use the matching application.');await backup(original,join(dest,'original.sqlite'));}finally{original.close();}
@@ -36,7 +36,7 @@ export async function migrateSqlite(c,{source=c.dbFile,sourceMedia=c.mediaDir,db
     await copyVerifiedAsset(a,join(dest,'media'),c.mediaDir);
    }
    const expected=sqliteDigests(snapshot),assetManifest=snapshot.prepare('SELECT DISTINCT storage_key,sha256,size FROM assets').all();
-   if(existsSync('.env')){await copyFile('.env',join(dest,'environment.env'));await chmod(join(dest,'environment.env'),0o600);}
+   if(c.environmentFile&&existsSync(c.environmentFile)){await copyFile(c.environmentFile,join(dest,'environment.env'));await chmod(join(dest,'environment.env'),0o600);}
    await writeFile(join(dest,'backup.json'),JSON.stringify({format:'course-studio-backup',version:1,appVersion:c.version,assets:assetManifest,tables:expected,original:await fileDigest(join(dest,'original.sqlite'))},null,2),{mode:0o600});
    await db.transaction(async()=>{
     await requireEmpty(db);

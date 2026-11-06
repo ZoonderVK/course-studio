@@ -5,7 +5,12 @@ import {readFileSync} from 'node:fs';
 import {runMysqlMigrations,mysqlMigrations} from './mysql-schema.js';
 export const databaseLeaseName=database=>'course-studio:'+createHash('sha256').update(database).digest('hex').slice(0,48);
 export const maintenanceLeaseName=database=>'studio-maintenance:'+createHash('sha256').update(database).digest('hex').slice(0,40);
-export async function openStore(config,{migrate=true,lease=true}={}){
+export async function openStore(config,options={}){
+ if(config.workspaceDir){if(!config.offline||config.dbEngine!=='sqlite')throw Error('File workspaces require desktop SQLite mode');const {openWorkspaceStore}=await import('./workspace-store.js');return openWorkspaceStore(config);}
+ if(config.dbEngine==='sqlite'){const {openSqliteStore}=await import('./sqlite-store.js');return openSqliteStore(config,options);}
+ return openMysqlStore(config,options);
+}
+export async function openMysqlStore(config,{migrate=true,lease=true}={}){
  const c=config.mysql||config,context=new AsyncLocalStorage();
  const pool=mysql.createPool({host:c.host,port:c.port,user:c.user,password:c.password,database:c.database,charset:'utf8mb4',connectionLimit:c.poolSize||10,connectTimeout:c.connectTimeout||10000,enableKeepAlive:true,supportBigNumbers:true,decimalNumbers:true,dateStrings:true,multipleStatements:false,
   ...(c.ssl?{ssl:{rejectUnauthorized:true,verifyIdentity:true,...(c.caFile?{ca:readFileSync(c.caFile)}:{})}}:{})});

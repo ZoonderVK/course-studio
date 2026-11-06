@@ -1,6 +1,12 @@
 name: Release
 on:
   workflow_dispatch:
+    inputs:
+      publish_candidate:
+        description: Publish a prerelease candidate from this branch
+        type: boolean
+        required: false
+        default: false
   pull_request:
     paths: [package.json, '.github/workflows/release.yml', 'scripts/release.mjs']
   push:
@@ -25,8 +31,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check
-      - run: node scripts/download-mysql.mjs releases/mysql-runtime
-      - run: node scripts/test-windows-mysql.mjs releases/mysql-runtime/bin
+      - run: npm test
+        env:
+          TEST_DB_ENGINE: sqlite
+      - run: node scripts/build-windows-launcher.mjs
       - id: version
         shell: pwsh
         run: |
@@ -37,9 +45,11 @@ jobs:
         shell: pwsh
         run: |
           $runtime = Split-Path (Get-Command node).Source
-          node scripts/release.mjs --windows --node-runtime "$runtime" --mysql-runtime "releases/mysql-runtime"
-      - name: Verify extracted portable and SQLite upgrade
+          node scripts/release.mjs --windows --node-runtime "$runtime"
+      - name: Verify extracted portable, EXE and mapped SMB workspace
         run: node scripts/test-portable.mjs
+        env:
+          TEST_SMB: 'true'
       - uses: actions/upload-artifact@v4
         with:
           name: release-files
@@ -48,7 +58,7 @@ jobs:
             releases/course-studio-*.sha256
           retention-days: 30
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_candidate && contains(needs.build.outputs.version, '-')))
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -65,4 +75,7 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           if gh release view "v$VERSION" >/dev/null 2>&1; then echo 'Already released; bump version for next release'; exit 0; fi
-          gh release create "v$VERSION" releases/*.zip releases/*.sha256 --target "$GITHUB_SHA" --title "Course Studio $VERSION" --notes-file CHANGELOG.md
+          if [[ "$GITHUB_REF" != refs/heads/main && "$VERSION" != *-* ]]; then echo 'Stable releases require main'; exit 1; fi
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "v$VERSION" "${flags[@]}" releases/*.zip releases/*.sha256 --target "$GITHUB_SHA" --title "Course Studio $VERSION" --notes-file CHANGELOG.md

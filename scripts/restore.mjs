@@ -20,8 +20,9 @@ export async function restoreBackup(source,target,{config,db:provided}={}){
    }
   }finally{old.close();}await copyFile(join(source,'studio.sqlite'),join(target,'studio.sqlite'));return target;
  }
- if(!config&&!provided)throw Error('MySQL restore requires target configuration');
- if(meta.backend!=='mysql'||meta.schemaVersion!==1)throw Error('Unsupported MySQL backup version');
+ if(!config&&!provided)throw Error('Restore requires target configuration');
+ if(meta.mode==='files'&&!config?.offline&&!provided?.workspace)throw Error('Desktop backup has author signatures without passwords. Restore in desktop mode; transfer courses to a server through source ZIP.');
+ if(!(meta.backend==='mysql'&&meta.schemaVersion===1||meta.backend==='sqlite'&&meta.schemaVersion===4))throw Error('Unsupported backup version');
  const actual=await fileDigest(join(source,'database.jsonl'));if(actual.sha256!==meta.database?.sha256||actual.size!==meta.database?.size)throw Error('Corrupt backup database');
  const db=provided||await openStore(config);try{return await db.maintenance(async()=>{
   await requireEmpty(db);
@@ -31,6 +32,7 @@ export async function restoreBackup(source,target,{config,db:provided}={}){
    await requireEmpty(db);
    for await(const item of backupRows(join(source,'database.jsonl'))){const t=transferTables.find(t=>t.name===item.table);if(!t)throw Error('Unknown backup table');await insertRow(db,t,item.row);}
    if(!sameDigests(meta.tables,await tableDigests(db)))throw Error('Backup verification failed; restore rolled back.');
+   if(db.dialect==='mysql'&&meta.backend==='sqlite')await db.run('INSERT INTO settings(`key`,value) VALUES(?,?) AS incoming ON DUPLICATE KEY UPDATE value=incoming.value','storage:sqlite-migration',JSON.stringify({format:1,fromBackup:source,at:new Date().toISOString()}));
   });return target;
  });}finally{if(!provided)await db.close();}
 }

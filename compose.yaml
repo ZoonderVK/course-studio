@@ -23,6 +23,7 @@ services:
     env_file: .env
     environment:
       HOST: 0.0.0.0
+      DB_ENGINE: mysql
       MYSQL_MODE: external
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
