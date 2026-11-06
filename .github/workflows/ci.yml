@@ -18,8 +18,6 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -pcourse-studio-ci-test-only"
           --health-interval=5s --health-timeout=5s --health-retries=30
-    env:
-      TEST_MYSQL_URL: mysql://root:course-studio-ci-test-only@127.0.0.1:${{ job.services.mysql.ports[3306] }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,6 +28,8 @@ jobs:
       - run: npm run build
       - run: npm run check
       - run: npm test
+        env:
+          TEST_MYSQL_URL: mysql://root:course-studio-ci-test-only@127.0.0.1:${{ job.services.mysql.ports[3306] }}
   windows:
     runs-on: windows-latest
     steps:
