@@ -1,9 +1,23 @@
-import {DatabaseSync,backup} from 'node:sqlite';
-import {mkdir,copyFile,writeFile} from 'node:fs/promises';
-import {createReadStream,existsSync} from 'node:fs';
-import {resolve,join,dirname} from 'node:path';
+import {startLocalMysql} from '../src/server/local-mysql.js';
+import {mkdir,copyFile,writeFile,open,chmod} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createHash} from 'node:crypto';
 import {loadConfig} from '../src/server/config.js';
-export async function createBackup(c){const dest=join(c.backupDir,'studio-'+new Date().toISOString().replace(/[:.]/g,'-'));await mkdir(dest,{recursive:true,mode:0o700});const db=new DatabaseSync(c.dbFile,{readOnly:true});try{await backup(db,join(dest,'studio.sqlite'));}finally{db.close();}const snapshot=new DatabaseSync(join(dest,'studio.sqlite'),{readOnly:true});let assets;try{assets=snapshot.prepare('SELECT DISTINCT storage_key,sha256,size FROM assets').all();}finally{snapshot.close();}for(const a of assets){if(!/^[a-f0-9]{2}\/[a-f0-9]{64}$/.test(a.storage_key))throw Error('Invalid key');const out=join(dest,'media',a.storage_key);await mkdir(dirname(out),{recursive:true});await copyFile(join(c.mediaDir,a.storage_key),out);const hash=createHash('sha256');for await(const b of createReadStream(out))hash.update(b);if(hash.digest('hex')!==a.sha256)throw Error('Invalid media checksum');}if(existsSync('.env'))await copyFile('.env',join(dest,'environment.env'));await writeFile(join(dest,'backup.json'),JSON.stringify({format:'course-studio-backup',version:1,appVersion:c.version,assets},null,2),{mode:0o600});return dest;}
-if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url))console.log(await createBackup(loadConfig()));
+import {openStore} from '../src/server/store.js';
+import {transferTables,tableRows,tableDigests,fileDigest} from '../src/server/database-transfer.js';
+import {copyVerifiedAsset} from '../src/server/backup-storage.js';
+export async function createBackup(c,{db:provided}={}){
+ const db=provided||await openStore(c,{migrate:false,lease:false}),dest=join(c.backupDir,'studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+crypto.randomUUID().slice(0,8));
+ try{return await db.maintenance(async()=>{
+  await mkdir(dest,{recursive:true,mode:0o700});const file=await open(join(dest,'database.jsonl'),'wx',0o600);let tables;
+  try{await db.transaction(async()=>{
+   tables=await tableDigests(db);
+   for(const t of transferTables)for await(const row of tableRows(db,t)){await file.writeFile(JSON.stringify({table:t.name,row})+'\n');if(t.name==='assets')await copyVerifiedAsset(row,c.mediaDir,join(dest,'media'));}
+   await file.sync();
+  },{readOnly:true});}finally{await file.close();}
+  if(existsSync('.env')){await copyFile('.env',join(dest,'environment.env'));await chmod(join(dest,'environment.env'),0o600);}
+  const database=await fileDigest(join(dest,'database.jsonl'));await writeFile(join(dest,'backup.json'),JSON.stringify({format:'course-studio-backup',version:2,backend:'mysql',schemaVersion:1,appVersion:c.version,database,tables},null,2),{mode:0o600});return dest;
+ });}finally{if(!provided)await db.close();}
+}
+if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url)){let stop;try{const c=loadConfig();stop=await startLocalMysql(c);console.log(await createBackup(c));}catch(e){console.error(e.message);process.exitCode=1;}finally{await stop?.();}}

@@ -6,8 +6,20 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+        mysql: ['9.7.4', '8.4.13']
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:${{ matrix.mysql }}
+        env:
+          MYSQL_ROOT_PASSWORD: course-studio-ci-test-only
+          MYSQL_ROOT_HOST: '%'
+        ports: [3306]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pcourse-studio-ci-test-only"
+          --health-interval=5s --health-timeout=5s --health-retries=30
+    env:
+      TEST_MYSQL_URL: mysql://root:course-studio-ci-test-only@127.0.0.1:${{ job.services.mysql.ports[3306] }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,6 +30,19 @@ jobs:
       - run: npm run build
       - run: npm run check
       - run: npm test
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: node scripts/download-mysql.mjs releases/mysql-runtime
+      - run: node scripts/test-windows-mysql.mjs releases/mysql-runtime/bin
   docker:
     runs-on: ubuntu-latest
     steps:
@@ -28,9 +53,9 @@ jobs:
           bash scripts/init.sh
           sudo chown -R 1000:1000 data backups
           docker compose up --build -d
-          for n in $(seq 1 30); do if curl -fsS http://127.0.0.1:3000/api/health; then break; fi; sleep 2; done
+          for n in $(seq 1 60); do if curl -fsS http://127.0.0.1:3000/api/health; then break; fi; sleep 2; done
           curl -fsS http://127.0.0.1:3000/api/health
-          docker compose restart
+          docker compose restart studio
           sleep 3
           curl -fsS http://127.0.0.1:3000/api/health
           docker compose logs

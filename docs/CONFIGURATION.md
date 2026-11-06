@@ -10,7 +10,20 @@
 | APP_ORIGIN | не задан | На сервере https://courses.example.com без завершающего / |
 | COOKIE_SECURE | false | Для HTTPS поставить true |
 | BIND_ADDRESS | 127.0.0.1 | Адрес публикации Docker-порта на хосте |
-| DB_FILE | data/studio.sqlite | База на локальном диске |
+| DB_FILE | data/studio.sqlite | Старая SQLite: источник переноса/защита от пустого запуска, не рабочая база |
+| MYSQL_MODE | external | external = установленный/Compose MySQL; local = собственный runtime portable |
+| MYSQL_HOST | 127.0.0.1 | Хост MySQL; Compose переопределяет на mysql |
+| MYSQL_PORT | 3306 | Порт MySQL; portable init --local выбирает 3307 |
+| MYSQL_DATABASE | course_studio | Имя базы: латиница, цифры, подчёркивание, до 64 символов |
+| MYSQL_USER | studio | Отдельный пользователь приложения |
+| MYSQL_PASSWORD | пусто | init генерирует случайный пароль; хранить в .env |
+| MYSQL_ROOT_PASSWORD | пусто | Только первоначальное создание Compose MySQL; приложение root не использует |
+| MYSQL_SSL | false | Для удалённого MySQL включить true; сертификат проверяется |
+| MYSQL_SSL_CA | не задан | Путь CA для TLS MySQL, только вместе с MYSQL_SSL=true |
+| MYSQL_POOL_SIZE | 10 | 4–100 соединений; в том числе writer/maintenance leases |
+| MYSQL_CONNECT_TIMEOUT_SECONDS | 10 | Таймаут подключения |
+| MYSQL_DATA_DIR | data/mysql | Только собственная portable MySQL; не серверный volume |
+| MYSQL_BIN | mysql/bin поставки | Каталог mysqld для local; для external не используется |
 | MEDIA_DIR | data/media | Постоянные медиа |
 | TEMP_DIR | data/tmp | Загрузка/распаковка/сборка |
 | BACKUP_DIR | backups | Резервные копии |
@@ -31,4 +44,8 @@
 
 Размеры — целые МиБ. Неверные значения останавливают запуск. Структурные ограничения формата (200 глав, 2000 блоков, 100 вопросов/тест, 1000 материалов) — отдельный контракт валидатора/schema. Ограничения полей SCORM задаются стандартом, их не увеличивают env-переменными.
 
-В Compose пути внутри контейнера переопределены на /app/data/... и /app/backups. Чтобы использовать другой диск, меняйте host-часть volumes. SQLite не размещать на NFS/сетевом диске. Заложите несколько размеров крупнейшего пакета для tmp, плюс место под backup. Лимит reverse proxy должен разрешать самый большой входящий ZIP.
+В Compose медиа/временные файлы/backup — /app/data/... и /app/backups; MySQL — постоянный volume mysql-data. Чтобы использовать другой диск медиа, меняйте host-часть volumes. MySQL data directory нельзя совместно открывать несколькими серверами или переносить как обычные файлы при работающем mysqld. Не удалять volume при обновлении. Заложите несколько размеров крупнейшего пакета для tmp, плюс место под backup. Лимит reverse proxy должен разрешать самый большой входящий ZIP.
+
+MySQL max_allowed_packet должен быть не меньше MAX_JSON_IMPORT_MB + 1 МиБ; Compose/portable задают минимум 64M. При увеличении JSON-лимита также увеличить MySQL max_allowed_packet (Compose command или конфигурация сервера). Неверная/слишком старая/недоступная база останавливает запуск; fallback на SQLite отсутствует. Для нового внешнего сервера .env не меняет существующие пароли внутри MySQL автоматически.
+
+MEDIA_DIR должен принадлежать одной базе: разные MySQL/SQLite установки не должны совместно использовать один каталог медиа, особенно при GC. Для отката запускать только одну выбранную установку.

@@ -1,8 +1,8 @@
 # Codex
 
-Подключите GitHub и выберите ZoonderVK/course-studio при создании окружения. Node24.x обязателен. Подготовка: npm ci, npm run build, npm run check, npm test. Сохранить/опубликовать проверенную настройку окружения.
+Подключите GitHub и выберите ZoonderVK/course-studio при создании окружения. Нужны Node24.x и отдельный тестовый MySQL 9.7 LTS (либо 8.4 LTS). TEST_MYSQL_URL с CREATE/DROP DATABASE использовать только для disposable сервера, не production. Подготовка: npm ci, npm run build, npm run check, npm test. Сохранить/опубликовать проверенную настройку окружения.
 
-Start: npm run init, npm run dev -- --host 0.0.0.0 --port 3000. Готовность: curl -fsS http://127.0.0.1:3000/api/health. Порт заменить на требуемый средой. Использовать dev data и свои временные аккаунты; production .env не передавать.
+Start: npm run init, настроить MYSQL_* для dev-базы, npm run dev -- --host 0.0.0.0 --port 3000. Готовность: curl -fsS http://127.0.0.1:3000/api/health. Порт заменить на требуемый средой. Использовать dev data и свои временные аккаунты; production .env не передавать.
 
 Приложению не нужны OpenAI API-ключи. Запущенный сервер не гарантирует интерактивный браузер во всех режимах Codex: средства preview/port forwarding зависят от окружения. В документации Codex Cloud на момент подготовки browser/computer use указан среди ограничений; для визуального просмотра можно использовать локальный Codex с обычным браузером или доступный механизм среды. Не обещать скриншоты без браузерного инструмента.
 

@@ -9,6 +9,7 @@
 | Запуск на Windows | [LOCAL](docs/LOCAL.md) |
 | Установка на сервер с HTTPS | [DEPLOY](docs/DEPLOY.md) |
 | Лимиты и пути данных | [CONFIGURATION](docs/CONFIGURATION.md), [.env.example](.env.example) |
+| Переход с SQLite без потери курсов | [MYSQL_MIGRATION](docs/MYSQL_MIGRATION.md) |
 | Backup, восстановление, обновление | [OPERATIONS](docs/OPERATIONS.md) |
 | Архитектура и разработка | [ARCHITECTURE](docs/ARCHITECTURE.md), [DEVELOPMENT](docs/DEVELOPMENT.md) |
 | Работа через Codex | [AGENTS.md](AGENTS.md), [CODEX](docs/CODEX.md) |
@@ -17,16 +18,20 @@
 
 ## Быстрый запуск из исходников
 
-Нужен **Node.js 24.x**. PHP, MySQL, Docker и ChatGPT-аккаунт для локального запуска не нужны. Готовые файлы проигрывателя включены; npm-зависимости нужны только для разработки/пересборки.
+Нужны **Node.js 24.x** и **MySQL 9.7 LTS** (также проверяется 8.4 LTS). В Windows portable включены Node и MySQL 9.7.4; Docker и отдельная установка базы не нужны. Для source/сервера можно использовать Compose или свой MySQL. Готовые драйвер и проигрыватель включены; npm-зависимости нужны только для разработки/пересборки.
+
+**Обновление с 1.1.x:** сначала выполнить [проверяемый перенос SQLite → MySQL](docs/MYSQL_MIGRATION.md). Старая база и медиа сохраняются. Найденная SQLite без завершённого переноса блокирует запуск пустой MySQL-библиотеки.
 
 ```sh
 npm run init
+# Создать MySQL database/user и настроить MYSQL_* в .env (см. DEPLOY).
+# Для существующей SQLite: npm run migrate:mysql
 npm start
 ```
 
 Откройте `http://127.0.0.1:3000`, скопируйте SETUP_TOKEN из созданного `.env` и создайте администратора (пароль минимум 12 символов). Затем уберите значение SETUP_TOKEN. Пользователей добавляет администратор, публичной регистрации нет.
 
-Разработка: `npm ci`, `npm run build`, `npm run check`, `npm test`, `npm run dev`. Изменения проигрывателя обязательно пересобирать для HTML/SCORM.
+Разработка: `npm ci`, `npm run build`, `npm run check`, `npm test`, `npm run dev`. Для интеграционных тестов нужен TEST_MYSQL_URL отдельного тестового MySQL; подробности в DEVELOPMENT. Изменения проигрывателя обязательно пересобирать для HTML/SCORM.
 
 ## Диалоговые тренажёры
 
@@ -34,7 +39,7 @@ npm start
 
 ## Данные и ограничения
 
-SQLite хранит документы, ревизии, аккаунты и метаданные. **Медиа лежат файлами на диске** (`data/media`). Загрузка, Range-видео и ZIP обрабатываются потоково. JSON и текст SVG проверяются в ограниченной памяти; вся медиабиблиотека в RAM не собирается. Временные файлы — `data/tmp`, база — `data/studio.sqlite`.
+MySQL/InnoDB хранит документы, ревизии, аккаунты и метаданные. Подключения асинхронные, UTF-8/эмодзи поддерживаются, права и оптимистические версии сохраняются. **Медиа лежат файлами на диске** (`data/media`). Загрузка, Range-видео и ZIP обрабатываются потоково. JSON и текст SVG проверяются в ограниченной памяти; вся медиабиблиотека в RAM не собирается. Временные файлы — `data/tmp`; собственная Windows MySQL — `data/mysql`, серверная Compose MySQL — постоянный volume `mysql-data`. Прежний `data/studio.sqlite` остаётся источником/копией после переноса и не используется как рабочая база.
 
 | Ресурс | Значение по умолчанию |
 |---|---:|
@@ -53,6 +58,6 @@ SQLite хранит документы, ревизии, аккаунты и ме
 
 ## Выпуски
 
-В Releases находятся source ZIP и Windows x64 portable с Node и контрольными суммами. Workflow Release запускается при изменении package.json в main либо вручную через Actions; существующий номер не перезаписывается. Commit не обновляет production автоматически. Обновление сохраняет `.env` и данные, порядок описан в OPERATIONS.
+В Releases находятся source ZIP и Windows x64 portable с Node, MySQL и контрольными суммами. На Windows требуется Visual C++ 2019–2022 Redistributable x64 (см. LOCAL). Workflow Release запускается при изменении package.json в main либо вручную через Actions; существующий номер не перезаписывается. Commit не обновляет production автоматически. Обновление сохраняет `.env` и данные, порядок описан в OPERATIONS.
 
 Основа функциональности — опубликованная версия сайта v55, commit `9ef82052d7a9ee7f4290ed88a6f48eb967d34483`; автономная ветка развивается отдельно. [CHANGELOG](CHANGELOG.md), [сторонние лицензии](THIRD_PARTY_NOTICES.md).

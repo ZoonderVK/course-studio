@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createApp} from '../src/server/app.js';
+import {createApp} from './helpers/mysql.mjs';
 import {newCourse,newBlock,validateCourse} from '../public/core.js';
 import {trainerPackageErrors} from '../public/trainer-import-model.js';
 import {advanceTrainer,trainerResult,trainerWarnings} from '../public/trainer-model.js';
@@ -22,7 +22,7 @@ test('image vertical alignment is optional and validated for standalone and nest
  image.content.verticalAlign='middle';assert.ok(validateCourse(c).length);
 });
 test('tag bulk actions enforce roles, snapshots, revisions and independent catalogs; trainer import resolves stock atomically',async t=>{
- const dir=mkdtempSync(join(tmpdir(),'studio-tag-trainer-')),app=createApp({dbFile:join(dir,'studio.sqlite'),setupToken:'test-tag-trainer-import-setup-token',secure:false});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+app.server.address().port,admin={},author={},viewer={},outsider={};
+ const dir=mkdtempSync(join(tmpdir(),'studio-tag-trainer-')),app=await createApp({dbFile:join(dir,'studio.sqlite'),setupToken:'test-tag-trainer-import-setup-token',secure:false});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+app.server.address().port,admin={},author={},viewer={},outsider={};
  async function api(path,{method='GET',body,raw,headers={},session=admin}={}){const r=await fetch(base+'/api'+path,{method,headers:{Origin:base,...(session.cookie?{Cookie:session.cookie}:{}),...(session.csrf?{'X-CSRF-Token':session.csrf}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{}),...headers},body:raw??(body!==undefined?JSON.stringify(body):undefined)});if(r.headers.get('set-cookie'))session.cookie=r.headers.get('set-cookie').split(';')[0];const data=r.headers.get('content-type')?.includes('json')?await r.json():Buffer.from(await r.arrayBuffer());if(data.csrf)session.csrf=data.csrf;return {status:r.status,data};}
  try{
   assert.equal((await api('/setup',{method:'POST',body:{setupToken:'test-tag-trainer-import-setup-token',name:'Admin',email:'admin@example.test',password:'long-password-admin'}})).status,201);

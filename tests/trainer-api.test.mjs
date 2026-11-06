@@ -3,12 +3,12 @@ import {join} from 'node:path';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,writeFileSync,mkdirSync} from 'node:fs';
-import {createApp} from '../src/server/app.js';
+import {createApp} from './helpers/mysql.mjs';
 import {newCourse,newBlock,validateCourse} from '../public/core.js';
 import {addDemoToTrainer,demoLocation} from '../public/trainer-demo.js';
 import {unzipSync,strFromU8} from '../public/vendor/fflate.js';
 test('linked trainers: permissions, assets, atomic revisions, offline exports and archive',async()=>{
- const dir=mkdtempSync(join(tmpdir(),'trainer-api-')),app=createApp({dbFile:dir+'/studio.sqlite',setupToken:'test-trainer-token-with-entropy',secure:false});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+app.server.address().port;let cookie='',csrf='';
+ const dir=mkdtempSync(join(tmpdir(),'trainer-api-')),app=await createApp({dbFile:dir+'/studio.sqlite',setupToken:'test-trainer-token-with-entropy',secure:false});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+app.server.address().port;let cookie='',csrf='';
  async function api(path,{method='GET',body,raw,headers={}}={}){const r=await fetch(base+'/api'+path,{method,headers:{Origin:base,Cookie:cookie,'X-CSRF-Token':csrf,...(body?{'Content-Type':'application/json'}:{}),...headers},body:raw??(body?JSON.stringify(body):undefined)});if(r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];const data=r.headers.get('content-type')?.includes('json')?await r.json():Buffer.from(await r.arrayBuffer());if(data.csrf)csrf=data.csrf;return {status:r.status,data};}
  try{
  assert.equal((await api('/setup',{method:'POST',body:{setupToken:'test-trainer-token-with-entropy',name:'Admin',email:'test@example.test',password:'test-long-password-123'}})).status,201);

@@ -1,8 +1,37 @@
+import {startLocalMysql} from '../src/server/local-mysql.js';
 import {readFile,mkdir,readdir,copyFile} from 'node:fs/promises';
-import {createReadStream} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {join,dirname,resolve} from 'node:path';
+import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
-export async function restoreBackup(source,target){const meta=JSON.parse(await readFile(join(source,'backup.json'),'utf8'));if(meta.format!=='course-studio-backup'||meta.version!==1)throw Error('Invalid backup');await mkdir(target,{recursive:true});if((await readdir(target)).length)throw Error('Restore target must be empty');for(const a of meta.assets){if(!/^[a-f0-9]{2}\/[a-f0-9]{64}$/.test(a.storage_key))throw Error('Unsafe path');const hash=createHash('sha256');let size=0;for await(const b of createReadStream(join(source,'media',a.storage_key))){hash.update(b);size+=b.length;}if(hash.digest('hex')!==a.sha256||size!==a.size)throw Error('Corrupt media');const out=join(target,'media',a.storage_key);await mkdir(dirname(out),{recursive:true});await copyFile(join(source,'media',a.storage_key),out);}const db=new DatabaseSync(join(source,'studio.sqlite'),{readOnly:true});try{if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('Corrupt database');for(const a of db.prepare('SELECT DISTINCT storage_key,sha256,size FROM assets').all())if(!meta.assets.some(b=>b.storage_key===a.storage_key&&b.sha256===a.sha256&&b.size===a.size))throw Error('Missing backup media');}finally{db.close();}await copyFile(join(source,'studio.sqlite'),join(target,'studio.sqlite'));return target;}
-if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url)){const [s,t]=process.argv.slice(2);if(!s||!t)throw Error('Usage: npm run restore -- <backup> <NEW empty data directory>');console.log(await restoreBackup(resolve(s),resolve(t)));}
+import {loadConfig} from '../src/server/config.js';
+import {openStore} from '../src/server/store.js';
+import {copyVerifiedAsset} from '../src/server/backup-storage.js';
+import {transferTables,backupRows,requireEmpty,insertRow,tableDigests,sameDigests,fileDigest} from '../src/server/database-transfer.js';
+export async function restoreBackup(source,target,{config,db:provided}={}){
+ const meta=JSON.parse(await readFile(join(source,'backup.json'),'utf8'));if(meta.format!=='course-studio-backup'||![1,2].includes(meta.version))throw Error('Invalid backup');
+ await mkdir(target,{recursive:true,mode:0o700});if((await readdir(target)).length)throw Error('Restore target must be empty');
+ if(meta.version===1){
+  // Restore old snapshots without modifying them; migrate:mysql imports this copy.
+  const old=new DatabaseSync(join(source,'studio.sqlite'),{readOnly:true});try{
+   if(old.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('Corrupt database');
+   for(const a of old.prepare('SELECT DISTINCT storage_key,sha256,size FROM assets').iterate()){
+    if(!meta.assets.some(b=>b.storage_key===a.storage_key&&b.sha256===a.sha256&&b.size===a.size))throw Error('Missing backup media');
+    await copyVerifiedAsset(a,join(source,'media'),join(target,'media'));
+   }
+  }finally{old.close();}await copyFile(join(source,'studio.sqlite'),join(target,'studio.sqlite'));return target;
+ }
+ if(!config&&!provided)throw Error('MySQL restore requires target configuration');
+ if(meta.backend!=='mysql'||meta.schemaVersion!==1)throw Error('Unsupported MySQL backup version');
+ const actual=await fileDigest(join(source,'database.jsonl'));if(actual.sha256!==meta.database?.sha256||actual.size!==meta.database?.size)throw Error('Corrupt backup database');
+ const db=provided||await openStore(config);try{return await db.maintenance(async()=>{
+  await requireEmpty(db);
+  // Verify all files before inserting any metadata. Destination must be new.
+  for await(const item of backupRows(join(source,'database.jsonl')))if(item.table==='assets')await copyVerifiedAsset(item.row,join(source,'media'),join(target,'media'));
+  await db.transaction(async()=>{
+   await requireEmpty(db);
+   for await(const item of backupRows(join(source,'database.jsonl'))){const t=transferTables.find(t=>t.name===item.table);if(!t)throw Error('Unknown backup table');await insertRow(db,t,item.row);}
+   if(!sameDigests(meta.tables,await tableDigests(db)))throw Error('Backup verification failed; restore rolled back.');
+  });return target;
+ });}finally{if(!provided)await db.close();}
+}
+if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url)){let stop;try{const [s,t]=process.argv.slice(2);if(!s||!t)throw Error('Usage: npm run restore -- <backup> <NEW empty data directory>');const c=loadConfig();stop=await startLocalMysql(c);console.log(await restoreBackup(resolve(s),resolve(t),{config:c}));}catch(e){console.error(e.message);process.exitCode=1;}finally{await stop?.();}}
