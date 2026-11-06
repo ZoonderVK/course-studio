@@ -13,11 +13,11 @@ export async function importInstallation(source,target){
  if(existsSync(join(target,'.env'))||existsSync(join(target,'data'))&&(await readdir(join(target,'data'))).length)throw Error('New installation already has configuration or data; nothing will be overwritten.');
  const raw=await readFile(join(source,'.env'),'utf8'),env=parseEnv(raw),previous=process.cwd();let c;
  try{process.chdir(source);c=loadConfig(env);c.dbFile=resolve(c.dbFile);}finally{process.chdir(previous);}
- if(env.MYSQL_MODE||env.MYSQL_HOST||env.MYSQL_DATABASE)throw Error('This importer is for SQLite releases 1.1.x. Use the normal updater for MySQL installations.');
+ if(env.DB_ENGINE==='mysql'||!env.DB_ENGINE&&(env.MYSQL_MODE||env.MYSQL_HOST||env.MYSQL_DATABASE))throw Error('This importer is for SQLite releases 1.1.x. Use the normal updater for MySQL installations.');
  if(!existsSync(c.dbFile))throw Error('Old SQLite database not found');const unlock=acquireLock(c.dbFile);
  try{await mkdir(join(target,'data'),{recursive:true});const db=new DatabaseSync(c.dbFile,{readOnly:true});try{if(db.prepare('PRAGMA integrity_check').get().integrity_check!=='ok')throw Error('Corrupt old database');await backup(db,join(target,'data/studio.sqlite'));}finally{db.close();}
   if(existsSync(c.mediaDir))await cp(c.mediaDir,join(target,'data/media'),{recursive:true,errorOnExist:true,force:false});
-  let next=raw;for(const [key,value]of Object.entries({DB_FILE:'data/studio.sqlite',MEDIA_DIR:'data/media',TEMP_DIR:'data/tmp',BACKUP_DIR:'backups'})){const re=new RegExp('^'+key+'=.*$','m');next=re.test(next)?next.replace(re,key+'='+value):next+'\n'+key+'='+value;}
+  let next=raw;for(const [key,value]of Object.entries({DB_ENGINE:'sqlite',DB_FILE:'data/studio.sqlite',MEDIA_DIR:'data/media',TEMP_DIR:'data/tmp',BACKUP_DIR:'backups'})){const re=new RegExp('^'+key+'=.*$','m');next=re.test(next)?next.replace(re,key+'='+value):next+'\n'+key+'='+value;}
   await writeFile(join(target,'.env'),next.trimEnd()+'\n',{flag:'wx',mode:0o600});return target;
  }finally{unlock();}
 }

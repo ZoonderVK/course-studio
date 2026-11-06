@@ -1,3 +1,4 @@
+import {applyOfflineUpdate} from './apply-offline-update.mjs';
 import {resolve,join,basename} from 'node:path';
 import {readFile,cp,rename} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
@@ -10,6 +11,7 @@ const app=resolve(import.meta.dirname,'..');if(basename(app)!=='app')throw Error
 if(!process.argv[2])throw Error('Pass path to NEW extracted CourseStudio folder');if(existsSync('.env'))loadEnvFile('.env');
 const c=loadConfig(),nextHome=resolve(process.argv[2]),next=join(nextHome,'app'),pkg=JSON.parse(await readFile(join(next,'package.json'),'utf8'));
 if(pkg.name!=='course-studio'||next===app)throw Error('Select another Course Studio release');
+if(c.dbEngine==='sqlite'){console.log(await applyOfflineUpdate(nextHome,home));process.exit(0);}
 for(const name of ['app.next','app.previous','mysql.next','mysql.previous'])if(existsSync(join(home,name)))throw Error('Preserve existing '+name+' elsewhere first');
 if(!process.env.MYSQL_DATABASE)throw Error('For SQLite 1.1.x, use Import existing installation.cmd in the NEW portable folder. The old installation is unchanged.');
 const stop=await startLocalMysql(c);let db;try{db=await openStore(c);console.log('Backup: '+await createBackup(c,{db}));}finally{await db?.close();await stop();}

@@ -25,7 +25,7 @@ export async function* tableRows(db,t){
 }
 export async function tableDigests(db){const tables={};for(const t of transferTables){const h=createHash('sha256');let count=0;for await(const row of tableRows(db,t)){h.update(rowBytes(t,row));count++;}tables[t.name]={count,sha256:h.digest('hex')};}return tables;}
 export function sqliteDigests(db){const tables={};for(const t of transferTables){const h=createHash('sha256');let count=0;for(const row of db.prepare(tableSelect(t)+' ORDER BY '+t.keys.map(quoted).join(',')).iterate()){h.update(rowBytes(t,row));count++;}tables[t.name]={count,sha256:h.digest('hex')};}return tables;}
-export async function requireEmpty(db){for(const t of transferTables)if(await db.get('SELECT 1 FROM '+quoted(t.name)+' LIMIT 1'))throw Error('Target MySQL database is not empty; existing data will not be overwritten.');}
+export async function requireEmpty(db){for(const t of transferTables)if(await db.get('SELECT 1 FROM '+quoted(t.name)+' LIMIT 1'))throw Error('Target database is not empty; existing data will not be overwritten.');}
 export async function insertRow(db,t,row){
  if(!row||typeof row!=='object'||t.columns.some(k=>!Object.hasOwn(row,k))||Object.keys(row).some(k=>!t.columns.includes(k)))throw Error('Invalid backup row in '+t.name);
  await db.run('INSERT INTO '+quoted(t.name)+'('+t.columns.map(quoted).join(',')+') VALUES('+t.columns.map(()=>'?').join(',')+')',...t.columns.map(k=>row[k]));

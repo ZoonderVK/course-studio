@@ -133,3 +133,7 @@
 .tag-manager-list{display:grid;gap:16px}.tag-manager-row{padding:16px;border:1px solid var(--studio-line);border-radius:10px}.tag-manager-row .field{margin-bottom:8px}.tag-manager-row .actions{flex-wrap:wrap}.tag-manager-row .input{min-height:44px}.tag-delete-confirm{margin-top:12px;padding:12px;background:var(--studio-subtle);border-radius:8px}.tag-delete-confirm[hidden]{display:none}
 .tag-manager-row{min-width:0;overflow-wrap:anywhere}.tag-manager-row .field>span{font-size:14px}.tag-manager-row .input{font-size:14px}.tag-manager-row .button{min-height:44px}
 .trainer-library-page .heading-row>.actions{flex-wrap:wrap;max-width:100%}
+
+/* Offline author signature uses a single stable form. */
+.desktop-welcome{grid-template-columns:minmax(0,480px);justify-content:center;align-content:center;}
+.desktop-welcome .auth-form{width:100%;box-sizing:border-box;}

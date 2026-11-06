@@ -30,6 +30,23 @@ jobs:
       - run: npm test
         env:
           TEST_MYSQL_URL: mysql://root:course-studio-ci-test-only@127.0.0.1:${{ job.services.mysql.ports[3306] }}
+  sqlite:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check
+      - run: npm test
+        env:
+          TEST_DB_ENGINE: sqlite
   windows:
     runs-on: windows-latest
     steps:

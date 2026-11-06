@@ -1,4 +1,5 @@
-import test from 'node:test';
+import {test as nodeTest} from 'node:test';
+const test=(name,fn)=>nodeTest(name,{skip:!process.env.TEST_MYSQL_URL},fn);
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdtemp,mkdir,rm,readFile,writeFile,readdir} from 'node:fs/promises';

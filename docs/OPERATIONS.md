@@ -1,5 +1,7 @@
 # Обновления, backup и восстановление
 
+Для новой Windows-версии без аккаунтов: [LOCAL](LOCAL.md) и [OFFLINE_WORKSPACE](OFFLINE_WORKSPACE.md). Она использует общие файловые исходники, без MySQL. Разделы MySQL ниже относятся к серверу и исторической portable 1.2.0. Логический backup v2 поддерживает оба движка; SQLite backup требует поддерживаемой схемы и предварительного преобразования legacy BLOB. Desktop backup отмечается mode:files и не восстанавливается как серверная аккаунтная установка.
+
 Код и данные хранить отдельно. MySQL database и MEDIA_DIR сохранять вместе; `.env` содержит секреты. TEMP_DIR — промежуточные файлы. Не коммитить data/.env/backups и не заменять данные пустой папкой. Переход с SQLite 1.1.x выполняется по [MYSQL_MIGRATION](MYSQL_MIGRATION.md), обычное обновление ниже — для MySQL-версий.
 
 ## Backup MySQL

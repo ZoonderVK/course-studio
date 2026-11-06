@@ -3,7 +3,7 @@ import {syncTrainerLinks,inheritTrainerLinks} from './trainer-links.js';
 import {assertLegacyMigrated} from './legacy-guard.js';
 import {importSource} from './source-import.js';
 import {loadConfig,assetLimit} from './config.js';
-import {createMediaStore,serveMedia} from './media-store.js';
+import {createMediaStore,serveMedia,migrateLegacyMedia} from './media-store.js';
 import {createDownloads} from './downloads.js';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
@@ -21,6 +21,8 @@ import {resolve,extname} from 'node:path';
 import {validateCourse,demoCourse,remapCourseMedia,mediaUsage,validateStyle,courseMediaEntries,removeCourseAsset,copyCourseDocument,copyChapterToCourse} from '../domain/course.js';
 import {openStore,transaction,courseAccess,saveCourse} from './store.js';
 import {passwordHash,verifyPassword,sessionUser,setSession,hash} from './security.js';
+import {offlineProfile} from './offline-profile.js';
+import {importLegacyWorkspace} from './workspace-import.js';
 const root=resolve(import.meta.dirname,'../../public');
 const httpError=(status,message,details)=>Object.assign(new Error(message),{status,details});
 const publicUser=u=>({id:u.id,email:u.email,name:u.name,role:u.role});
@@ -31,11 +33,13 @@ function materialMatches(m,b,info={}){if(m?.startsWith('image/'))return imageMat
 function imageMatches(m,b){return m==='image/svg+xml'?isStaticSvg(b):m==='image/png'?b.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):m==='image/jpeg'?b[0]===255&&b[1]===216&&b[2]===255:m==='image/gif'?['GIF87a','GIF89a'].includes(b.subarray(0,6).toString()):m==='image/webp'?b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP':false;}
 export async function createApp(options={}) {
   const config=options.config||loadConfig({...process.env,...options.env,DB_FILE:options.dbFile||options.env?.DB_FILE||process.env.DB_FILE||'data/studio.sqlite'});
-  let db,media,downloads;try{db=await openStore(config);await assertLegacyMigrated(db,config);media=createMediaStore(db,config);downloads=createDownloads(db,media,config);}catch(e){await db?.close();throw e;}
+  let db,media,downloads;try{db=await openStore(config);await assertLegacyMigrated(db,config);media=createMediaStore(db,config);await importLegacyWorkspace(db,config);await migrateLegacyMedia(db,media);downloads=createDownloads(db,media,config);}catch(e){await db?.close();throw e;}
+  let local;try{local=await offlineProfile(db,config);}catch(e){await db.close();throw e;}
+  const currentUser=req=>local?local.user:sessionUser(db,req);
   const json=(req,limit=config.limits.jsonBytes)=>readJson(req,limit),addAsset=(a,id,courseId)=>media.clone(a,id,courseId);
   const quota=async(id,extra)=>{if(config.limits.totalAssets&&(await db.get('SELECT coalesce(sum(size),0) AS n FROM assets WHERE course_id=?',id)).n+extra>config.limits.totalAssets)throw httpError(413,'Превышена квота библиотеки курса');};
   const setupToken=options.setupToken??process.env.SETUP_TOKEN??'';
-  const secure=options.secure??process.env.COOKIE_SECURE==='true';
+  const secure=local?false:options.secure??process.env.COOKIE_SECURE==='true';
   const attempts=new Map();
   function throttle(req){
     const key=req.socket.remoteAddress||'unknown',now=Date.now();
@@ -51,6 +55,8 @@ export async function createApp(options={}) {
     res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self' https://www.youtube.com https://player.kinescope.io; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; frame-src 'self' https: blob:; connect-src 'self' https://www.youtube.com https://player.kinescope.io; media-src 'self' blob: https:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'");
     try{
       const url=new URL(req.url,'http://localhost'),path=url.pathname,method=req.method;
+      if(local&&!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress))throw httpError(403,'Локальная версия доступна только на этом компьютере');
+      if(local&&!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/.test(req.headers.host||''))throw httpError(403,'Откройте локальный адрес конструктора');
       if(!path.startsWith('/api/')){
         if(method!=='GET'&&method!=='HEAD')throw httpError(405,'Метод не поддерживается');
         if(/^\/trainer-stock\/[a-f0-9]{24}\.webp$/.test(path)){
@@ -68,13 +74,14 @@ export async function createApp(options={}) {
         const response=await publicRead(new Request('http://'+req.headers.host+req.url,{method}),{get:async(sql,...args)=>(await db.get(sql,...args)),readAsset:media.readAsset,deliverPackage:downloads.delivery,sourceDownload:downloads.source,mediaResponse:async(a,headers)=>{await serveMedia(req,res,a,media,headers);return null;}});if(response===null)return;res.writeHead(response.status,Object.fromEntries(response.headers));if(method==='HEAD'||!response.body)res.end();else await pipeline(Readable.fromWeb(response.body),res);return;
       }
       if(!['GET','HEAD'].includes(method)){
-        const expected=process.env.APP_ORIGIN||`${secure?'https':'http'}://${req.headers.host}`;
+        const expected=local?`http://${req.headers.host}`:config.appOrigin||process.env.APP_ORIGIN||`${secure?'https':'http'}://${req.headers.host}`;
         if(req.headers.origin!==expected)throw httpError(403,'Запрос должен поступать с адреса конструктора');
       }
-      if(path==='/api/health'&&method==='GET')return send(200,{status:'ok',version:config.version,database:!!(await db.get('SELECT 1'))});
+      if(path==='/api/health'&&method==='GET')return send(200,{status:'ok',version:config.version,storage:db.workspace?'files':db.dialect,workspaceId:config.workspaceId||null,desktopInstance:config.desktopInstance||null,database:!!(await db.get('SELECT 1'))});
       if(path==='/api/session'&&method==='GET'){
-        const u=await sessionUser(db,req);return send(200,{user:u?publicUser(u):null,csrf:u?.csrf,needsSetup:!(await db.get('SELECT 1 FROM users LIMIT 1')),setupConfigured:setupToken.length>=24,version:config.version,limits:config.limits});
+        const u=await currentUser(req);return send(200,{user:u?publicUser(u):null,csrf:u?.csrf,offline:!!local,needsAuthorName:local?.needsName||false,needsSetup:local?false:!(await db.get('SELECT 1 FROM users LIMIT 1')),setupConfigured:setupToken.length>=24,version:config.version,limits:config.limits});
       }
+      if(local&&(/^\/api\/(setup|login|logout|password|users)$/.test(path)||/^\/api\/courses\/[^/]+\/members$/.test(path)))throw httpError(404,'В локальной версии аккаунты не используются');
       if(path==='/api/setup'&&method==='POST'){
         throttle(req);if((await db.get('SELECT 1 FROM users LIMIT 1')))throw httpError(409,'Первичная настройка уже выполнена');
         const b=await json(req,16384);
@@ -93,8 +100,10 @@ export async function createApp(options={}) {
         if(!verifyPassword(b.password,stored)||!u)throw httpError(401,'Неверный email или пароль');
         const csrf=await setSession(db,res,u,secure);return send(200,{user:publicUser(u),csrf});
       }
-      const user=await sessionUser(db,req);if(!user)throw httpError(401,'Войдите в конструктор');
+      const user=await currentUser(req);if(!user)throw httpError(401,'Войдите в конструктор');
       if(!['GET','HEAD'].includes(method)&&req.headers['x-csrf-token']!==user.csrf)throw httpError(403,'Обновите страницу и повторите действие');
+      if(local&&path==='/api/author-name'&&method==='PUT'){const b=await json(req,16384);return send(200,{user:publicUser(await local.save(b.name))});}
+      if(local?.needsName)throw httpError(428,'Укажите имя автора');
       if(path==='/api/trainer-import'&&method==='POST')return send(201,await importSource(req,{db,config,media,user,materialMatches,trainerOnly:true}));
       if(path==='/api/source-import'&&method==='POST')return send(201,await importSource(req,{db,config,media,user,materialMatches}));
       if(path==='/api/logout'&&method==='POST'){
@@ -112,12 +121,12 @@ export async function createApp(options={}) {
       if(path==='/api/course-tags/manage'&&method==='GET')return send(200,await listManagedTags(db,user));
       if(path==='/api/course-tags'){
         if(['PATCH','DELETE'].includes(method))return send(200,await changeManagedTag(db,user,await json(req,16384),method==='DELETE'));
-        const prefix=`course-tag:${user.id}:`,end=`course-tag:${user.id};`;
-        if(method==='GET'){const own=(await db.all('SELECT value FROM settings WHERE `key`>=? AND `key`<?',prefix,end)).map(r=>JSON.parse(r.value).name),rows=(await db.all("SELECT JSON_UNQUOTE(JSON_EXTRACT(c.document,'$.tags')) AS tags FROM courses c LEFT JOIN members m ON m.course_id=c.id AND m.user_id=? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE `key`=CONCAT('archive:',c.id)) AND (c.owner_id=? OR m.user_id=? OR ?='admin')",user.id,user.id,user.id,user.role));return send(200,mergeTags(own,...rows.map(r=>JSON.parse(r.tags||'[]'))));}
+        const prefix=local?'course-tag:shared:':`course-tag:${user.id}:`,end=`course-tag:${user.id};`;
+        if(method==='GET'){const own=(await db.all('SELECT value FROM settings WHERE `key`>=? AND `key`<?',local?'course-tag:':prefix,local?'course-tag;':end)).map(r=>JSON.parse(r.value).name),rows=(await db.all("SELECT JSON_UNQUOTE(JSON_EXTRACT(c.document,'$.tags')) AS tags FROM courses c LEFT JOIN members m ON m.course_id=c.id AND m.user_id=? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE `key`=CONCAT('archive:',c.id)) AND (c.owner_id=? OR m.user_id=? OR ?='admin')",user.id,user.id,user.id,user.role));return send(200,mergeTags(own,...rows.map(r=>JSON.parse(r.tags||'[]'))));}
         if(method==='POST'){const b=await json(req,16384),name=normalizeTagName(b.name);if(!validTagName(name))throw httpError(422,'Название тега: от 1 до 60 символов');const key=prefix+encodeURIComponent(tagKey(name));(await db.run('INSERT INTO settings(`key`,value) VALUES(?,?) AS incoming ON DUPLICATE KEY UPDATE value=settings.value',key,JSON.stringify({name})));return send(201,JSON.parse((await db.get('SELECT value FROM settings WHERE `key`=?',key)).value));}
       }
       if(path==='/api/theme-presets'){
-        if(method==='GET')return send(200,(await db.all('SELECT id,name,theme FROM theme_presets WHERE user_id=? ORDER BY name',user.id)).map(r=>({...r,theme:JSON.parse(r.theme)})));
+        if(method==='GET')return send(200,(await db.all('SELECT id,name,theme FROM theme_presets WHERE (user_id=? OR ?=1) ORDER BY name',user.id,local?1:0)).map(r=>({...r,theme:JSON.parse(r.theme)})));
         if(method==='POST'){const b=await json(req,16384);if(typeof b.name!=='string'||!b.name.trim()||b.name.length>100||!validateStyle(b.theme))throw httpError(422,'Добавьте название темы и проверьте оформление');if((await db.get('SELECT count(*) AS n FROM theme_presets WHERE user_id=?',user.id)).n>=50)throw httpError(422,'Максимум 50 собственных тем');const preset={id:randomUUID(),name:b.name.trim(),theme:b.theme};(await db.run('INSERT INTO theme_presets VALUES(?,?,?,?)',preset.id,user.id,preset.name,JSON.stringify(preset.theme)));return send(201,preset);}
       }
       if(path==='/api/users'){

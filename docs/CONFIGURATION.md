@@ -10,7 +10,10 @@
 | APP_ORIGIN | не задан | На сервере https://courses.example.com без завершающего / |
 | COOKIE_SECURE | false | Для HTTPS поставить true |
 | BIND_ADDRESS | 127.0.0.1 | Адрес публикации Docker-порта на хосте |
-| DB_FILE | data/studio.sqlite | Старая SQLite: источник переноса/защита от пустого запуска, не рабочая база |
+| DB_ENGINE | mysql | mysql для сервера; sqlite только явным выбором, без fallback |
+| STUDIO_MODE | server | desktop задаёт EXE; без аккаунтов, только loopback |
+| WORKSPACE_DIR | не задан | Задаёт desktop: папка исходников и журнала, SQLite-индекс только локальный |
+| DB_FILE | data/studio.sqlite | В MySQL — прежний источник; в явном SQLite dev — рабочая локальная база |
 | MYSQL_MODE | external | external = установленный/Compose MySQL; local = собственный runtime portable |
 | MYSQL_HOST | 127.0.0.1 | Хост MySQL; Compose переопределяет на mysql |
 | MYSQL_PORT | 3306 | Порт MySQL; portable init --local выбирает 3307 |
@@ -49,3 +52,5 @@
 MySQL max_allowed_packet должен быть не меньше MAX_JSON_IMPORT_MB + 1 МиБ; Compose/portable задают минимум 64M. При увеличении JSON-лимита также увеличить MySQL max_allowed_packet (Compose command или конфигурация сервера). Неверная/слишком старая/недоступная база останавливает запуск; fallback на SQLite отсутствует. Для нового внешнего сервера .env не меняет существующие пароли внутри MySQL автоматически.
 
 MEDIA_DIR должен принадлежать одной базе: разные MySQL/SQLite установки не должны совместно использовать один каталог медиа, особенно при GC. Для отката запускать только одну выбранную установку.
+
+Windows EXE не требует ручной настройки `.env`: выбирается папка и имя автора, media/исходники общие, temp/SQLite-индекс локальные. Найденный прежний `.env` используется для безопасного переноса, но MySQL не запускается. Серверный шаблон — `.env.example`; явный SQLite dev — `.env.sqlite.example`. Подробности: [LOCAL](LOCAL.md).
