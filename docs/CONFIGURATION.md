@@ -14,7 +14,7 @@
 | STUDIO_MODE | server | desktop задаёт EXE; без аккаунтов, только loopback |
 | WORKSPACE_DIR | не задан | Задаёт desktop: папка исходников и журнала, SQLite-индекс только локальный |
 | DB_FILE | data/studio.sqlite | В MySQL — прежний источник; в явном SQLite dev — рабочая локальная база |
-| MYSQL_MODE | external | external = установленный/Compose MySQL; local = собственный runtime portable |
+| MYSQL_MODE | external | external = установленный/Compose MySQL; local = исторический runtime portable 1.2.0 / CI; Windows EXE 1.3.0 MySQL не запускает |
 | MYSQL_HOST | 127.0.0.1 | Хост MySQL; Compose переопределяет на mysql |
 | MYSQL_PORT | 3306 | Порт MySQL; portable init --local выбирает 3307 |
 | MYSQL_DATABASE | course_studio | Имя базы: латиница, цифры, подчёркивание, до 64 символов |

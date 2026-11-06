@@ -1,5 +1,7 @@
 # Установка на сервер
 
+Этот вариант использует MySQL и аккаунты. Для локального Windows EXE без аккаунтов и с общей папкой см. [LOCAL](LOCAL.md); MySQL в Windows-архив не входит.
+
 ## Требования
 
 Linux, Docker Engine + Compose v2, закрытый доступ к GitHub, отдельный домен, HTTPS proxy Nginx/Caddy. Стартовый ориентир — 2 CPU, 4 ГБ RAM и SSD с запасом под медиа; нагрузочную ёмкость проверять отдельно. Один процесс Node, MySQL 9.7.4 LTS/InnoDB и дисковое хранилище медиа. Compose поднимает отдельный MySQL с постоянным volume; его порт не публикуется. Авторизация собственная; SSO пока нет.
@@ -9,7 +11,7 @@ Docker установить по официальной инструкции htt
 ```sh
 git clone git@github.com:ZoonderVK/course-studio.git
 cd course-studio
-git checkout v1.2.0
+git checkout v1.3.0
 bash scripts/init.sh
 sudo chown -R 1000:1000 data backups
 ```
@@ -19,6 +21,8 @@ sudo chown -R 1000:1000 data backups
 В `.env` сохранить SETUP_TOKEN и настроить:
 
 ```dotenv
+DB_ENGINE=mysql
+STUDIO_MODE=server
 APP_ORIGIN=https://courses.example.com
 COOKIE_SECURE=true
 BIND_ADDRESS=127.0.0.1

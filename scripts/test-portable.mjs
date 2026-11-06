@@ -12,6 +12,7 @@ const ps=script=>execFileSync('powershell.exe',['-NoProfile','-NonInteractive','
 let share,drive;
 try{
  await mkdir(dest);ps('Expand-Archive -LiteralPath '+quote(archive)+' -DestinationPath '+quote(dest));
+ for(const match of (await readFile(join(home,'START-HERE.md'),'utf8')).matchAll(/\]\(([^)]+\.md)\)/g))if(!/^https?:/.test(match[1]))assert.ok((await stat(join(home,match[1]))).isFile(),'Missing installation guide: '+match[1]);
  const node=join(home,'runtime/node.exe'),exe=join(home,'Course Studio.exe');assert.ok((await stat(exe)).size>0);await assert.rejects(()=>stat(join(home,'mysql')),{code:'ENOENT'});await assert.rejects(()=>stat(join(home,'.env')),{code:'ENOENT'});
  const env={...process.env,TEST_DB_ENGINE:'sqlite',NO_BROWSER:'true',COURSE_STUDIO_LOCAL_HOME:join(root,'Профиль автора')};delete env.TEST_MYSQL_URL;delete env.TEST_MYSQL_BIN;delete env.NODE_TEST_CONTEXT;
  execFileSync(node,['--test','tests/api.test.js','tests/distribution.test.js','tests/workspace.test.mjs','tests/sqlite-store.test.mjs'],{cwd:join(home,'app'),env,stdio:'inherit',timeout:180000});
