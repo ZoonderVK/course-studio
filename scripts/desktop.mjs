@@ -26,6 +26,6 @@ async function main(){
  try{try{await listen(preferredPort);}catch(e){if(e.code!=='EADDRINUSE')throw e;await listen(0);}}catch(e){await running.stopDatabase();throw e;}const url='http://127.0.0.1:'+server.address().port;
  try{await writeFile(endpoint,JSON.stringify({url,instance:c.desktopInstance}),{mode:0o600});}catch(e){await new Promise(r=>server.close(r));await running.stopDatabase();throw e;}console.log('COURSE_STUDIO_READY '+url);openBrowser(url);
  let stopping=false;const shutdown=()=>{if(stopping)return;stopping=true;server.close(()=>running.stopDatabase().then(()=>process.exit(0)).catch(e=>{console.error(e.message);process.exit(1);}));};
- for(const signal of ['SIGINT','SIGTERM'])process.once(signal,shutdown);process.stdin.setEncoding('utf8');process.stdin.on('data',text=>{if(text.trim()==='shutdown')shutdown();});
+ for(const signal of ['SIGINT','SIGTERM'])process.once(signal,shutdown);process.stdin.setEncoding('utf8');process.stdin.on('data',text=>{if(text.trim()==='shutdown')shutdown();});process.stdin.once('end',shutdown);
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1;});
