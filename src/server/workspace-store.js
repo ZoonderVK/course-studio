@@ -1,6 +1,6 @@
 import {DatabaseSync} from 'node:sqlite';
 import {AsyncLocalStorage} from 'node:async_hooks';
-import {mkdir,mkdtemp,open,readFile,rename,rm,unlink,rmdir} from 'node:fs/promises';
+import {mkdir,mkdtemp,open,readFile,rename,rm,unlink,rmdir,readdir} from 'node:fs/promises';
 import {createReadStream} from 'node:fs';
 import {createInterface} from 'node:readline';
 import {join} from 'node:path';
@@ -42,7 +42,12 @@ export async function openWorkspaceStore(config){
   raw.prepare('INSERT INTO '+quoted(t.name)+'('+t.columns.map(quoted).join(',')+') VALUES('+t.columns.map(()=>'?').join(',')+') ON CONFLICT('+t.keys.map(quoted).join(',')+') DO UPDATE SET '+update).run(...t.columns.map(k=>row[k]));
  }
  async function refresh(){
-  const next=await readHead();if(next?.id===head?.id)return;if(!next&&head)throw Error('Общая папка заменена или недоступна. Перезапустите конструктор.');
+  const next=await readHead();
+  if(!next){
+   const sourceFiles=await readdir(join(folder,'courses')).catch(e=>{if(e.code==='ENOENT')return [];throw e;});
+   if(head||(await readdir(commits)).length||sourceFiles.length)throw Error('Не найден HEAD.json существующей библиотеки. Исходники сохранены; восстановите полную согласованную копию папки.');
+  }
+  if(next?.id===head?.id)return;
   const pending=[];let cursor=next;const seen=new Set();
   while(cursor&&cursor.id!==head?.id){
    if(!idPattern.test(cursor.id)||seen.has(cursor.id))throw Error('Повреждена история общей папки');seen.add(cursor.id);

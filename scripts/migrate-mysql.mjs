@@ -36,7 +36,7 @@ export async function migrateSqlite(c,{source=c.dbFile,sourceMedia=c.mediaDir,db
     await copyVerifiedAsset(a,join(dest,'media'),c.mediaDir);
    }
    const expected=sqliteDigests(snapshot),assetManifest=snapshot.prepare('SELECT DISTINCT storage_key,sha256,size FROM assets').all();
-   if(existsSync('.env')){await copyFile('.env',join(dest,'environment.env'));await chmod(join(dest,'environment.env'),0o600);}
+   if(c.environmentFile&&existsSync(c.environmentFile)){await copyFile(c.environmentFile,join(dest,'environment.env'));await chmod(join(dest,'environment.env'),0o600);}
    await writeFile(join(dest,'backup.json'),JSON.stringify({format:'course-studio-backup',version:1,appVersion:c.version,assets:assetManifest,tables:expected,original:await fileDigest(join(dest,'original.sqlite'))},null,2),{mode:0o600});
    await db.transaction(async()=>{
     await requireEmpty(db);
