@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 import {trainerStockCatalog,importTrainerStock} from '../public/trainer-stock.js';
 import {newTrainer,trainerCard} from '../public/trainer-model.js';
 import {newCourse,newBlock,validateCourse,copyCourseDocument} from '../public/core.js';
-import {createApp} from '../src/server/app.js';
+import {createApp} from './helpers/mysql.mjs';
 import {unzipSync,strFromU8} from '../public/vendor/fflate.js';
 const fileFor=src=>new URL('../public'+src,import.meta.url);
 test('stock catalog contains all 76 original WebP files, Russian names, checksums and neutral defaults',()=>{
@@ -30,7 +30,7 @@ test('missing, corrupt and oversized stock abort before a character is added',as
  const damaged=Buffer.from(readFileSync(fileFor(p.emotions[0].src)));damaged[100]^=1;await assert.rejects(importTrainerStock(c,'character',p.id,{upload,fetcher:async()=>new Response(damaged)}),/сумма/);assert.equal(c.characters.length,0);assert.equal(uploads,0);
 });
 test('stock uses authenticated disk assets and exports only selected files with custom poses',async()=>{
- const dir=mkdtempSync(join(tmpdir(),'trainer-stock-')),app=createApp({dbFile:dir+'/studio.sqlite',setupToken:'stock-test-setup-token-2026',secure:false});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+app.server.address().port;let cookie='',csrf='';
+ const dir=mkdtempSync(join(tmpdir(),'trainer-stock-')),app=await createApp({dbFile:dir+'/studio.sqlite',setupToken:'stock-test-setup-token-2026',secure:false});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+app.server.address().port;let cookie='',csrf='';
  async function api(path,{method='GET',body,raw,headers={}}={}){const r=await fetch(origin+'/api'+path,{method,headers:{Origin:origin,Cookie:cookie,'X-CSRF-Token':csrf,...(body?{'Content-Type':'application/json'}:{}),...headers},body:raw??(body?JSON.stringify(body):undefined)});if(r.headers.get('set-cookie'))cookie=r.headers.get('set-cookie').split(';')[0];const data=r.headers.get('content-type')?.includes('json')?await r.json():Buffer.from(await r.arrayBuffer());if(data.csrf)csrf=data.csrf;return {status:r.status,data};}
  try{
  const stock=trainerStockCatalog.characters.find(p=>p.name==='Алина'),location=trainerStockCatalog.locations.find(p=>p.name==='Центральный офис');const head=await fetch(origin+stock.emotions[0].src,{method:'HEAD'});assert.equal(head.status,200);assert.equal(head.headers.get('content-type'),'image/webp');assert.equal(Number(head.headers.get('content-length')),stock.emotions[0].bytes);assert.equal((await fetch(origin+'/trainer-stock/not-an-image.webp')).status,404);

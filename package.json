@@ -1,6 +1,6 @@
 {
   "name": "course-studio",
-  "version": "1.1.7",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,14 +12,17 @@
     "check": "node scripts/check.mjs",
     "backup": "node --env-file-if-exists=.env scripts/backup.mjs",
     "init": "node scripts/init.mjs",
-    "build": "node scripts/build-export-runtime.mjs && node scripts/build-ai-kit.mjs && node scripts/build-trainer-ai-kit.mjs",
+    "build": "node scripts/build-mysql-driver.mjs && node scripts/build-export-runtime.mjs && node scripts/build-ai-kit.mjs && node scripts/build-trainer-ai-kit.mjs",
     "dev": "node --env-file-if-exists=.env src/server/index.js",
     "restore": "node --env-file-if-exists=.env scripts/restore.mjs",
     "storage:gc": "node --env-file-if-exists=.env scripts/storage-gc.mjs",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "migrate:mysql": "node --env-file-if-exists=.env scripts/migrate-mysql.mjs",
+    "mysql:download": "node scripts/download-mysql.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "mysql2": "3.24.6"
   },
   "description": "Standalone course authoring with HTML and SCORM 2004 exports"
 }

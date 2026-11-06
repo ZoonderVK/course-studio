@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createApp} from '../src/server/app.js';
+import {createApp} from './helpers/mysql.mjs';
 import {newCourse,newBlock,duplicateChapter} from '../src/domain/course.js';
 const dir=mkdtempSync(join(tmpdir(),'course-studio-')),setupToken='test-setup-token-with-enough-entropy';
 let app,origin,admin={},author={},viewer={},outsider={},courseId,document,rev;
-async function launch(){app=createApp({dbFile:join(dir,'db.sqlite'),setupToken,secure:false});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+app.server.address().port;}
+async function launch(){app=await createApp({dbFile:join(dir,'db.sqlite'),setupToken,secure:false});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+app.server.address().port;}
 async function request(path,{method='GET',body,session=admin,headers={},raw}={}){
  const r=await fetch(origin+'/api'+path,{method,headers:{Origin:origin,...(session.cookie?{Cookie:session.cookie}:{}),...(session.csrf?{'X-CSRF-Token':session.csrf}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{}),...headers},body:raw??(body!==undefined?JSON.stringify(body):undefined)});
  const cookie=r.headers.get('set-cookie');if(cookie)session.cookie=cookie.split(';')[0];

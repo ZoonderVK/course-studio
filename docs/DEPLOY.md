@@ -2,14 +2,14 @@
 
 ## Требования
 
-Linux, Docker Engine + Compose v2, закрытый доступ к GitHub, отдельный домен, HTTPS proxy Nginx/Caddy. Стартовый ориентир — 2 CPU, 4 ГБ RAM и SSD с запасом под медиа; нагрузочную ёмкость проверять отдельно. Один процесс Node и локальная SQLite. Приложение не заменяет PHP/MySQL корпоративного портала. Авторизация собственная; SSO пока нет.
+Linux, Docker Engine + Compose v2, закрытый доступ к GitHub, отдельный домен, HTTPS proxy Nginx/Caddy. Стартовый ориентир — 2 CPU, 4 ГБ RAM и SSD с запасом под медиа; нагрузочную ёмкость проверять отдельно. Один процесс Node, MySQL 9.7.4 LTS/InnoDB и дисковое хранилище медиа. Compose поднимает отдельный MySQL с постоянным volume; его порт не публикуется. Авторизация собственная; SSO пока нет.
 
 Docker установить по официальной инструкции https://docs.docker.com/engine/install/. Настроить SSH-ключ программиста в GitHub, не сохранять его в проекте.
 
 ```sh
 git clone git@github.com:ZoonderVK/course-studio.git
 cd course-studio
-git checkout v1.0.0
+git checkout v1.2.0
 bash scripts/init.sh
 sudo chown -R 1000:1000 data backups
 ```
@@ -34,7 +34,7 @@ curl -fsS http://127.0.0.1:3000/api/health
 docker compose logs --tail=100 studio
 ```
 
-Ожидается status=ok. Контейнер работает без root (UID 1000). data/backups — постоянные каталоги хоста. При permission denied проверить владельца/SELinux. restart:unless-stopped сохраняет запуск после перезагрузки.
+Ожидается status=ok. Контейнер приложения работает без root (UID 1000). data/backups — постоянные каталоги хоста; MySQL использует mysql-data. Не выполнять docker compose down -v при обновлении. При permission denied проверить владельца/SELinux. restart:unless-stopped сохраняет запуск после перезагрузки.
 
 ## HTTPS
 
@@ -66,10 +66,22 @@ location / {
 
 Проверить nginx -t, затем штатно reload. Не убирать заголовок Range. Установка в корень домена, размещение в подпапке другого сайта не поддерживается. При увеличении лимитов повысить ограничения всех proxy/CDN.
 
-Откройте HTTPS-адрес, введите SETUP_TOKEN из .env, создайте admin с паролем от 12 символов. Удалите SETUP_TOKEN и выполните docker compose up -d. Библиотека должна быть пустой. Добавьте авторов через «Пользователи».
+Откройте HTTPS-адрес, введите SETUP_TOKEN из .env, создайте admin с паролем от 12 символов. Удалите SETUP_TOKEN и выполните docker compose up -d. При новой установке библиотека пустая. Для существующей SQLite сначала выполнить MYSQL_MIGRATION.md; новый admin вместо переноса создавать не нужно. Добавьте авторов через «Пользователи».
 
 Приёмка: создать курс, загрузить картинку/видео/файл, открыть preview, экспортировать HTML/SCORM и ZIP-исходник, импортировать копию, перезапустить контейнер и проверить данные. SCORM проверить в целевой LMS с продолжением. Настроить backup по OPERATIONS.md.
 
 ## Без Docker
 
-Node 24.x, непривилегированный пользователь, npm run init, настроенный .env, npm start. Для systemd: WorkingDirectory=каталог проекта, User=сервисный пользователь, ExecStart=абсолютный путь к node --env-file=.env src/server/index.js, Restart=on-failure. Proxy такой же. Для готовой поставки npm install не нужен; для изменений — npm ci и npm run build.
+Node 24.x, MySQL 9.7 LTS/8.4 LTS, непривилегированный пользователь. Администратор MySQL создаёт отдельную базу/учётную запись (пароль заменить):
+
+```sql
+CREATE DATABASE course_studio CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin;
+CREATE USER 'studio'@'127.0.0.1' IDENTIFIED BY 'REPLACE_WITH_LONG_RANDOM_PASSWORD';
+GRANT ALL PRIVILEGES ON `course\_studio`.* TO 'studio'@'127.0.0.1';
+```
+
+Пример рассчитан на стандартное partial_revokes=OFF; при partial_revokes=ON имя в GRANT указывается буквально, без backslash. На удалённом сервере ограничить host пользователя адресом приложения и включить TLS. Пользователю приложения нужны права на таблицы/DDL только собственной базы, глобальные права и root не требуются. max_allowed_packet=64M или больше (см. CONFIGURATION).
+
+Выполнить npm run init, настроить MYSQL_* в .env, при старой SQLite — npm run migrate:mysql, затем npm start. Для systemd: WorkingDirectory=каталог проекта, User=сервисный пользователь, ExecStart=абсолютный путь к node --env-file=.env src/server/index.js, Restart=on-failure. Proxy такой же. Для готовой поставки npm install не нужен; для изменений — npm ci и npm run build.
+
+Для внешнего MySQL в Docker используйте собственный Compose override: MYSQL_HOST/PORT/SSL, удалите depends_on:mysql, сервис mysql и его volume из итоговой конфигурации. Проверять docker compose config локально, не публиковать вывод с паролями. Одновременный запуск нескольких приложений на одной базе/медиапапке блокируется database lease.
