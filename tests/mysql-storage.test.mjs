@@ -5,6 +5,9 @@ import {mkdtemp,mkdir,rm,readFile,writeFile,readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {fileURLToPath} from 'node:url';
 import {testConfig} from './helpers/mysql.mjs';
 import {runMigrations} from '../src/server/migrations.js';
 import {openStore,saveCourse} from '../src/server/store.js';
@@ -70,9 +73,9 @@ test('failed migration rolls back every table; missing media, active SQLite, unk
   const old=new DatabaseSync(f.dbFile);old.prepare('INSERT INTO migrations VALUES(?,?)').run(99,'future');old.close();await assert.rejects(()=>migrateSqlite(c,{sourceMedia:f.mediaDir,db}),/Unsupported SQLite version/);
  }finally{await db?.close();await rm(dir,{recursive:true,force:true});}
 });
-test('legacy SQLite BLOB assets migrate from a backup without touching the source; older backup format remains restorable',async()=>{
+test('legacy SQLite BLOB assets reach the live unchanged MEDIA_DIR; original database and old backup remain restorable',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'mysql-blobs-'));let db;
- try{const f=await fixture(dir,{blob:true}),original=await fileDigest(f.dbFile),c=await testConfig({dbFile:f.dbFile,mediaDir:join(dir,'media'),tempDir:join(dir,'tmp'),backupDir:join(dir,'backups')}),out=await migrateSqlite(c,{sourceMedia:f.mediaDir});
+ try{const f=await fixture(dir,{blob:true}),original=await fileDigest(f.dbFile),c=await testConfig({dbFile:f.dbFile,mediaDir:f.mediaDir,tempDir:join(dir,'tmp'),backupDir:join(dir,'backups')}),out=await migrateSqlite(c,{sourceMedia:f.mediaDir});
   assert.deepEqual(await fileDigest(f.dbFile),original);assert.deepEqual(await readFile(join(c.mediaDir,f.bytes.storage_key)),f.png);db=await openStore(c);assert.equal((await db.get('SELECT storage_key FROM assets WHERE id=?',f.asset.id)).storage_key,f.bytes.storage_key);
   const restored=join(dir,'old-restored');await restoreBackup(out.backup,restored);assert.deepEqual(await readFile(join(restored,'media',f.bytes.storage_key)),f.png);
  }finally{await db?.close();await rm(dir,{recursive:true,force:true});}
@@ -97,4 +100,14 @@ test('a valid UTF-8 course larger than a MySQL protocol packet migrates without 
  try{const f=await fixture(dir),large=newCourse('Большой курс'),text='Я'.repeat(90000);large.chapters[0].blocks=Array.from({length:100},()=>{const b=newBlock('text');b.content.body=text;return b;});assert.deepEqual(validateCourse(large),[]);const document=JSON.stringify({...large,id:f.course.id});assert.ok(Buffer.byteLength(document)>16*1048576);
   const old=new DatabaseSync(f.dbFile);old.prepare('UPDATE courses SET document=? WHERE id=?').run(document,f.course.id);old.close();const original=await fileDigest(f.dbFile),c=await testConfig({dbFile:f.dbFile,mediaDir:join(dir,'new-media'),tempDir:join(dir,'tmp'),backupDir:join(dir,'backups')});await migrateSqlite(c,{sourceMedia:f.mediaDir});db=await openStore(c);assert.equal((await db.get('SELECT document FROM courses WHERE id=?',f.course.id)).document,document);assert.deepEqual(await fileDigest(f.dbFile),original);
  }finally{await db?.close();await rm(dir,{recursive:true,force:true});}
+});
+
+test('GC and MySQL backup refuse unmigrated SQLite; GC also protects an active legacy server after migration',async()=>{
+ const dir=await mkdtemp(join(tmpdir(),'mysql-gc-guard-'));try{
+  const f=await fixture(dir),original=await fileDigest(f.dbFile),c=await testConfig({dbFile:f.dbFile,mediaDir:f.mediaDir,tempDir:join(dir,'tmp'),backupDir:join(dir,'backups')}),orphan=join(c.mediaDir,'aa','a'.repeat(64));await mkdir(join(c.mediaDir,'aa'),{recursive:true});await writeFile(orphan,'keep until migration');
+  const gc=()=>promisify(execFile)(process.execPath,[fileURLToPath(new URL('../scripts/storage-gc.mjs',import.meta.url)),'--apply'],{cwd:dir,env:{...process.env,MYSQL_MODE:'external',MYSQL_HOST:c.mysql.host,MYSQL_PORT:String(c.mysql.port),MYSQL_USER:c.mysql.user,MYSQL_PASSWORD:c.mysql.password,MYSQL_DATABASE:c.mysql.database,DB_FILE:c.dbFile,MEDIA_DIR:c.mediaDir,TEMP_DIR:c.tempDir,BACKUP_DIR:c.backupDir},timeout:20000});
+  await assert.rejects(gc,e=>/Existing SQLite database detected/.test(e.stderr));assert.deepEqual(await readFile(join(c.mediaDir,f.bytes.storage_key)),f.png);assert.equal(await readFile(orphan,'utf8'),'keep until migration');await assert.rejects(()=>createBackup(c),/Existing SQLite database detected/);assert.deepEqual(await fileDigest(f.dbFile),original);
+  await migrateSqlite(c);const unlock=acquireLock(f.dbFile);try{await assert.rejects(gc,e=>/Stop it first/.test(e.stderr));}finally{unlock();}assert.equal(await readFile(orphan,'utf8'),'keep until migration');
+  const result=await gc();assert.match(result.stdout,/files: 1/);await assert.rejects(()=>readFile(orphan),/ENOENT/);assert.deepEqual(await readFile(join(c.mediaDir,f.bytes.storage_key)),f.png);assert.deepEqual(await fileDigest(f.dbFile),original);
+ }finally{await rm(dir,{recursive:true,force:true});}
 });

@@ -31,7 +31,9 @@ export async function migrateSqlite(c,{source=c.dbFile,sourceMedia=c.mediaDir,db
    const assets=snapshot.prepare('SELECT * FROM assets');for(const a of assets.iterate()){
     const own=join(dest,'media',a.storage_key);if(!existsSync(own))await copyVerifiedAsset(a,sourceMedia,join(dest,'media'));
     else {const actual=await fileDigest(own);if(actual.sha256!==a.sha256||actual.size!==a.size)throw Error('Corrupt backup media');}
-    if(resolve(c.mediaDir)!==resolve(sourceMedia))await copyVerifiedAsset(a,join(dest,'media'),c.mediaDir);
+    // Converted BLOBs exist only in the snapshot until copied here. EXCL keeps
+    // existing source files intact and verifies them when directories coincide.
+    await copyVerifiedAsset(a,join(dest,'media'),c.mediaDir);
    }
    const expected=sqliteDigests(snapshot),assetManifest=snapshot.prepare('SELECT DISTINCT storage_key,sha256,size FROM assets').all();
    if(existsSync('.env')){await copyFile('.env',join(dest,'environment.env'));await chmod(join(dest,'environment.env'),0o600);}

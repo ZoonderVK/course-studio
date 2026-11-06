@@ -1,6 +1,6 @@
 import {listManagedTags,changeManagedTag} from './course-tag-management.js';
 import {syncTrainerLinks,inheritTrainerLinks} from './trainer-links.js';
-import {existsSync} from 'node:fs';
+import {assertLegacyMigrated} from './legacy-guard.js';
 import {importSource} from './source-import.js';
 import {loadConfig,assetLimit} from './config.js';
 import {createMediaStore,serveMedia} from './media-store.js';
@@ -31,7 +31,7 @@ function materialMatches(m,b,info={}){if(m?.startsWith('image/'))return imageMat
 function imageMatches(m,b){return m==='image/svg+xml'?isStaticSvg(b):m==='image/png'?b.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex')):m==='image/jpeg'?b[0]===255&&b[1]===216&&b[2]===255:m==='image/gif'?['GIF87a','GIF89a'].includes(b.subarray(0,6).toString()):m==='image/webp'?b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP':false;}
 export async function createApp(options={}) {
   const config=options.config||loadConfig({...process.env,...options.env,DB_FILE:options.dbFile||options.env?.DB_FILE||process.env.DB_FILE||'data/studio.sqlite'});
-  let db,media,downloads;try{db=await openStore(config);if(existsSync(config.dbFile)&&!await db.get('SELECT 1 FROM settings WHERE `key`=?','storage:sqlite-migration'))throw Error('Existing SQLite database detected. Stop the old server and run npm run migrate:mysql before starting MySQL. SQLite has not been changed.');media=createMediaStore(db,config);downloads=createDownloads(db,media,config);}catch(e){await db?.close();throw e;}
+  let db,media,downloads;try{db=await openStore(config);await assertLegacyMigrated(db,config);media=createMediaStore(db,config);downloads=createDownloads(db,media,config);}catch(e){await db?.close();throw e;}
   const json=(req,limit=config.limits.jsonBytes)=>readJson(req,limit),addAsset=(a,id,courseId)=>media.clone(a,id,courseId);
   const quota=async(id,extra)=>{if(config.limits.totalAssets&&(await db.get('SELECT coalesce(sum(size),0) AS n FROM assets WHERE course_id=?',id)).n+extra>config.limits.totalAssets)throw httpError(413,'Превышена квота библиотеки курса');};
   const setupToken=options.setupToken??process.env.SETUP_TOKEN??'';

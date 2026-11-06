@@ -5,11 +5,12 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadConfig} from '../src/server/config.js';
 import {openStore} from '../src/server/store.js';
+import {assertLegacyMigrated} from '../src/server/legacy-guard.js';
 import {transferTables,tableRows,tableDigests,fileDigest} from '../src/server/database-transfer.js';
 import {copyVerifiedAsset} from '../src/server/backup-storage.js';
 export async function createBackup(c,{db:provided}={}){
  const db=provided||await openStore(c,{migrate:false,lease:false}),dest=join(c.backupDir,'studio-'+new Date().toISOString().replace(/[:.]/g,'-')+'-'+crypto.randomUUID().slice(0,8));
- try{return await db.maintenance(async()=>{
+ try{await assertLegacyMigrated(db,c);return await db.maintenance(async()=>{
   await mkdir(dest,{recursive:true,mode:0o700});const file=await open(join(dest,'database.jsonl'),'wx',0o600);let tables;
   try{await db.transaction(async()=>{
    tables=await tableDigests(db);
