@@ -1,3 +1,4 @@
+import {addSimulationSchema} from './simulation-schema.mjs';
 import {addTrainerSchema} from './trainer-schema.mjs';
 import {completeCurrentSchema} from './current-schema.mjs';
 import {addCourseTagsSchema} from './course-tags-schema.mjs';
@@ -58,6 +59,7 @@ addImageHeadingSchema(schema);
 addExportSchema(schema);
 addCourseTagsSchema(schema);
 addTrainerSchema(schema);
+addSimulationSchema(schema);
 completeCurrentSchema(schema);
 writeFileSync('docs/course.schema.json',JSON.stringify(schema,null,2)+'\n');
 writeFileSync('docs/import.schema.json',JSON.stringify({$schema:schema.$schema,title:'Course Studio — native import package v1',...object({format:{const:'course-studio'},version:{const:1},course:{$ref:'./course.schema.json'},assets:{type:'array',maxItems:1000,items:{...object({id:uuid,base64:{type:'string',contentEncoding:'base64'},path:{type:'string',pattern:'^media/'},stock:{type:'string',pattern:'^[a-f0-9]{64}$'},sha256:{type:'string',pattern:'^[a-f0-9]{64}$'}},['id']),oneOf:[{required:['base64']},{required:['path']},{required:['stock']}]}}})},null,2)+'\n');

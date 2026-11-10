@@ -10,8 +10,8 @@ import {readSourceFile,restoreSource} from '../public/source-import.js';
 import {zipSync,strToU8} from '../public/vendor/fflate.js';
 const file=(bytes,name='course.json')=>new File([bytes],name);
 const kit=JSON.parse(readFileSync(new URL('../public/course-studio-ai-guide.json',import.meta.url),'utf8'));
-test('AI kit covers all registered blocks, exercise types and nested types with executable validator',async()=>{
- assert.deepEqual(kit.blockCatalog.map(x=>x.type),[...blockRegistry.keys()]);assert.equal(kit.assessments.questionCatalog.length,7);assert.equal(kit.nestedContent.kinds.length,6);
+test('AI kit covers all AI-enabled blocks, declares manual-only simulations and ships an executable validator',async()=>{
+ assert.deepEqual(kit.blockCatalog.map(x=>x.type),[...blockRegistry.keys()].filter(type=>!kit.manualOnlyBlockTypes.includes(type)));assert.deepEqual(kit.manualOnlyBlockTypes,['software-simulation']);assert.equal(kit.assessments.questionCatalog.length,7);assert.equal(kit.nestedContent.kinds.length,6);
  const dir=mkdtempSync(join(tmpdir(),'cs-ai-'));try{const path=join(dir,'validator.mjs');writeFileSync(path,kit.validator.source);const {validateCourse:validate}=await import(pathToFileURL(path));
   for(const k of ['minimalExample','referenceCourse','entryExample','richHeadingsExample'])assert.deepEqual(validate(kit[k].course),[]);
   for(const b of kit.blockCatalog){const c=structuredClone(kit.minimalExample.course);c.chapters[0].blocks=[b.template];if(b.structureOnly)c.chapters[0].kind='final-test';assert.deepEqual(validate(c),[],b.type);}

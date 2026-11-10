@@ -1,3 +1,4 @@
+import {renderSimulation} from './simulation-player.js';
 import {renderTrainer} from './trainer-player.js';
 import {richRun} from './rich-interactions.js?v=nested-lists-55';
 import {textElement,styleRichParagraph} from './rich-text.js';
@@ -149,6 +150,7 @@ function listContent(c,o={}){
 }
 export const renderers={
  'dialogue-trainer':renderTrainer,
+ 'software-simulation':renderSimulation,
  dialogue:(c,o={})=>renderDialogue(c,o),
  steps:(c,o={})=>renderSteps(c,o,renderAccordionParts,textElement),
  'check-test':(c,o={})=>renderCheckTest(c,o,textElement),
@@ -186,12 +188,13 @@ export function renderBlock(block,theme,options={}){
   let renderOptions={...options,dialogueTextColor:block.style?.text,onVisit:index=>{study.visit(block,index);options.onStudyChange?.();},theme:{...theme,...block.style},onRemoveUnit:(collection,index)=>{if(!options.editing)return;const result=removeContentUnit(block,collection,index);if(result==='block')options.onRemoveBlock?.();else if(result==='removed')(options.onListEdit||options.onAccordionEdit)?.();}};
   if(['check-test','final-test'].includes(block.type)){renderOptions={...renderOptions,assessmentKind:block.type==='final-test'?'final':block.content.testKind==='entry'?'entry':'intermediate',renderEntryResult:()=>entryOutcome(options.course,block,study,{progress:options.progress,onComplete:options.onComplete,index:options.chapterIndex}),quizState:study.quiz(block),onQuizChange:value=>{study.setQuiz(block,value);options.onStudyChange?.();if(study.status(block).complete||options.isChapterCredited?.())options.onStudyComplete?.();}};}
   if(block.type==='dialogue-trainer')renderOptions={...renderOptions,trainerState:study.trainer(block),onTrainerState:value=>{study.setTrainer(block,value);options.onStudyChange?.();}};
+  if(block.type==='software-simulation')renderOptions={...renderOptions,simulationState:study.simulation(block),onSimulationState:value=>{study.setSimulation(block,value);options.onStudyChange?.();}};
   if(block.type==='video')renderOptions={...renderOptions,videoState:study.media(block),onVideoState:value=>{if(study.setMedia(block,value))options.onStudyChange?.();}};
   if(['tabs','accordion','flip-cards'].includes(block.type))renderOptions={...renderOptions,resumeIndex:study.lastVisited(block)};
   if(block.type==='steps')renderOptions={...renderOptions,stepsPosition:study.stepsPosition(block),visited:study.status(block).visited,onStepsPosition:value=>{study.setStepsPosition(block,value);options.onStudyChange?.();},onVisit:index=>{study.visit(block,index);options.onStudyChange?.();}};
   if(block.required){
    const status=options.chapterCredited?{...study.status(block),complete:true,visited:new Set(Array.from({length:study.status(block).total},(_,i)=>i))}:study.status(block),progress=el('span',{class:'study-progress','aria-live':'polite'},block.type==='steps'?(status.complete?'Маршрут завершён':'Маршрут не завершён'):`${status.visited.size} / ${status.total} просмотрено`);
-   node.append(el('div',{class:'study-label'},el('span',{},options.chapterCredited?'Материал зачтён входным тестированием. Можно изучать свободно.':block.type==='steps'?'Пройдите маршрут и нажмите кнопку завершения обучения внутри блока.':block.type==='dialogue-trainer'?'Наберите проходной балл и завершите диалог, чтобы продолжить':'Обязательный для изучения блок, изучите весь материал в нем, чтобы продолжить'),options.editing?el('span',{class:'study-progress'},'В редакторе продолжение открыто'):progress));
+   node.append(el('div',{class:'study-label'},el('span',{},options.chapterCredited?'Материал зачтён входным тестированием. Можно изучать свободно.':block.type==='steps'?'Пройдите маршрут и нажмите кнопку завершения обучения внутри блока.':block.type==='software-simulation'?'Завершите симуляцию'+(block.content.mode==='practice'?' с проходным баллом':'')+', чтобы продолжить':block.type==='dialogue-trainer'?'Наберите проходной балл и завершите диалог, чтобы продолжить':'Обязательный для изучения блок, изучите весь материал в нем, чтобы продолжить'),options.editing?el('span',{class:'study-progress'},'В редакторе продолжение открыто'):progress));
    renderOptions={...renderOptions,required:!options.chapterCredited&&!options.unrestricted,visited:status.visited,onVisit:index=>{const result=study.visit(block,index);progress.textContent=block.type==='steps'?(result.complete?'Маршрут завершён':'Маршрут не завершён'):`${result.visited.size} / ${result.total} просмотрено`;options.onStudyChange?.();if(result.complete)options.onStudyComplete?.();}};
   }
   node.append(renderer?renderer(block.content,renderOptions):el('p',{},'Этот тип блока пока не поддерживается проигрывателем.'));return node;

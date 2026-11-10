@@ -1,5 +1,5 @@
 import {listManagedTags,changeManagedTag} from './course-tag-management.js';
-import {syncTrainerLinks,inheritTrainerLinks} from './trainer-links.js';
+import {syncTrainerLinks,inheritTrainerLinks,simulationLinkEntities} from './trainer-links.js';
 import {assertLegacyMigrated} from './legacy-guard.js';
 import {importSource} from './source-import.js';
 import {loadConfig,assetLimit} from './config.js';
@@ -173,20 +173,23 @@ export async function createApp(options={}) {
         const a=(await db.get('SELECT * FROM assets WHERE id=?',am[1]));if(!a||!await courseAccess(db,a.course_id,user))throw httpError(404,'Материал не найден');
         await serveMedia(req,res,a,media,{...svgHeaders(a.mime),...(a.mime==='application/octet-stream'?{'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(a.name)}:{}),'Cache-Control':'private, max-age=300'});return;
       }
-      const trainerCopy=path.match(/^\/api\/trainers\/([a-f0-9-]{36})\/copy$/);
+      const trainerCopy=path.match(/^\/api\/(trainers|simulations)\/([a-f0-9-]{36})\/copy$/);
       if(trainerCopy&&method==='POST'){
-        const b=await json(req,16384),sourceRow=await courseAccess(db,trainerCopy[1],user),targetRow=await courseAccess(db,b.targetCourseId,user);
+        const b=await json(req,16384),validId=v=>typeof v==='string'&&/^[a-f0-9-]{36}$/.test(v);
+        if(!validId(b.targetCourseId)||!Number.isInteger(b.sourceRevision)||b.sourceRevision<1||!Number.isInteger(b.targetRevision)||b.targetRevision<1||b.resourcesOnly!==undefined&&typeof b.resourcesOnly!=='boolean'||!b.resourcesOnly&&!validId(b.chapterId)||b.beforeId!==undefined&&b.beforeId!==null&&!validId(b.beforeId))throw httpError(422,'Выберите курс и актуальные версии проектов');
+        const sourceRow=await courseAccess(db,trainerCopy[2],user),targetRow=await courseAccess(db,b.targetCourseId,user);
         if(!sourceRow?.canEdit||!targetRow?.canEdit)throw httpError(403,'Нет доступа к тренажёру или курсу');
         if(sourceRow.revision!==b.sourceRevision||targetRow.revision!==b.targetRevision)throw httpError(409,'Проект изменился. Обновите его перед вставкой.');
         const source=JSON.parse(sourceRow.document),target=JSON.parse(targetRow.document);
-        if(source.kind!=='dialogue-trainer'||source.id===target.id)throw httpError(422,'Выберите другой диалоговый тренажёр');
+        const sourceType=trainerCopy[1]==='simulations'?'software-simulation':'dialogue-trainer',linkPrefix=sourceType==='software-simulation'?'simulation-link:':'trainer-link:';
+        if(source.kind!==sourceType||source.id===target.id)throw httpError(422,'Выберите другой тренажёр нужного типа');
         const copied=copyCourseDocument(source),block=copied.course.chapters[0].blocks[0],materials=[];
-        if(b.resourcesOnly){if(target.kind!=='dialogue-trainer')throw httpError(422,'Библиотека доступна в редакторе диалогов');const content=target.chapters[0].blocks[0].content;content.backgrounds.push(...block.content.backgrounds);content.characters.push(...block.content.characters);}
-        else {if(target.kind==='dialogue-trainer')throw httpError(422,'Выберите курс');const chapter=target.chapters.find(ch=>ch.id===b.chapterId);if(!chapter||chapter.kind==='final-test')throw httpError(422,'Выберите главу курса');const index=b.beforeId?chapter.blocks.findIndex(bl=>bl.id===b.beforeId):chapter.blocks.length;if(index<0)throw httpError(409,'Место вставки больше не существует');block.trainerSource={id:source.id,revision:sourceRow.revision};chapter.blocks.splice(index,0,block);}
+        if(b.resourcesOnly){if(sourceType!=='dialogue-trainer'||target.kind!=='dialogue-trainer')throw httpError(422,'Библиотека доступна в редакторе диалогов');const content=target.chapters[0].blocks[0].content;content.backgrounds.push(...block.content.backgrounds);content.characters.push(...block.content.characters);}
+        else {if((target.kind||'course')!=='course')throw httpError(422,'Выберите курс');const chapter=target.chapters.find(ch=>ch.id===b.chapterId);if(!chapter||chapter.kind==='final-test')throw httpError(422,'Выберите главу курса');const index=b.beforeId?chapter.blocks.findIndex(bl=>bl.id===b.beforeId):chapter.blocks.length;if(index<0)throw httpError(409,'Место вставки больше не существует');block.trainerSource={id:source.id,revision:sourceRow.revision};chapter.blocks.splice(index,0,block);}
         for(const [oldId,newId]of copied.assetMap){const a=(await db.get('SELECT * FROM assets WHERE id=? AND course_id=?',oldId,source.id));if(!a)throw httpError(409,'Материал тренажёра отсутствует');materials.push({...a,newId});}
         target.assets.push(...copied.course.assets);await quota(target.id,materials.reduce((n,a)=>n+a.size,0));
         const errors=validateCourse(target);if(errors.length)throw httpError(422,'Не удалось добавить тренажёр',errors);
-        const saved=await saveCourse(db,targetRow,target,b.targetRevision,user.id,async()=>{if(!(await db.get('SELECT 1 FROM courses WHERE id=? AND revision=? AND NOT EXISTS(SELECT 1 FROM settings WHERE `key`=?) FOR SHARE',source.id,b.sourceRevision,'archive:'+source.id)))throw httpError(409,'Исходный тренажёр изменился');for(const a of materials)await addAsset(a,a.newId,target.id);if(!b.resourcesOnly)(await db.run('INSERT INTO settings(`key`,value) VALUES(?,?)','trainer-link:'+target.id+':'+block.id,JSON.stringify({sourceId:source.id,targetId:target.id,blockId:block.id,assets:Object.fromEntries(copied.assetMap)})));});
+        const saved=await saveCourse(db,targetRow,target,b.targetRevision,user.id,async()=>{if(!(await db.get('SELECT 1 FROM courses WHERE id=? AND revision=? AND NOT EXISTS(SELECT 1 FROM settings WHERE `key`=?) FOR SHARE',source.id,b.sourceRevision,'archive:'+source.id)))throw httpError(409,'Исходный тренажёр изменился');for(const a of materials)await addAsset(a,a.newId,target.id);if(!b.resourcesOnly)(await db.run('INSERT INTO settings(`key`,value) VALUES(?,?)',linkPrefix+target.id+':'+block.id,JSON.stringify({sourceId:source.id,targetId:target.id,blockId:block.id,assets:Object.fromEntries(copied.assetMap),...(sourceType==='software-simulation'?{entities:simulationLinkEntities(source.chapters[0].blocks[0].content,block.content)}:{})})));});
         if(!saved)throw httpError(409,'Целевой проект изменился');return send(201,{blockId:block.id,revision:saved.revision});
       }
       const chapterCopy=path.match(/^\/api\/courses\/([a-f0-9-]{36})\/chapters\/([a-f0-9-]{36})\/copy$/);
@@ -267,13 +270,13 @@ export async function createApp(options={}) {
           if((b.course.kind||'course')!==(JSON.parse(row.document).kind||'course'))throw httpError(422,'Тип проекта нельзя менять после создания');
           if(b.course.id!==id||!Number.isInteger(b.revision)||b.revision<1)throw httpError(400,'Некорректные ID курса или версия');
           for(const a of b.course.assets)if(!(await db.get('SELECT 1 FROM assets WHERE id=? AND course_id=? AND name=? AND mime=?',a.id,id,a.name,a.mime)))throw httpError(422,'Материал недоступен этому курсу');
-          const saved=await saveCourse(db,row,b.course,b.revision,user.id,b.course.kind==='dialogue-trainer'?async()=>await syncTrainerLinks(db,b.course,b.revision+1,user.id,{addAsset,quota}):async()=>await inheritTrainerLinks(db,b.course));if(!saved)throw httpError(409,'Курс уже изменён другим автором. Ваши правки остались в редакторе.');return send(200,saved);
+          const saved=await saveCourse(db,row,b.course,b.revision,user.id,['dialogue-trainer','software-simulation'].includes(b.course.kind)?async()=>await syncTrainerLinks(db,b.course,b.revision+1,user.id,{addAsset,quota}):async()=>await inheritTrainerLinks(db,b.course));if(!saved)throw httpError(409,'Курс уже изменён другим автором. Ваши правки остались в редакторе.');return send(200,saved);
         }
         if(action==='restore'&&method==='POST'){
           const b=await json(req,16384);if(!Number.isInteger(b.revision)||!Number.isInteger(b.targetRevision))throw httpError(400,'Некорректная версия');
           const old=(await db.get('SELECT document FROM revisions WHERE course_id=? AND revision=?',id,b.targetRevision));if(!old)throw httpError(404,'Версия не найдена');
           const doc=JSON.parse(old.document);for(const a of doc.assets){const actual=(await db.get('SELECT name,mime FROM assets WHERE id=? AND course_id=?',a.id,id));if(!actual)throw httpError(409,'В этой версии есть удалённые из библиотеки файлы. Восстановление недоступно.');a.name=actual.name;a.mime=actual.mime;}
-          const saved=await saveCourse(db,row,doc,b.revision,user.id,doc.kind==='dialogue-trainer'?async()=>await syncTrainerLinks(db,doc,b.revision+1,user.id,{addAsset,quota}):async()=>await inheritTrainerLinks(db,doc));if(!saved)throw httpError(409,'Курс уже изменён. Обновите страницу.');return send(200,saved);
+          const saved=await saveCourse(db,row,doc,b.revision,user.id,['dialogue-trainer','software-simulation'].includes(doc.kind)?async()=>await syncTrainerLinks(db,doc,b.revision+1,user.id,{addAsset,quota}):async()=>await inheritTrainerLinks(db,doc));if(!saved)throw httpError(409,'Курс уже изменён. Обновите страницу.');return send(200,saved);
         }
         if(!action&&method==='DELETE'){
           const b=await json(req,16384);return send(200,await archiveCourse(row,b.revision,user,archiveIO));

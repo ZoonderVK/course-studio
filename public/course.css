@@ -303,3 +303,21 @@ html.course-preview-open,html.course-preview-open body{overflow:hidden;overscrol
 @container(max-width:580px){.image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]){grid-template-columns:1fr;grid-template-areas:"media" "copy"}}
 @media(max-width:600px){.image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]){grid-template-columns:1fr;grid-template-areas:"media" "copy"}}
 .preview-mobile .image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]),.player-phone .image-text:is([data-vertical-align="center"],[data-vertical-align="bottom"]){grid-template-columns:1fr;grid-template-areas:"media" "copy"}
+
+/* Software simulation content. These styles are exported with the player. */
+.simulation-player{color:var(--ink);width:100%;min-width:0;}
+.simulation-intro,.simulation-result{padding:clamp(20px,4vw,44px);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);}
+.simulation-intro p,.simulation-result p{white-space:pre-wrap;}.simulation-eyebrow{font-size:.78em;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);}
+.simulation-player-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0;font-size:.8em;}.simulation-player-bar>span:first-child{flex:1;}.simulation-player-bar .button{padding:6px 12px;}
+.simulation-player-viewport{width:100%;overflow:auto;overscroll-behavior:contain;max-height:80vh;scrollbar-gutter:stable;}.simulation-player-viewport:focus-visible{outline:2px solid var(--accent);outline-offset:3px;}
+.simulation-surface{position:relative;isolation:isolate;max-width:100%;container-type:inline-size;overflow:hidden;background:var(--surface);margin:0 auto;box-sizing:border-box;}
+.simulation-surface .simulation-image{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;}
+.simulation-no-image{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink);border:1px dashed var(--line);}
+.simulation-shade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;animation:simulation-fade 280ms ease both;}
+.simulation-element{position:absolute;box-sizing:border-box;min-width:0;margin:0;padding:0;border-style:solid;display:flex;align-items:center;white-space:pre-wrap;line-height:1.4;background:transparent;font-family:inherit;font-size:clamp(10px,calc(var(--sim-font)*100cqw/var(--sim-width)),96px);z-index:2;}
+.simulation-element-text{position:relative;display:block;width:100%;padding:.6em .8em;overflow-wrap:anywhere;pointer-events:none;}.simulation-bubble,.simulation-button{background:var(--sim-fill);}.simulation-bubble{animation:simulation-bubble-in 260ms ease both;}.simulation-button{justify-content:center;cursor:pointer;}.simulation-frame[type=button],.simulation-hotspot[type=button]{cursor:pointer;}.simulation-hotspot{border:none!important;}.simulation-element:focus-visible{outline:3px solid var(--accent);outline-offset:3px;}
+.simulation-tail{position:absolute;width:24px;height:24px;pointer-events:none;overflow:visible;}.simulation-bubble[data-tail=right] .simulation-tail{left:calc(100% - 1px);top:calc(var(--sim-tail-offset) - 12px);}.simulation-bubble[data-tail=left] .simulation-tail{right:calc(100% - 1px);top:calc(var(--sim-tail-offset) - 12px);transform:rotate(180deg);}.simulation-bubble[data-tail=top] .simulation-tail{bottom:calc(100% - 1px);left:calc(var(--sim-tail-offset) - 12px);transform:rotate(-90deg);}.simulation-bubble[data-tail=bottom] .simulation-tail{top:calc(100% - 1px);left:calc(var(--sim-tail-offset) - 12px);transform:rotate(90deg);}
+.simulation-feedback{border-inline-start:3px solid var(--accent);padding:12px 16px;white-space:pre-wrap;background:var(--surface);}.simulation-continue{margin-top:12px;}.simulation-player[data-zoom=actual] .simulation-surface{max-width:none;}
+@media(max-width:600px){.simulation-player[data-zoom=auto] .simulation-surface{max-width:none;}.simulation-player-bar{align-items:flex-start;}.simulation-player-bar>span{flex-basis:100%;}}
+@keyframes simulation-fade{from{opacity:0;}to{opacity:1;}}@keyframes simulation-bubble-in{from{opacity:0;transform:translateY(5px);}to{opacity:1;transform:translateY(0);}}
+@media(prefers-reduced-motion:reduce){.simulation-bubble,.simulation-shade{animation:none;}}
