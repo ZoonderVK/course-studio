@@ -36,6 +36,8 @@ jobs:
       - run: npm test
         env:
           TEST_DB_ENGINE: sqlite
+      - run: npm run recorder:build
+      - run: npm run recorder:test
       - run: node scripts/build-windows-launcher.mjs
       - id: version
         shell: pwsh
@@ -53,6 +55,7 @@ jobs:
         env:
           TEST_SMB: 'true'
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: release-files
           path: |
@@ -62,22 +65,41 @@ jobs:
   publish:
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && inputs.publish_candidate && contains(needs.build.outputs.version, '-')))
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          name: release-files
-          path: releases
-      - name: Publish versioned downloads
+          node-version: 24.x
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run recorder:build
+      - run: npm run recorder:test
+      - run: npm run launcher:build
+      - run: node scripts/release.mjs
+      - name: Windows portable
+        shell: pwsh
+        run: |
+          $runtime = Split-Path (Get-Command node).Source
+          node scripts/release.mjs --windows --node-runtime "$runtime"
+      - name: Verify published Windows package
+        run: node scripts/test-portable.mjs
+        env:
+          TEST_SMB: 'true'
+      - name: Publish versioned downloads directly (independent of Actions artifact quota)
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          if gh release view "v$VERSION" >/dev/null 2>&1; then echo 'Already released; bump version for next release'; exit 0; fi
-          if [[ "$GITHUB_REF" != refs/heads/main && "$VERSION" != *-* ]]; then echo 'Stable releases require main'; exit 1; fi
-          flags=()
-          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "v$VERSION" "${flags[@]}" releases/*.zip releases/*.sha256 --target "$GITHUB_SHA" --title "Course Studio $VERSION" --notes-file CHANGELOG.md
+          gh release view "v$env:VERSION" *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Output 'Already released; bump version for next release'; exit 0 }
+          if ($env:GITHUB_REF -ne 'refs/heads/main' -and $env:VERSION -notlike '*-*') { throw 'Stable releases require main' }
+          $files = @(Get-ChildItem releases/course-studio-*.zip,releases/course-studio-*.sha256 | ForEach-Object { $_.FullName })
+          $flags = @()
+          if ($env:VERSION -like '*-*') { $flags += '--prerelease' }
+          gh release create "v$env:VERSION" @flags @files --target "$env:GITHUB_SHA" --title "Course Studio $env:VERSION" --notes-file CHANGELOG.md
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

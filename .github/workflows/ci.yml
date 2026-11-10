@@ -58,6 +58,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run check
+      - run: npm run recorder:build
+      - run: npm run recorder:test
       - run: node scripts/download-mysql.mjs releases/mysql-runtime
       - run: node scripts/test-windows-mysql.mjs releases/mysql-runtime/bin
   docker:

@@ -16,7 +16,7 @@
 | Архитектура и разработка | [ARCHITECTURE](docs/ARCHITECTURE.md), [DEVELOPMENT](docs/DEVELOPMENT.md) |
 | Работа через Codex | [AGENTS.md](AGENTS.md), [CODEX](docs/CODEX.md) |
 | Формат исходника и ИИ | [FORMAT](docs/FORMAT.md), `public/course-studio-ai-guide.json` |
-| Симуляции работы в ПО | [SIMULATIONS](docs/SIMULATIONS.md) |
+| Симуляции работы в ПО | [SIMULATIONS](docs/SIMULATIONS.md), [запись на Windows](docs/RECORDING.md) |
 | SCORM и приёмка | [SCORM](docs/SCORM.md), [ACCEPTANCE](docs/ACCEPTANCE.md) |
 
 ## Быстрый запуск из исходников
