@@ -8,6 +8,7 @@ on:
         required: false
         default: false
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths: [package.json, '.github/workflows/release.yml', 'scripts/release.mjs']
   push:
     branches: [main]
@@ -19,6 +20,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'build-release')
     runs-on: windows-latest
     outputs:
       version: ${{ steps.version.outputs.value }}
