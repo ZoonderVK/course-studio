@@ -87,7 +87,7 @@ function field(label,value,onChange,{type='text',min,max,step,placeholder,multil
 }
 function selectField(label,value,options,onChange){const s=el('select',{class:'input','aria-label':label},...options.map(([v,l])=>el('option',{value:v},l)));s.value=value;s.addEventListener('change',()=>onChange(s.value,s));return el('label',{class:'field'},el('span',{},label),s);}
 function dialog(title,content,footer=[],wide=false){
-  const d=el('dialog',{class:'dialog'+(wide?' preview-dialog':'')});d.append(el('div',{class:'dialog-header'},el('h2',{},title),ib('close','Закрыть',()=>d.close())),el('div',{class:'dialog-content'},content));
+  const d=el('dialog',{class:'dialog'+(wide?' preview-dialog':''),'aria-label':title});d.append(el('div',{class:'dialog-header'},el('h2',{},title),ib('close','Закрыть',()=>d.close())),el('div',{class:'dialog-content'},content));
   if(footer.length)d.append(el('div',{class:'dialog-footer'},footer));d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();return d;
 }
 function formDialog(title,build,submit,label='Сохранить'){
