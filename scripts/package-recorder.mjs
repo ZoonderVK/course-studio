@@ -1,0 +1,9 @@
+import {readFile,writeFile} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {resolve} from 'node:path';
+import {writeZipFile} from '../src/server/zip-file.js';
+import {rm} from 'node:fs/promises';
+const root=resolve(import.meta.dirname,'..'),dir=resolve(root,'public/recorder'),files=['RecorderNative.cs','RecorderForms.cs','RecorderProgram.cs'],sourceHash=createHash('sha256');for(const name of files){sourceHash.update(name+'\0');sourceHash.update(await readFile(resolve(root,'scripts/windows',name)));}
+const binary=await readFile(resolve(dir,'course-studio-recorder.exe'));if(binary.subarray(0,2).toString()!=='MZ')throw Error('Invalid Windows recorder binary');const sha256=createHash('sha256').update(binary).digest('hex');
+await writeFile(resolve(dir,'manifest.json'),JSON.stringify({format:'course-studio-recorder-build',version:1,sourceSha256:sourceHash.digest('hex'),binarySha256:sha256},null,2)+'\n');
+const zip=resolve(dir,'course-studio-recorder.zip');await rm(zip,{force:true});await writeZipFile(zip,[{name:'Course Studio Recorder.exe',path:resolve(dir,'course-studio-recorder.exe')},{name:'README.txt',bytes:'Course Studio Recorder — Windows 10/11, .NET Framework 4.8.\r\n\r\n1. Распакуйте папку и оставьте её на постоянном месте.\r\n2. Откройте Course Studio Recorder.exe.\r\n3. Нажмите «Включить запуск из браузера».\r\n4. Вернитесь в конструктор и нажмите «Записать» → «Начать запись».\r\n5. Выберите окно или область, нажмите «Начать запись».\r\n\r\nКадр: Ctrl+Alt+F8. Пауза: Ctrl+Alt+F9. Завершение: Ctrl+Alt+F10.\r\nЗаписывается только левый клик. Текст и перетаскивания не записываются.\r\nЧерновики: %LOCALAPPDATA%\\CourseStudio\\Recordings.\r\nЕсли передача не удалась, сохраните ZIP и загрузите его кнопкой «Загрузить ZIP записи».\r\n'}]);console.log('Recorder packaged: '+sha256);

@@ -1,3 +1,5 @@
+import {createRecorderService} from './recorder-service.js';
+import {importRecording} from './recording-import.js';
 import {listManagedTags,changeManagedTag} from './course-tag-management.js';
 import {syncTrainerLinks,inheritTrainerLinks,simulationLinkEntities} from './trainer-links.js';
 import {assertLegacyMigrated} from './legacy-guard.js';
@@ -47,6 +49,7 @@ export async function createApp(options={}) {
     const a=attempts.get(key)||{count:0,reset:now+900000};a.count++;attempts.set(key,a);
     if(a.count>30)throw httpError(429,'Слишком много попыток. Повторите через 15 минут.');
   }
+  const recorder=createRecorderService({db,config,media,materialMatches,addAsset,quota});
   const archiveIO={get:async(sql,...args)=>(await db.get(sql,...args)),all:async(sql,...args)=>(await db.all(sql,...args)),run:async(sql,...args)=>(await db.run(sql,...args))};
   let archiveWork=Promise.resolve();const archiveTimer=setInterval(()=>{archiveWork=archiveWork.then(()=>purgeExpiredArchive(archiveIO)).catch(e=>console.error('Archive cleanup failed',e.message));},60000);archiveTimer.unref();
   const server=createServer(async(req,res)=>{
@@ -73,6 +76,8 @@ export async function createApp(options={}) {
       if(path.startsWith('/api/public/')||path.startsWith('/api/downloads/')){
         const response=await publicRead(new Request('http://'+req.headers.host+req.url,{method}),{get:async(sql,...args)=>(await db.get(sql,...args)),readAsset:media.readAsset,deliverPackage:downloads.delivery,sourceDownload:downloads.source,mediaResponse:async(a,headers)=>{await serveMedia(req,res,a,media,headers);return null;}});if(response===null)return;res.writeHead(response.status,Object.fromEntries(response.headers));if(method==='HEAD'||!response.body)res.end();else await pipeline(Readable.fromWeb(response.body),res);return;
       }
+      const recordingCallback=path.match(/^\/api\/recordings\/([a-f0-9-]{36})\/(upload|cancel)$/);
+      if(recordingCallback&&method==='POST'){if(recordingCallback[2]==='cancel')return send(200,await recorder.nativeCancel(recordingCallback[1],req.headers.authorization));return send(201,await recorder.upload(recordingCallback[1],req));}
       if(!['GET','HEAD'].includes(method)){
         const expected=local?`http://${req.headers.host}`:config.appOrigin||process.env.APP_ORIGIN||`${secure?'https':'http'}://${req.headers.host}`;
         if(req.headers.origin!==expected)throw httpError(403,'Запрос должен поступать с адреса конструктора');
@@ -104,6 +109,13 @@ export async function createApp(options={}) {
       if(!['GET','HEAD'].includes(method)&&req.headers['x-csrf-token']!==user.csrf)throw httpError(403,'Обновите страницу и повторите действие');
       if(local&&path==='/api/author-name'&&method==='PUT'){const b=await json(req,16384);return send(200,{user:publicUser(await local.save(b.name))});}
       if(local?.needsName)throw httpError(428,'Укажите имя автора');
+      if(path==='/api/recorder'&&method==='GET')return send(200,recorder.info());
+      if(path==='/api/recorder/download'&&['GET','HEAD'].includes(method)){const file=await recorder.download();res.writeHead(200,{'Content-Type':'application/zip','Content-Length':String(file.size),'Content-Disposition':'attachment; filename=course-studio-recorder.zip','Cache-Control':'no-cache'});if(method==='HEAD')return res.end();await pipeline(createReadStream(file.path),res);return;}
+      const recordingStatus=path.match(/^\/api\/recordings\/([a-f0-9-]{36})$/);
+      if(recordingStatus&&method==='GET')return send(200,await recorder.status(recordingStatus[1],user));
+      if(recordingStatus&&method==='DELETE')return send(200,await recorder.cancel(recordingStatus[1],user));
+      const recordingProject=path.match(/^\/api\/courses\/([a-f0-9-]{36})\/(recording-session|recording-import)$/);
+      if(recordingProject&&method==='POST'){const row=await courseAccess(db,recordingProject[1],user);if(recordingProject[2]==='recording-session'){const body=await json(req,16384);return send(201,await recorder.create(row,user,body.revision,req.headers.origin));}return send(201,await importRecording(req,{db,config,media,user,row,revision:Number(req.headers['x-course-revision']),materialMatches,addAsset,quota}));}
       if(path==='/api/trainer-import'&&method==='POST')return send(201,await importSource(req,{db,config,media,user,materialMatches,trainerOnly:true}));
       if(path==='/api/source-import'&&method==='POST')return send(201,await importSource(req,{db,config,media,user,materialMatches}));
       if(path==='/api/logout'&&method==='POST'){
