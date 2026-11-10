@@ -2096,6 +2096,369 @@
                       "pattern": "^[a-f0-9-]{36}$"
                     },
                     "type": {
+                      "const": "software-simulation"
+                    },
+                    "version": {
+                      "const": 1
+                    },
+                    "content": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 300,
+                          "minLength": 1
+                        },
+                        "mode": {
+                          "enum": [
+                            "theory",
+                            "practice"
+                          ]
+                        },
+                        "intro": {
+                          "type": "string",
+                          "maxLength": 100000
+                        },
+                        "passScore": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 500000000
+                        },
+                        "slides": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9-]{36}$"
+                              },
+                              "title": {
+                                "type": "string",
+                                "maxLength": 300,
+                                "minLength": 1
+                              },
+                              "src": {
+                                "type": "string",
+                                "anyOf": [
+                                  {
+                                    "const": ""
+                                  },
+                                  {
+                                    "pattern": "^asset:[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "pattern": "^https://",
+                                    "format": "uri"
+                                  }
+                                ]
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 64,
+                                "maximum": 16384
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 64,
+                                "maximum": 16384
+                              },
+                              "points": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1000000
+                              },
+                              "maxMistakes": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 100
+                              },
+                              "errorText": {
+                                "type": "string",
+                                "maxLength": 10000
+                              },
+                              "exhaustedAction": {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "enum": [
+                                      "next",
+                                      "previous",
+                                      "slide",
+                                      "finish"
+                                    ]
+                                  },
+                                  "slideId": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^[a-f0-9-]{36}$"
+                                      },
+                                      {
+                                        "const": ""
+                                      }
+                                    ]
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "maxLength": 10000
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "slideId",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "shade": {
+                                "type": "object",
+                                "properties": {
+                                  "color": {
+                                    "type": "string",
+                                    "pattern": "^#[a-fA-F0-9]{6}$"
+                                  },
+                                  "opacity": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 95
+                                  }
+                                },
+                                "required": [
+                                  "color",
+                                  "opacity"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "elements": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "type": "string",
+                                      "pattern": "^[a-f0-9-]{36}$"
+                                    },
+                                    "type": {
+                                      "enum": [
+                                        "bubble",
+                                        "frame",
+                                        "spotlight",
+                                        "button",
+                                        "hotspot"
+                                      ]
+                                    },
+                                    "x": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 16384
+                                    },
+                                    "y": {
+                                      "type": "number",
+                                      "minimum": 0,
+                                      "maximum": 16384
+                                    },
+                                    "width": {
+                                      "type": "number",
+                                      "minimum": 12,
+                                      "maximum": 16384
+                                    },
+                                    "height": {
+                                      "type": "number",
+                                      "minimum": 12,
+                                      "maximum": 16384
+                                    },
+                                    "text": {
+                                      "type": "string",
+                                      "maxLength": 10000
+                                    },
+                                    "fill": {
+                                      "type": "string",
+                                      "pattern": "^#[a-fA-F0-9]{6}$"
+                                    },
+                                    "color": {
+                                      "type": "string",
+                                      "pattern": "^#[a-fA-F0-9]{6}$"
+                                    },
+                                    "borderColor": {
+                                      "type": "string",
+                                      "pattern": "^#[a-fA-F0-9]{6}$"
+                                    },
+                                    "borderWidth": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 12
+                                    },
+                                    "radius": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    "fontSize": {
+                                      "type": "integer",
+                                      "minimum": 10,
+                                      "maximum": 96
+                                    },
+                                    "align": {
+                                      "enum": [
+                                        "left",
+                                        "center",
+                                        "right"
+                                      ]
+                                    },
+                                    "tail": {
+                                      "enum": [
+                                        "none",
+                                        "top",
+                                        "right",
+                                        "bottom",
+                                        "left"
+                                      ]
+                                    },
+                                    "tailOffset": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 100
+                                    },
+                                    "clickable": {
+                                      "type": "boolean"
+                                    },
+                                    "correct": {
+                                      "type": "boolean"
+                                    },
+                                    "action": {
+                                      "type": "object",
+                                      "properties": {
+                                        "type": {
+                                          "enum": [
+                                            "next",
+                                            "previous",
+                                            "slide",
+                                            "error",
+                                            "finish"
+                                          ]
+                                        },
+                                        "slideId": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^[a-f0-9-]{36}$"
+                                            },
+                                            {
+                                              "const": ""
+                                            }
+                                          ]
+                                        },
+                                        "text": {
+                                          "type": "string",
+                                          "maxLength": 10000
+                                        }
+                                      },
+                                      "required": [
+                                        "type",
+                                        "slideId",
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "type",
+                                    "x",
+                                    "y",
+                                    "width",
+                                    "height",
+                                    "text",
+                                    "fill",
+                                    "color",
+                                    "borderColor",
+                                    "borderWidth",
+                                    "radius",
+                                    "fontSize",
+                                    "align",
+                                    "tail",
+                                    "tailOffset",
+                                    "clickable",
+                                    "correct",
+                                    "action"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 0,
+                                "maxItems": 100
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "src",
+                              "width",
+                              "height",
+                              "points",
+                              "maxMistakes",
+                              "errorText",
+                              "exhaustedAction",
+                              "shade",
+                              "elements"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 500
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "mode",
+                        "intro",
+                        "passScore",
+                        "slides"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "style": {
+                      "$ref": "#/$defs/style"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "trainerSource": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9-]{36}$"
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "revision"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "version",
+                    "content",
+                    "style"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9-]{36}$"
+                    },
+                    "type": {
                       "const": "code"
                     },
                     "version": {
@@ -5150,7 +5513,8 @@
     "kind": {
       "enum": [
         "course",
-        "dialogue-trainer"
+        "dialogue-trainer",
+        "software-simulation"
       ]
     }
   },

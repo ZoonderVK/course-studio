@@ -25,6 +25,8 @@
 | renderer.js, rich-text.js | Общая отрисовка и форматированный текст |
 | course-player.js, course-learning.js | Прохождение, главы, обязательные блоки |
 | check-test.js, exercise-* | Тесты/упражнения |
+| simulation-model.js, simulation-author.js, simulation-player.js | Переносимый формат/состояние симуляций, редактор скриншотов и общий HTML/SCORM-проигрыватель |
+| src/server/trainer-links.js | Доверенные связи диалогов/симуляций, атомарное обновление копий и их медиа |
 | package-launch.js, scorm-* | Автономный проигрыватель и LMS |
 | scripts/build-*.mjs | Генерация runtime и AI-контракта |
 | tests/ | API, модели, DOM, переносы, LMS mock, хранение |
