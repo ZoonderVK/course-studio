@@ -4,7 +4,7 @@ export function simulationMapRoutes(c){
  const destination=(s,a)=>{const i=c.slides.indexOf(s);return a.type==='finish'||a.type==='next'&&i===c.slides.length-1?simulationMapEnd:a.type==='previous'?c.slides[Math.max(0,i-1)].id:a.type==='slide'?a.slideId:a.type==='error'?s.id:c.slides[i+1].id;};
  return c.slides.flatMap(s=>{const targets=simulationTargets(s),routes=targets.map(e=>({id:e.id,sourceId:s.id,targetId:destination(s,e.action),kind:e.action.type==='error'?'error':'element',elementType:e.type,label:simulationTypes[e.type]+': '+e.text,action:e.action}));
   if(!targets.length||!simulationHasCorrect(s))routes.push({id:s.id+'-continue',sourceId:s.id,targetId:destination(s,nextSimulationAction()),kind:'continue',label:'Кнопка «Далее»',action:null});
-  if(c.mode==='practice'&&simulationHasCorrect(s))routes.push({id:s.id+'-exhausted',sourceId:s.id,targetId:destination(s,s.exhaustedAction),kind:'exhausted',label:'После последней ошибки',action:s.exhaustedAction});return routes;});
+  if(c.mode==='practice')routes.push({id:s.id+'-exhausted',sourceId:s.id,targetId:destination(s,s.exhaustedAction),kind:'exhausted',label:'После последней ошибки',action:s.exhaustedAction});return routes;});
 }
 export function setSimulationMapRoute(c,routeId,type,slideId=''){
  const r=simulationMapRoutes(c).find(r=>r.id===routeId);if(!r?.action||r.kind==='error'||!['next','previous','slide','finish'].includes(type)||type==='slide'&&!c.slides.some(s=>s.id===slideId))return false;

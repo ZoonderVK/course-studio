@@ -24,7 +24,7 @@ export function simulationRouteInfo(c){
   const i=c.slides.indexOf(slide),to=a=>a.type==='finish'||a.type==='next'&&i===c.slides.length-1?null:a.type==='next'?c.slides[i+1].id:a.type==='previous'?c.slides[Math.max(0,i-1)].id:a.slideId;
   const targets=simulationTargets(slide),edges=targets.filter(e=>e.action.type!=='error').map(e=>({id:to(e.action),points:c.mode==='practice'&&e.correct?slide.points:0}));
   if(!targets.length||!simulationHasCorrect(slide))edges.push({id:to(nextSimulationAction()),points:0});
-  if(c.mode==='practice'&&simulationHasCorrect(slide))edges.push({id:to(slide.exhaustedAction),points:0});return edges;
+  if(c.mode==='practice')edges.push({id:to(slide.exhaustedAction),points:0});return edges;
  };
  const graph=new Map(c.slides.map(s=>[s.id,transitions(s)])),reachable=new Set(),pending=[c.slides[0].id];while(pending.length){const id=pending.pop();if(!id||reachable.has(id))continue;reachable.add(id);for(const edge of graph.get(id)||[])if(edge.id)pending.push(edge.id);}
  const finishable=new Set();let changed=true;while(changed){changed=false;for(const [id,edges]of graph)if(!finishable.has(id)&&edges.some(e=>!e.id||finishable.has(e.id))){finishable.add(id);changed=true;}}
