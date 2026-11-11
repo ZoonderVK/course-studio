@@ -31,5 +31,10 @@
  --studio-info-bg:color-mix(in srgb,var(--studio-info) 8%,var(--studio-surface));
  /* Compatibility names for existing author controls. Course roots set --line themselves. */
  --purple:var(--studio-accent);--muted:var(--studio-secondary);--line:var(--studio-line);--panel:var(--studio-surface);
+ --simulation-author-bubble:var(--studio-info);
+ --simulation-author-frame:var(--studio-accent);
+ --simulation-author-spotlight:var(--studio-warning);
+ --simulation-author-button:var(--studio-success);
+ --simulation-author-hotspot:var(--studio-danger);
  --studio-duration:180ms;--studio-ease:cubic-bezier(.2,.7,.2,1);
 }
