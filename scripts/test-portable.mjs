@@ -11,7 +11,7 @@ const version=JSON.parse(await readFile(new URL('../package.json',import.meta.ur
 const ps=script=>execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',script],{encoding:'utf8',stdio:['ignore','pipe','pipe']}),quote=text=>"'"+text.replaceAll("'","''")+"'";
 let share,drive;
 try{
- await mkdir(dest);ps('Expand-Archive -LiteralPath '+quote(archive)+' -DestinationPath '+quote(dest));
+ await mkdir(dest);execFileSync('tar.exe',['-xf',archive,'-C',dest],{stdio:'inherit'});
  for(const match of (await readFile(join(home,'START-HERE.md'),'utf8')).matchAll(/\]\(([^)]+\.md)\)/g))if(!/^https?:/.test(match[1]))assert.ok((await stat(join(home,match[1]))).isFile(),'Missing installation guide: '+match[1]);
  const node=join(home,'runtime/node.exe'),exe=join(home,'Course Studio.exe');assert.ok((await stat(exe)).size>0);await assert.rejects(()=>stat(join(home,'mysql')),{code:'ENOENT'});await assert.rejects(()=>stat(join(home,'.env')),{code:'ENOENT'});
  const icons=ps(`Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CourseStudioShell { [DllImport("shell32.dll", CharSet=CharSet.Unicode)] public static extern uint ExtractIconEx(string file, int index, IntPtr large, IntPtr small, uint count); }'; [CourseStudioShell]::ExtractIconEx(${quote(exe)}, -1, [IntPtr]::Zero, [IntPtr]::Zero, 0)`);
