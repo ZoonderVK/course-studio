@@ -13,7 +13,7 @@ export async function downloadMysql(target){
  const dir=dirname(target),archive=join(dir,'mysql-'+mysqlDistribution.version+'-winx64.zip');await mkdir(dir,{recursive:true});
  if(!existsSync(archive)|| (await fileDigest(archive)).sha256!==mysqlDistribution.sha256)execFileSync('curl.exe',['--fail','--location','--retry','3','--silent','--show-error','--output',archive,mysqlDistribution.url],{stdio:'inherit'});
  if((await fileDigest(archive)).sha256!==mysqlDistribution.sha256)throw Error('Official MySQL archive checksum mismatch');
- execFileSync('powershell.exe',['-NoProfile','-Command',"Expand-Archive -LiteralPath '"+archive.replaceAll("'","''")+"' -DestinationPath '"+dir.replaceAll("'","''")+"'"],{stdio:'inherit'});
+ execFileSync('tar.exe',['-xf',archive,'-C',dir],{stdio:'inherit'});
  await rename(join(dir,'mysql-'+mysqlDistribution.version+'-winx64'),target);await writeFile(receipt,JSON.stringify(mysqlDistribution,null,2));return target;
 }
 if(resolve(process.argv[1]||'')===fileURLToPath(import.meta.url))console.log(await downloadMysql(process.argv[2]||'releases/mysql-runtime'));
