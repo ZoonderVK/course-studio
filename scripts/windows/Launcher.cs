@@ -15,6 +15,7 @@ namespace CourseStudio {
   readonly bool selfTest; string workspace; Process child; bool exitAfter=false; volatile bool client=false,ready=false; string url="";
   Label status=new Label(); TextBox log=new TextBox(); Button start=new Button(),setup=new Button(),open=new Button(),stop=new Button();
   public StudioWindow(bool test) {
+   Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
    selfTest=test; Text="Course Studio"; Size=new Size(680,440); MinimumSize=new Size(580,380); StartPosition=FormStartPosition.CenterScreen; BackColor=Color.FromArgb(247,248,250); Font=new Font("Segoe UI",10);
    var title=new Label {Text="Course Studio",Font=new Font("Segoe UI",23,FontStyle.Bold),ForeColor=Color.FromArgb(90,66,159),AutoSize=true,Location=new Point(22,16)};
    status.Text="Готов к запуску";status.SetBounds(24,75,610,48);status.Anchor=AnchorStyles.Top|AnchorStyles.Left|AnchorStyles.Right;
