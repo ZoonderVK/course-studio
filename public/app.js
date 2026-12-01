@@ -1,3 +1,4 @@
+import {applyCourseNonbreakingSpaces} from './course-typography.js';
 import {libraryHeading} from './library-layout.js';
 import {archiveLibraryBrowser} from './archive-library.js';
 import {recordingDialog} from './simulation-recording.js';
@@ -508,6 +509,14 @@ function styleFields(style,base,change,block=false){
   const grid=el('div',{class:'field-grid'});for(const [key,label]of colors){const hex=el('span',{},all[key]),i=el('input',{type:'color',value:all[key],'aria-label':label,oninput:e=>{change(key,e.target.value);hex.textContent=e.target.value;}});grid.append(el('label',{class:'field'},el('span',{},label),el('div',{class:'color-field'},i,hex)));}box.append(grid,field('Непрозрачность фона '+(block?'блока':'блоков')+', %',all.surfaceOpacity,v=>change('surfaceOpacity',v),{type:'number',min:0,max:100}));
   box.append(selectField('Шрифт',all.font,Object.keys(fonts).map(k=>[k,({system:'Системный гротеск',humanist:'Гуманистический',editorial:'С засечками',mono:'Моноширинный'})[k]]),v=>change('font',v)));
   box.append(el('div',{class:'field-grid'},field('Размер текста, px',all.fontSize,v=>change('fontSize',v),{type:'number',min:12,max:32}),field('Интерлиньяж',all.lineHeight,v=>change('lineHeight',v),{type:'number',min:1.2,max:2.4,step:.1}),field('Скругление, px',all.radius,v=>change('radius',v),{type:'number',min:0,max:64}),field('Обводка, px',all.borderWidth,v=>change('borderWidth',v),{type:'number',min:0,max:8})));
+  if(!block)box.append(el('div',{class:'course-typography-actions'},button('Расставить везде неразрывные пробелы',()=>{
+   if(!editable())return;
+   const count=applyCourseNonbreakingSpaces(course());
+   if(!count){toast('Пробелы уже расставлены.');return;}
+   markChanged(null);
+   render();
+   toast('Обновлено текстовых полей: '+count+'. Можно отменить через Ctrl+Z.');
+  }),el('p',{class:'inline-help'},'Применяется к текстам всех глав, включая вопросы и обратную связь.')));
   box.append(el('details',{class:'heading-type-settings'},el('summary',{},'Заголовки H1–H3'),el('p',{class:'inline-help'},'Размеры для заголовков внутри текста. В панели форматирования можно задать размер отдельного абзаца или вернуть «По теме».'),...[[1,2],[2,1.5],[3,1.25]].map(([level,ratio])=>field('Заголовок H'+level+', px',all['h'+level+'Size']??Math.round(all.fontSize*ratio),v=>change('h'+level+'Size',v),{type:'number',min:12,max:96,step:1}))));
   box.append(selectField('Тень',all.shadow,[['none','Без тени'],['soft','Мягкая'],['bold','Выраженная']],v=>change('shadow',v)));
   if(block)box.append(field('Внутренний отступ, px',style.padding??base.padding??32,v=>change('padding',v),{type:'number',min:0,max:96}));else box.append(widthFields(style,base,change));return box;
