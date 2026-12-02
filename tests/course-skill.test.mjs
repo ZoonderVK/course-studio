@@ -27,9 +27,17 @@ test('downloaded Codex plugin contains the course skill, which validates JSON an
   const plugin=unzipSync(new Uint8Array(await pluginDownload.arrayBuffer()));
   const manifest=JSON.parse(strFromU8(plugin['.codex-plugin/plugin.json']));
   assert.equal(manifest.name,'course-studio-course');
+  assert.equal(manifest.author.name,'Course Studio');
   assert.equal(manifest.skills,'./skills/');
   assert.equal(manifest.interface.displayName,'Course Studio');
-  assert.deepEqual(Object.keys(plugin).sort(),['.codex-plugin/plugin.json',...Object.keys(files).map(name=>'skills/'+name)].sort());
+  for(const field of ['logo','composerIcon']){
+   assert.equal(manifest.interface[field],'./assets/logo.png');
+   const icon=Buffer.from(plugin[manifest.interface[field].slice(2)]);
+   assert.equal(icon.toString('ascii',1,4),'PNG');
+   assert.equal(icon.readUInt32BE(16),128);
+   assert.equal(icon.readUInt32BE(20),128);
+  }
+  assert.deepEqual(Object.keys(plugin).sort(),['.codex-plugin/plugin.json','assets/logo.png',...Object.keys(files).map(name=>'skills/'+name)].sort());
   for(const [name,contents] of Object.entries(files))assert.deepEqual(plugin['skills/'+name],contents);
   const entry=name=>files['course-studio-course/'+name];
   assert.match(strFromU8(entry('SKILL.md')),/^---\nname: course-studio-course\n/);

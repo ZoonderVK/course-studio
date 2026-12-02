@@ -21,8 +21,9 @@ const {outputFiles}=await build({
 files[`${skill}/scripts/check-course.mjs`]=outputFiles[0].contents;
 const manifest={
  name:skill,
- version:'1.0.0',
+ version:'1.0.1',
  description:'Create and validate importable Course Studio courses from your learning materials.',
+ author:{name:'Course Studio'},
  skills:'./skills/',
  interface:{
   displayName:'Course Studio',
@@ -30,11 +31,14 @@ const manifest={
   longDescription:'Turn training materials into Course Studio JSON or source ZIP files and validate them before import.',
   developerName:'Course Studio',
   category:'Productivity',
-  capabilities:['Create courses','Validate course source files']
+  capabilities:['Create courses','Validate course source files'],
+  composerIcon:'./assets/logo.png',
+  logo:'./assets/logo.png'
  }
 };
 const pluginFiles={
  '.codex-plugin/plugin.json':new TextEncoder().encode(JSON.stringify(manifest,null,2)+'\n'),
+ 'assets/logo.png':await readFile(resolve(root,'docs/skills',skill,'logo.png')),
  ...Object.fromEntries(Object.entries(files).map(([name,contents])=>['skills/'+name,contents]))
 };
 const zipOptions={level:9,mtime:new Date(2020,0,1)};
