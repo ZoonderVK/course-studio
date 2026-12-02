@@ -1,6 +1,67 @@
 import {randomUUID} from 'node:crypto';
-import {validateCourse,remapCourseMedia} from '../../public/core.js';
+import {courseMediaEntries,newBlock,newCourse,validateCourse,remapCourseMedia} from '../../public/core.js';
 import {remapSimulationReferences} from '../../public/simulation-model.js';
+import {courseAccess,saveCourse} from './store.js';
+
+const dialogueLinkKey=(courseId,blockId)=>'trainer-link:'+courseId+':'+blockId;
+const httpError=(status,message)=>Object.assign(Error(message),{status});
+export function prepareEmbeddedDialogue(target,block,assetMetadata=new Map(target.assets.map(a=>[a.id,a]))){
+ const course=newCourse(block.content.title);
+ course.kind='dialogue-trainer';
+ const trainer=newBlock('dialogue-trainer');
+ // Scene and answer identities also belong to the embedded snapshot's playback state.
+ trainer.content=structuredClone(block.content);
+ course.chapters[0].blocks=[trainer];
+ const assetIds=new Map();
+ for(const {holder,key}of courseMediaEntries(course)){
+  if(!holder[key].startsWith('asset:'))continue;
+  const targetId=holder[key].slice(6);
+  if(!assetIds.has(targetId)){
+   const meta=assetMetadata.get(targetId);
+   if(!meta)throw httpError(422,'Материал диалога отсутствует в библиотеке курса');
+   const id=randomUUID();
+   assetIds.set(targetId,id);course.assets.push({...meta,id});
+  }
+  holder[key]='asset:'+assetIds.get(targetId);
+ }
+ block.trainerSource={id:course.id,revision:1};
+ const link={sourceId:course.id,targetId:target.id,blockId:block.id,assets:Object.fromEntries([...assetIds].map(([targetId,sourceId])=>[sourceId,targetId]))};
+ return {course,link};
+}
+
+// Called inside the target course's transaction. Media bytes are shared by the media store.
+export async function insertEmbeddedDialogue(db,{course,link},{ownerId,authorId,at,addAsset,findAsset}){
+ await db.run('INSERT INTO courses VALUES(?,?,?,?,?)',course.id,ownerId,1,JSON.stringify(course),at);
+ await db.run('INSERT INTO revisions VALUES(?,?,?,?,?)',course.id,1,JSON.stringify(course),authorId,at);
+ for(const [id,targetAssetId]of Object.entries(link.assets)){
+  const asset=await findAsset(targetAssetId);
+  if(!asset)throw httpError(409,'Файл диалога отсутствует в библиотеке курса');
+  await addAsset(asset,id,course.id);
+ }
+ await db.run('INSERT INTO settings(`key`,value) VALUES(?,?)',dialogueLinkKey(link.targetId,link.blockId),JSON.stringify(link));
+}
+
+export async function openEmbeddedDialogue(db,{targetId,blockId,revision,user,addAsset}){
+ const row=await courseAccess(db,targetId,user);
+ if(!row?.canEdit)throw httpError(403,'Нет доступа к редактированию курса');
+ const target=JSON.parse(row.document),block=target.chapters.flatMap(ch=>ch.blocks).find(b=>b.id===blockId);
+ if((target.kind||'course')!=='course'||block?.type!=='dialogue-trainer')throw httpError(404,'Диалоговый тренажёр не найден в курсе');
+ const existing=await db.get('SELECT value FROM settings WHERE `key`=?',dialogueLinkKey(targetId,blockId));
+ if(existing){
+  const {sourceId}=JSON.parse(existing.value),source=await courseAccess(db,sourceId,user);
+  if(!source?.canEdit)throw httpError(403,'Тренажёр в архиве или у вас нет доступа к его редактированию');
+  return {id:sourceId,created:false};
+ }
+ if(row.revision!==revision)throw httpError(409,'Курс изменился. Обновите его и повторите попытку.');
+ const prepared=prepareEmbeddedDialogue(target,block);
+ const saved=await saveCourse(db,row,target,revision,user.id,async()=>{
+  await insertEmbeddedDialogue(db,prepared,{ownerId:row.owner_id,authorId:user.id,at:new Date().toISOString(),addAsset,
+   findAsset:id=>db.get('SELECT * FROM assets WHERE id=? AND course_id=?',id,targetId)});
+  if(!row.canManage)await db.run('INSERT INTO members VALUES(?,?,?)',prepared.course.id,user.id,'editor');
+ });
+ if(!saved)throw httpError(409,'Курс изменился. Обновите его и повторите попытку.');
+ return {id:prepared.course.id,created:true};
+}
 // Retain each embedded simulation's own identities when its source is updated.
 export function simulationLinkEntities(source,target){const map={};source.slides.forEach((s,i)=>{const t=target.slides[i];if(!t)return;map[s.id]=t.id;s.elements.forEach((e,j)=>{if(t.elements[j])map[e.id]=t.elements[j].id;});});return map;}
 function linkedSimulationContent(content,link){const copy=structuredClone(content),old=link.entities||{},ids=new Map();for(const s of copy.slides)for(const value of [s,...s.elements]){const sourceId=value.id;value.id=old[sourceId]||randomUUID();ids.set(sourceId,value.id);}remapSimulationReferences({chapters:[{blocks:[{type:'software-simulation',content:copy}]}]},ids);link.entities=Object.fromEntries(ids);return copy;}

@@ -375,7 +375,12 @@ function propertiesPanel(){
   for(const f of def.fields){
     if(f.kind==='embedSource'){panel.append(embedSourceEditor(b));continue;}
     if(f.kind==='simulation'){panel.append(el('p',{},'Симуляция «'+b.content.title+'».'+(b.trainerSource?' Сохранённые изменения оригинала обновят этот блок и следующий экспорт.':'')),b.trainerSource?button('Открыть в «Моих симуляциях»',async()=>{if(await flush())await openCourse(b.trainerSource.id);},'','simulation'):null);continue;}
-    if(f.kind==='trainer'){panel.append(el('p',{},'Диалог «'+b.content.title+'». Содержимое связано с «Моими диалогами». Сохранённые правки оригинала автоматически попадут в курс и следующий экспорт.'));continue;}
+    if(f.kind==='trainer'){
+     panel.append(el('p',{},'Диалог «'+b.content.title+'».'),
+      button(b.trainerSource?'Редактировать в «Моих диалогах»':'Добавить в «Мои диалоги»',event=>editEmbeddedDialogue(b,event.currentTarget),'','dialogue'),
+      el('p',{class:'inline-help'},'Сохранённые правки тренажёра обновят этот блок курса и попадут в следующий экспорт.'));
+     continue;
+    }
     if(f.kind==='dialogue'){panel.append(dialogueSettings(b.content,{field,selectField,mediaFields,button,changed:()=>{markChanged();updateCanvas();},refresh:refreshAccordion}));continue;}
     if(f.kind==='courseButtons'){
      panel.append(courseButtonsEditor(b,{
@@ -623,7 +628,7 @@ async function exportDownload(local=false,format=null){
 }
 async function exportCourse(){return exportDownload(false);}
 async function exportLocal(){return exportDownload(true);}
-function importCourse(){openSourceImport({limits:state.session?.limits,onImportFile:async(file,onProgress)=>{onProgress('Восстанавливаем исходник на сервере…');const record=await api('/source-import',{method:'POST',raw:file,headers:{'Content-Type':/\.zip$/i.test(file.name)?'application/zip':'application/json'}});await openCourse(record.course.id);toast('Курс и библиотека импортированы');},onImport:async(prepared,onProgress)=>{const id=await restoreSource(prepared,{maxTotalBytes:state.session?.limits?.totalAssets||Infinity,maxAssetBytes:Math.max(state.session?.limits?.imageBytes||26214400,state.session?.limits?.videoBytes||104857600,state.session?.limits?.fileBytes||26214400),onProgress,create:course=>api('/courses',{method:'POST',body:{course}}),upload:async(id,meta,bytes)=>api('/courses/'+id+'/assets',{method:'POST',raw:bytes,headers:{'Content-Type':meta.mime,'X-File-Name':encodeURIComponent(meta.name),'X-Source-Restore':'true'}}),save:(id,course,revision)=>api('/courses/'+id,{method:'PUT',body:{course,revision}}),discard:(id,revision)=>api('/courses/'+id,{method:'DELETE',body:{revision}})});await openCourse(id);toast('Курс и вся библиотека импортированы');}});}
+function importCourse(){openSourceImport({limits:state.session?.limits,onImportFile:async(file,onProgress)=>{onProgress('Восстанавливаем исходник на сервере…');const record=await api('/source-import',{method:'POST',raw:file,headers:{'Content-Type':/\.zip$/i.test(file.name)?'application/zip':'application/json'}});await openCourse(record.course.id);toast(record.createdDialogues?'Курс импортирован. Добавлено тренажёров в «Мои диалоги» — '+record.createdDialogues:'Курс и библиотека импортированы');},onImport:async(prepared,onProgress)=>{const id=await restoreSource(prepared,{maxTotalBytes:state.session?.limits?.totalAssets||Infinity,maxAssetBytes:Math.max(state.session?.limits?.imageBytes||26214400,state.session?.limits?.videoBytes||104857600,state.session?.limits?.fileBytes||26214400),onProgress,create:course=>api('/courses',{method:'POST',body:{course}}),upload:async(id,meta,bytes)=>api('/courses/'+id+'/assets',{method:'POST',raw:bytes,headers:{'Content-Type':meta.mime,'X-File-Name':encodeURIComponent(meta.name),'X-Source-Restore':'true'}}),save:(id,course,revision)=>api('/courses/'+id,{method:'PUT',body:{course,revision}}),discard:(id,revision)=>api('/courses/'+id,{method:'DELETE',body:{revision}})});await openCourse(id);toast('Курс и вся библиотека импортированы');}});}
 
 async function preview(){
  if(!await refreshLinkedCourse())return;
@@ -978,6 +983,18 @@ async function importTrainer(){
 }
 function newTrainerDialog(demo=false){formDialog(demo?'Пример диалога':'Новый диалог',form=>{const input=el('input',{class:'input',required:'',maxlength:300,value:demo?'Разговор с клиентом':'Новый диалог'});form.append(el('label',{class:'field'},el('span',{},'Название'),input));return()=>input.value.trim();},async title=>{if(!title)throw Error('Введите название');const doc=newCourse(title);doc.kind='dialogue-trainer';const b=newBlock('dialogue-trainer');b.content.title=title;doc.chapters[0].blocks=[b];const r=await api('/courses',{method:'POST',body:{course:doc}});await openCourse(r.course.id);if(demo){await addTrainerDemo();} },'Создать');}
 function trainerPreview(){dialog('Предпросмотр · '+course().title,renderTrainer(course().chapters[0].blocks[0].content),[],true);}
+async function editEmbeddedDialogue(block,trigger){
+ const current=course();
+ trigger.disabled=true;
+ try{
+  if(!await flush()||course()!==current)return;
+  const result=await api('/courses/'+current.id+'/dialogues/'+block.id,{method:'POST',body:{revision:state.record.revision}});
+  if(course()!==current)return;
+  await openCourse(result.id);
+  if(result.created&&course()?.id===result.id)toast('Тренажёр добавлен в «Мои диалоги» и связан с курсом');
+ }catch(error){report(error);}
+ finally{trigger.disabled=false;}
+}
 function trainerPage(){const content=course().chapters[0].blocks[0].content;return el('div',{},el('div',{class:'editor-toolbar'},el('span',{class:'save-status'}),historyControls(),button('Назад к диалогам',loadTrainers),state.trainerReturn?button('Сохранить и добавить в курс',finishTrainerReturn,'primary'):null),trainerEditor(content,{field,selectField,button,mediaFields,editable:editable(),changed:()=>{course().title=content.title;markChanged();},onPreview:node=>dialog('Предпросмотр диалога',node,[],true),onResources:()=>trainerPicker(null,true),onStock:refresh=>trainerStockDialog(refresh)}));}
 async function finishTrainerReturn(){if(!await flush())return;const source={id:course().id,revision:state.record.revision},target=state.trainerReturn;state.trainerReturn=null;await openCourse(target.id);if(course()?.id!==target.id)return;state.chapterId=target.chapterId;state.tab='content';try{await attachTrainer(source,target.beforeId);}catch(e){report(e);}}
 async function attachTrainer(source,beforeId=null,resourcesOnly=false){if(!await flush())return;const id=course().id,ch=chapter()?.id,tab=state.tab;const result=await api('/trainers/'+source.id+'/copy',{method:'POST',body:{sourceRevision:source.revision,targetCourseId:id,targetRevision:state.record.revision,chapterId:ch,beforeId,resourcesOnly}});await openCourse(id,true);state.chapterId=ch;state.tab=resourcesOnly?'structure':tab;state.blockId=result.blockId;noteInsertion(result.blockId);render();toast(resourcesOnly?'Локации и персонажи скопированы':'Связанный диалог добавлен в курс');}

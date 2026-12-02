@@ -53,5 +53,63 @@ test('tag bulk actions enforce roles, snapshots, revisions and independent catal
    const zip=zipSync({'course.json':strToU8(JSON.stringify(guide.example))});result=await api('/trainer-import',{method:'POST',session:author,raw:zip,headers:{'Content-Type':'application/zip'}});assert.equal(result.status,201,JSON.stringify(result.data));assert.equal(result.data.course.chapters[0].blocks[0].content.cards.length,9);
    const unauthed=await api('/trainer-import',{method:'POST',session:{},body:guide.example});assert.equal(unauthed.status,401);
   });
+  await t.test('course import creates editable links for each embedded trainer and preserves its media and rules',async()=>{
+   const course=newCourse('Курс с тремя диалогами'),native=guide.example;
+   course.assets=structuredClone(native.course.assets);
+   const blocks=course.chapters[0].blocks;
+   for(const title of ['Встреча','Возражение','Завершение']){
+    const block=newBlock('dialogue-trainer');
+    block.content={...structuredClone(native.course.chapters[0].blocks[0].content),title};
+    block.required=true;block.style={accent:'#aabbcc'};blocks.push(block);
+   }
+   const imported=await api('/source-import',{method:'POST',session:author,body:{format:'course-studio',version:1,course,assets:native.assets}});
+   assert.equal(imported.status,201,JSON.stringify(imported.data));assert.equal(imported.data.createdDialogues,3);
+   const target=imported.data.course,linked=target.chapters[0].blocks;
+   assert.equal(new Set(linked.map(b=>b.trainerSource.id)).size,3);
+   const library=(await api('/courses',{session:author})).data;
+   for(const block of linked){
+    const doc=library.find(row=>row.id===block.trainerSource.id);
+    assert.equal(doc.kind,'dialogue-trainer');assert.equal(doc.title,block.content.title);
+   }
+   const original=linked[0],trainerPath='/courses/'+original.trainerSource.id;
+   const source=(await api(trainerPath,{session:author})).data;
+   const scenario=source.course.chapters[0].blocks[0].content;
+   const asset=source.course.assets[0];
+   assert.ok(asset);assert.ok(!target.assets.some(a=>a.id===asset.id));
+   assert.equal((await api('/assets/'+asset.id,{session:author})).status,200);
+   assert.equal((await api('/assets/'+asset.id,{session:outsider})).status,404);
+   assert.equal(scenario.startId,original.content.startId);
+   scenario.cards.find(card=>card.id===scenario.startId).body='Реплика после редактирования';
+   assert.equal((await api(trainerPath,{method:'PUT',session:author,body:{course:source.course,revision:source.revision}})).status,200);
+   const current=(await api('/courses/'+target.id,{session:author})).data;
+   const updated=current.course.chapters[0].blocks[0];
+   assert.equal(updated.id,original.id);assert.equal(updated.required,true);assert.deepEqual(updated.style,original.style);
+   assert.deepEqual(updated.content.backgrounds,original.content.backgrounds);
+   assert.equal(updated.content.startId,original.content.startId);
+   assert.equal(updated.content.cards.find(card=>card.id===scenario.startId).body,'Реплика после редактирования');
+   assert.deepEqual(current.course.chapters[0].blocks[1],linked[1]);
+  });
+  await t.test('legacy embedded dialogue can be added once through the course editor',async()=>{
+   const foreign=(await api('/trainer-import',{method:'POST',session:outsider,body:guide.nativeTemplate})).data;
+   const course=newCourse('Ранее импортированный курс'),block=newBlock('dialogue-trainer');
+   block.trainerSource={id:foreign.course.id,revision:1};course.chapters[0].blocks=[block];
+   const created=(await api('/courses',{method:'POST',body:{course}})).data;
+   const original=created.course.chapters[0].blocks[0];
+   const path='/courses/'+created.course.id+'/dialogues/'+original.id;
+   await api('/courses/'+created.course.id+'/members',{method:'POST',body:{email:'author@example.test',role:'editor'}});
+   await api('/courses/'+created.course.id+'/members',{method:'POST',body:{email:'viewer@example.test',role:'viewer'}});
+   const add=(revision,session)=>api(path,{method:'POST',session,body:{revision}});
+   assert.equal((await add(created.revision,viewer)).status,403);
+   assert.equal((await add(created.revision+1,author)).status,409);
+   const result=await add(created.revision,author);
+   assert.equal(result.status,201,JSON.stringify(result.data));assert.notEqual(result.data.id,foreign.course.id);
+   const repeat=await add(created.revision,author);
+   assert.equal(repeat.status,200);assert.deepEqual(repeat.data,{id:result.data.id,created:false});
+   assert.equal((await api('/courses/'+result.data.id,{session:author})).data.canEdit,true);
+   assert.equal((await api('/courses/'+result.data.id,{session:viewer})).status,404);
+   const updated=(await api('/courses/'+created.course.id)).data;
+   assert.equal(updated.revision,created.revision+1);
+   assert.deepEqual(updated.course.chapters[0].blocks[0].trainerSource,{id:result.data.id,revision:1});
+  });
  }finally{await new Promise(r=>app.server.close(r));rmSync(dir,{recursive:true,force:true});}
 });
