@@ -25,7 +25,7 @@ import {sessionTransport} from './session.js';
 import {fonts,shadows,blockRegistry,calloutIcons,calloutPresets,duplicateAccordionItem,duplicateAccordionPart,insertAccordionPartBefore,newAccordionPart,partKinds,courseNavigation,animatedDividerPresets,listIcons,listColumnCount,newListItem,removeContentUnit} from './core.js?v=nested-lists-55';
 import {el} from './dom.js?v=nested-lists-55';
 export {el} from './dom.js?v=nested-lists-55';
-import {courseImage,resolveMedia} from './media-viewer.js?v=nested-lists-55';
+import {authorImageFile,courseImage,resolveMedia} from './media-viewer.js?v=nested-lists-55';
 import {validRichDoc} from './rich-model.js?v=nested-lists-55';
 export function applyTheme(node,theme,style={}) {
   const t={...theme,...style};const tokens={'--accent':t.accent,'--course-bg':t.background,'--surface':t.surface,'--block-surface':surfaceColor(t.surface,t.surfaceOpacity??100),'--ink':t.text,'--radius':t.radius+'px','--block-shadow':shadows[t.shadow],'--line':t.borderColor,'--border-width':t.borderWidth+'px','--content-width':t.widthMode==='full'?'100%':t.contentWidth+'px','--course-font':fonts[t.font],'--course-size':t.fontSize+'px','--course-leading':t.lineHeight,'--custom-h1':t.h1Size===undefined?'initial':t.h1Size+'px','--custom-h2':t.h2Size===undefined?'initial':t.h2Size+'px','--custom-h3':t.h3Size===undefined?'initial':t.h3Size+'px','--heading-h1':(t.h1Size??Math.round(t.fontSize*2))+'px','--heading-h2':(t.h2Size??Math.round(t.fontSize*1.5))+'px','--heading-h3':(t.h3Size??Math.round(t.fontSize*1.25))+'px','--block-padding':(t.padding??32)+'px'};for(const [key,value]of Object.entries(tokens))node.style.setProperty(key,String(value));for(const level of [1,2,3]){const name='data-heading-h'+level;if(t['h'+level+'Size']!==undefined)node.setAttribute?.(name,'');else node.removeAttribute?.(name);}
@@ -129,12 +129,12 @@ export function renderDivider(c){
  wrap.append(art);return wrap;
 }
 function contentImage(content,options,prefix=''){
- const figure=courseImage({...content,caption:''},options);if(content.caption||options.editing)figure.append(textElement('figcaption',content.caption||'',content.rich?.caption,prefix+'caption',options.editing));return figure;
+ const figure=courseImage({...content,caption:''},{...options,onFile:authorImageFile(options,content)});if(content.caption||options.editing)figure.append(textElement('figcaption',content.caption||'',content.rich?.caption,prefix+'caption',options.editing));return figure;
 }
 function imageWithText(c,o={}){
  if(c.layout==='bleed')return el('div',{class:'image-wide'},contentImage(c,o));
  if(c.layout==='hero'){
-  const stage=el('div',{class:'image-wide image-hero'},courseImage({...c,caption:''},o),el('div',{class:'image-hero-shade','aria-hidden':'true',style:{backgroundColor:c.overlayColor||'#000000',opacity:(c.overlayOpacity??45)/100}}),el('div',{class:'image-hero-copy',style:{color:c.heroTextColor||'#ffffff'}},textElement('div',c.body||'',c.rich?.body,'body',o.editing)));
+  const stage=el('div',{class:'image-wide image-hero'},courseImage({...c,caption:''},{...o,onFile:authorImageFile(o,c)}),el('div',{class:'image-hero-shade','aria-hidden':'true',style:{backgroundColor:c.overlayColor||'#000000',opacity:(c.overlayOpacity??45)/100}}),el('div',{class:'image-hero-copy',style:{color:c.heroTextColor||'#ffffff'}},textElement('div',c.body||'',c.rich?.body,'body',o.editing)));
   return el('div',{class:'image-wide-shell'},stage,c.caption||o.editing?textElement('figcaption',c.caption||'',c.rich?.caption,'caption',o.editing):null);
  }
 
@@ -230,10 +230,10 @@ export function renderBlock(block,theme,options={}){
   return node;
 }
 export function chapterNavigation(course,index){return {previous:index>0?course.chapters[index-1]:null,next:index<course.chapters.length-1?course.chapters[index+1]:null};}
-export function renderCover(course,{editing=true}={}){
- if(!course.cover?.src)return null;
+export function renderCover(course,{editing=false,onImageFile}={}){
+ if(!course.cover?.src&&!(course.cover&&editing&&onImageFile))return null;
  const cover=el('section',{class:'course-cover cover-'+course.cover.layout+' cover-fit-'+(course.cover.imageFit||'contain'),'aria-label':'Обложка курса'});applyTheme(cover,course.theme);
- const image=el('div',{class:'cover-media'},courseImage({...course.cover,caption:''},{editing})),copy=el('div',{class:'cover-copy'},el('div',{class:'cover-kicker'},course.mode==='single'?'Лонгрид':'Курс'),el('h1',{},course.title),course.description?el('p',{},course.description):null);
+ const image=el('div',{class:'cover-media'},courseImage({...course.cover,caption:''},{editing,onFile:authorImageFile({editing,onImageFile},course.cover)})),copy=el('div',{class:'cover-copy'},el('div',{class:'cover-kicker'},course.mode==='single'?'Лонгрид':'Курс'),el('h1',{},course.title),course.description?el('p',{},course.description):null);
  cover.append(image,copy);return cover;
 }
 export function renderChapter(course,chapter,{onNavigate,studySession=createStudySession(),onComplete,onStudyChange,progress}={}){

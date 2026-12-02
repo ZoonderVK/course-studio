@@ -57,7 +57,7 @@ import {renderStartupError} from './startup-error.js?v=nested-lists-55';
 import {uploadPhotos,photoUploadCapacity} from './photo-upload.js?v=nested-lists-55';
 import {captureViewport,restoreViewport} from './scroll-state.js?v=nested-lists-55';
 import {createCoursePlayer} from './course-player.js?v=nested-lists-55';
-import {courseImage} from './media-viewer.js?v=nested-lists-55';
+import {courseImage,courseImageAccept} from './media-viewer.js?v=nested-lists-55';
 import {createStudySession} from './study.js?v=nested-lists-55';
 import {createHistory,removeBlock} from './history.js?v=nested-lists-55';
 import {attachInlineEditor} from './inline-editor.js?v=nested-lists-55';
@@ -103,7 +103,7 @@ function formDialog(title,build,submit,label='Сохранить'){
 }
 function brand(){return el('div',{class:'brand'},el('div',{class:'brand-mark'},'c'),el('div',{},'Course Studio',el('small',{},'СОЗДАВАЙТЕ ЗНАНИЯ')));}
 function persistDraft(){try{localStorage.setItem(draftKey(course().id),JSON.stringify({course:course(),revision:state.record.revision,at:Date.now()}));}catch{toast('Не удалось сохранить резервную копию в браузере. Сохраните курс или скачайте JSON.');}}
-function markChanged(group=changeGroup,recordHistory=true){if(!editable())return;synchronizeQuestions(course(),recordHistory?state.blockId:undefined);if(recordHistory)history.commit(course(),{group});updateHistoryButtons();state.dirty=true;state.error=null;persistDraft();updateSaveStatus();clearTimeout(state.saveTimer);if(!state.conflict)state.saveTimer=setTimeout(()=>save(),1400);}
+function markChanged(group=changeGroup,recordHistory=true,editedBlockId=state.blockId){if(!editable())return;synchronizeQuestions(course(),recordHistory?editedBlockId:undefined);if(recordHistory)history.commit(course(),{group});updateHistoryButtons();state.dirty=true;state.error=null;persistDraft();updateSaveStatus();clearTimeout(state.saveTimer);if(!state.conflict)state.saveTimer=setTimeout(()=>save(),1400);}
 function updateHistoryButtons(){for(const node of document.querySelectorAll('[data-history]'))node.disabled=!editable()||!(node.dataset.history==='undo'?history.canUndo:history.canRedo);}
 let hintAuthor=null;
 function applyHistory(direction){
@@ -302,7 +302,8 @@ function paintCanvas(){
  const longread=el('div',{class:'longread'},el('header',{class:'chapter-heading chapter-heading-edit'},el('div',{class:'course-eyebrow'},`${c.title} · ${c.chapters.indexOf(ch)+1}/${c.chapters.length}`),chapterText('h1','title',300,'Название главы'),chapterText('div','description',10000,'Добавьте описание главы')));
  for(const block of ch.blocks){
   if(editable()&&ch.kind!=='final-test')longread.append(insertionSlot(block.id));
-  const node=renderBlock(block,c.theme,{course:c,editing:editable(),scrollElement:canvas,onEditHint:(item,trigger)=>editButtonHint(block,item,trigger),onCheckEdit:refreshAccordion,onCheckImage:holder=>{const d=dialog('Изображение для теста',mediaFields('Изображение',holder,()=>{refreshAccordion();d.close();},'image'));},onDialogueEdit:refreshAccordion,onTableEdit:refreshAccordion,onHotspotEdit:refreshAccordion,onAccordionEdit:refreshAccordion,onAuthorSelect:selection=>selectAuthorElement(block.id,selection),authorItemId:state.authorSelection?.blockId===block.id?state.authorSelection.itemId:undefined,onListEdit:refreshAccordion,onRemoveBlock:()=>deleteCanvasBlock(block.id)});if(block.id===state.blockId)node.classList.add('is-selected');
+  const upload=(holder,key,file)=>uploadCanvasImage(c,holder,key,file,()=>refreshAccordion(block.id));
+  const node=renderBlock(block,c.theme,{course:c,editing:editable(),scrollElement:canvas,onImageFile:upload,onEditHint:(item,trigger)=>editButtonHint(block,item,trigger),onCheckEdit:refreshAccordion,onCheckImage:holder=>{const d=dialog('Изображение для теста',mediaFields('Изображение',holder,()=>{refreshAccordion();d.close();},'image'));},onDialogueEdit:refreshAccordion,onTableEdit:refreshAccordion,onHotspotEdit:refreshAccordion,onAccordionEdit:refreshAccordion,onAuthorSelect:selection=>selectAuthorElement(block.id,selection),authorItemId:state.authorSelection?.blockId===block.id?state.authorSelection.itemId:undefined,onListEdit:refreshAccordion,onRemoveBlock:()=>deleteCanvasBlock(block.id)});if(block.id===state.blockId)node.classList.add('is-selected');
   if(editable()){
    node.addEventListener('pointerdown',event=>selectAuthorEvent(block.id,event));node.addEventListener('focusin',event=>selectAuthorEvent(block.id,event));
    const grip=el('button',{class:'block-drag icon-button',type:'button',title:'Перетащить блок','aria-label':'Переместить блок','aria-pressed':'false'},icon('grip'));
@@ -701,6 +702,17 @@ async function uploadImage(file,c=course()){
  if(file.size>(state.session?.limits?.imageBytes||25*1024*1024))throw Error('Изображение слишком большое');
  return api('/courses/'+c.id+'/assets',{method:'POST',raw:file,headers:{'Content-Type':file.type||(/\.svg$/i.test(file.name)?'image/svg+xml':'application/octet-stream'),'X-File-Name':encodeURIComponent(file.name)}});
 }
+async function uploadCanvasImage(c,holder,key,file,onChange){
+ const current=source=>course()===c&&editable()&&holder[key]===source&&
+  courseMediaEntries(c).some(entry=>entry.holder===holder&&entry.key===key);
+ const previous=holder[key];
+ if(!current(previous))return;
+ const asset=await uploadImage(file,c);
+ if(!current(previous))return;
+ registerAsset(c,asset);
+ holder[key]='asset:'+asset.id;
+ onChange();
+}
 async function uploadMaterial(file,c=course(),video=false){
  const limit=(video?state.session?.limits?.videoBytes:state.session?.limits?.fileBytes)||(video?100:25)*1048576;if(file.size>limit)throw Error('Текущий лимит загрузки: '+fileSize(limit)+'. Для большого видео используйте прямую ссылку или видеосервис.');
  if(!file.size)throw Error('Файл пустой');
@@ -720,24 +732,34 @@ function replacementScope(src){return new Promise(resolve=>{
  d=dialog('Где заменить изображение?',el('div',{},el('p',{},`Это изображение используется ${mediaUsage(course(),src).length} раз. Вы хотите заменить его только здесь или во всём курсе, где оно встречается?`)),[button('Только здесь',()=>finish('local')),button('Во всём курсе',()=>finish('all'),'primary')]);
  d.addEventListener('close',()=>{if(!chosen)resolve(null);});
  });}
-async function setMedia(content,key,src,asset,onChange,{localOnly=false}={}){
+async function setMedia(content,key,src,asset,onChange,{localOnly=false,isCurrent=()=>true}={}){
  const c=course(),old=content[key]||'';if(old===src)return;
- const scope=!localOnly&&old&&mediaUsage(c,old).length>1?await replacementScope(old):'local';if(!scope||course()!==c)return;
+ const scope=!localOnly&&old&&mediaUsage(c,old).length>1?await replacementScope(old):'local';if(!scope||course()!==c||(content[key]||'')!==old||!isCurrent())return;
  if(asset){registerAsset(c,asset);if(localOnly)markChanged();}if(scope==='all')replaceMedia(c,old,src);else content[key]=src;onChange();if(!localOnly)document.querySelector('#properties')?.replaceChildren(propertiesPanel());
 }
 function mediaFields(label,content,onChange,key='src',options={}){
- const c=course(),file=el('input',{type:'file',accept:'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg',class:'input'});
- file.addEventListener('change',async()=>{const image=file.files[0];if(!image)return;file.disabled=true;try{const asset=await uploadImage(image,c);if(course()===c)await setMedia(content,key,'asset:'+asset.id,asset,onChange,options);}catch(e){report(e);}finally{file.disabled=false;}});
+ const c=course(),file=el('input',{type:'file',accept:courseImageAccept,class:'input'}),status=el('p',{class:'inline-help',role:'status',hidden:''});
+ file.addEventListener('change',async()=>{
+  const image=file.files[0];if(!image)return;
+  const previous=content[key];
+  file.disabled=true;status.hidden=false;status.textContent='Загружаем изображение…';
+  try{
+   const asset=await uploadImage(image,c);
+   if(course()===c&&content[key]===previous)await setMedia(content,key,'asset:'+asset.id,asset,onChange,options);
+   status.hidden=true;
+  }catch(e){status.textContent=e.message;}
+  finally{file.disabled=false;file.value='';}
+ });
  const url=el('input',{type:'url',class:'input',placeholder:'https://…','aria-label':'Или HTTPS-ссылка'});url.value=content[key]?.startsWith('asset:')?'':content[key]||'';
  url.addEventListener('change',async()=>{try{await setMedia(content,key,url.value,null,onChange,options);}catch(e){report(e);}});
- return el('div',{class:'media-fields'},el('label',{class:'field'},el('span',{},label),file),button('Выбрать из библиотеки',()=>pickLibraryAsset(asset=>setMedia(content,key,'asset:'+asset.id,asset,onChange,options)),'ghost','image'),el('label',{class:'field'},el('span',{},'Или HTTPS-ссылка'),url),content[key]?.startsWith('asset:')?el('p',{class:'inline-help'},'Файл хранится в библиотеке курса.'):null);
+ return el('div',{class:'media-fields'},el('label',{class:'field'},el('span',{},label),file),status,button('Выбрать из библиотеки',()=>pickLibraryAsset(asset=>setMedia(content,key,'asset:'+asset.id,asset,onChange,options)),'ghost','image'),el('label',{class:'field'},el('span',{},'Или HTTPS-ссылка'),url),content[key]?.startsWith('asset:')?el('p',{class:'inline-help'},'Файл хранится в библиотеке курса.'):null);
 }
 function deleteCanvasBlock(id){
  if(!editable()||chapter().kind==='final-test'||!removeBlock(chapter(),id))return;
  if(state.blockId===id)state.blockId=null;
  markChanged();paintCanvas();document.querySelector('#properties')?.replaceChildren(propertiesPanel());toast('Блок удалён. Ctrl+Z — восстановить.');
 }
-function refreshAccordion(){noteNewEntities(chapter());markChanged();paintCanvas();document.querySelector('#properties')?.replaceChildren(propertiesPanel());paintInsertions();revealAuthorSelection();}
+function refreshAccordion(editedBlockId=state.blockId){noteNewEntities(chapter());markChanged(changeGroup,true,editedBlockId);paintCanvas();document.querySelector('#properties')?.replaceChildren(propertiesPanel());paintInsertions();revealAuthorSelection();}
 function dragGrip(label,className){return el('button',{class:'icon-button '+className,type:'button',title:label,'aria-label':label,'aria-pressed':'false'},icon('grip'));}
 function flipCardsEditor(block){
  const c=block.content,box=el('div',{}),changed=()=>{markChanged();updateCanvas();};
@@ -766,17 +788,18 @@ function accordionItemEditor(block,item,index,{sidePath=null}={}){
  bindChapterDrag(parts,(source,target,placement)=>{if(reorderChapter(item.parts,source,target,placement))refreshAccordion();},{rowSelector:'.accordion-part-editor',handleSelector:'.sidebar-part-drag',idKey:'partId',directChildren:true,scrollElement:document.querySelector('#properties')});
  card.append(parts,el('div',{class:'part-add-actions'},...Object.entries(partKinds).map(([kind,label])=>button('+ '+label,()=>{item.parts||=[];if(item.parts.length>=200)return toast('Максимум 200 фрагментов');const part=newAccordionPart(kind);state.inspectorNewPart=part.id;noteInsertion(part.id);item.parts.push(part);refreshAccordion();},'ghost'))));return card;
 }
-function accordionPartFields(block,part,prefix,{changed,refresh}){
+function accordionPartFields(block,part,prefix,{changed,refresh,mediaOptions}){
  const panel=el('div',{});
  const textField=(label,holder,key,path)=>{
   const input=field(label,holder[key]||'',value=>{holder[key]=value;if(holder.rich)delete holder.rich[key];changed();},{multiline:key==='body'});
   input.querySelector('input,textarea').dataset.contentKey=path;
   return input;
  };
-  if(part.kind==='dialogue')panel.append(dialogueSettings(part,{field,selectField,mediaFields,button,changed,refresh}));
+  const partMediaFields=(label,holder,onChange,key)=>mediaFields(label,holder,onChange,key,mediaOptions);
+  if(part.kind==='dialogue')panel.append(dialogueSettings(part,{field,selectField,mediaFields:partMediaFields,button,changed,refresh}));
   else if(part.kind==='table')panel.append(tableProperties(block,part,prefix+'.',{refresh,changed}));
   else if(part.kind==='image'){
-   panel.append(mediaFields('Изображение',part,changed),field('Описание изображения',part.alt,v=>{part.alt=v;changed();}),field('Подпись',part.caption,v=>{part.caption=v;if(part.rich)delete part.rich.caption;changed();}),selectField('Расположение',part.layout,[['full','Картинка на всю ширину'],['left','Картинка слева, текст справа'],['right','Картинка справа, текст слева']],v=>{part.layout=v;refresh();}));
+   panel.append(partMediaFields('Изображение',part,refresh),field('Описание изображения',part.alt,v=>{part.alt=v;changed();}),textField('Подпись',part,'caption',prefix+'.caption'),selectField('Расположение',part.layout,[['full','Картинка на всю ширину'],['left','Картинка слева, текст справа'],['right','Картинка справа, текст слева']],v=>{part.layout=v;refresh();}));
    if(part.layout!=='full')panel.append(selectField('Выравнивание по вертикали',part.verticalAlign||'center',[['top','Сверху'],['center','По центру'],['bottom','Снизу']],v=>{part.verticalAlign=v;changed();}),textField('Заголовок рядом с картинкой (необязательно)',part,'heading',prefix+'.heading'),textField('Текст рядом с картинкой',part,'body',prefix+'.body'));
   }else{
    if(part.kind==='callout')panel.append(selectField('Формат акцента',part.variant||'accent',Object.entries(calloutPresets).map(([k,v])=>[k,v.label]),v=>{setCalloutPreset(part,v);refresh();}),selectField('Иконка',part.icon||'sparkle',Object.entries(calloutIcons).map(([k,v])=>[k,v||'Без иконки']),v=>{part.icon=v;changed();}),selectField('Кромки',part.edge||'left',[['left','Слева'],['top','Сверху'],['outline','Рамка'],['none','Без выделения']],v=>{part.edge=v;changed();}),textField('Заголовок акцента',part,'heading',prefix+'.heading'));
@@ -800,18 +823,9 @@ function editButtonHint(block,item,trigger){
  };
  hintAuthor=openHintAuthor({
   lookup,trigger,historyControls,applyHistory,onChange:group=>markChanged(group),
-  onSettings:(partId,restoreFocus,refreshHint)=>{
-   const panel=el('div',{}),settings=dialog('Настройки фрагмента',panel);
-   settings.addEventListener('close',restoreFocus,{once:true});
-   const changed=()=>{markChanged();refreshHint();};
-   function fill(){
-    const context=lookup(),position=context?.item.hint.parts.findIndex(part=>part.id===partId);
-    if(position===undefined||position<0){settings.close();return;}
-    panel.replaceChildren(accordionPartFields(context.block,context.item.hint.parts[position],
-     `buttons.${context.index}.hint.parts.${position}`,{changed,refresh:()=>{changed();fill();}}));
-   }
-   fill();
-  },
+  onImageFile:uploadCanvasImage,
+  partFields:({block,index},part,position,handlers)=>accordionPartFields(block,part,
+   `buttons.${index}.hint.parts.${position}`,{...handlers,mediaOptions:{isCurrent:()=>lookup()?.item.hint.parts.includes(part)}}),
   onClose:()=>{
    hintAuthor=null;
    if(course()?.id!==doc.id||chapter()?.id!==chapterId)return;
@@ -823,7 +837,12 @@ function editButtonHint(block,item,trigger){
 function coverDialog(){
  const c=course(),content=el('div',{class:'cover-settings'}),controls=el('div',{class:'cover-controls'}),previewBox=el('div',{class:'cover-live-preview'}),choices=el('div',{class:'cover-layout-grid'});let d;
  const ensure=()=>{c.cover||={src:'',alt:'',layout:'overlay',imageFit:'contain'};return c.cover;};
- function paintPreview(){previewBox.replaceChildren(c.cover?.src?renderCover(c):el('div',{class:'cover-preview-empty'},el('span',{},'▧'),el('p',{},'Загрузите изображение — здесь появится обложка вашего курса. Без изображения курс отображается как раньше.')));for(const card of choices.children)card.classList.toggle('active',card.dataset.layout===(c.cover?.layout||'overlay'));}
+ function paintPreview(){
+  const editing=editable(),onImageFile=(holder,key,file)=>uploadCanvasImage(c,holder,key,file,changed);
+  const preview=renderCover(c,{editing,onImageFile});
+  previewBox.replaceChildren(preview||el('div',{class:'cover-preview-empty'},'Обложка не задана'));
+  for(const card of choices.children)card.classList.toggle('active',card.dataset.layout===(c.cover?.layout||'overlay'));
+ }
  function changed(){markChanged();paintPreview();}
  if(editable()){
   const value=ensure();controls.append(mediaFields('Изображение обложки',value,changed),field('Описание изображения',value.alt,v=>{value.alt=v;changed();}));

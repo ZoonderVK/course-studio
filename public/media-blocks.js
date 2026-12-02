@@ -1,10 +1,10 @@
 import {deleteControl} from './author-controls.js?v=nested-lists-55';
 import {el} from './dom.js?v=nested-lists-55';
-import {courseImage} from './media-viewer.js?v=nested-lists-55';
+import {authorImageFile,courseImage} from './media-viewer.js?v=nested-lists-55';
 import {photoShares} from './core.js?v=nested-lists-55';
 import {STUDY_OPEN_DELAY} from './study.js?v=nested-lists-55';
 export function photoFigure(item,index,options,textElement,onReady){
- const figure=courseImage({...item,caption:''},{...options,onReady});
+ const figure=courseImage({...item,caption:''},{...options,onReady,onFile:authorImageFile(options,item)});
  if(item.caption||options.editing)figure.append(textElement('figcaption',item.caption,item.rich?.caption,`items.${index}.caption`,options.editing));
  return figure;
 }
@@ -43,7 +43,7 @@ export function renderCarousel(content,options,textElement){
  track.addEventListener('transitionend',event=>{if(event.target===track)finish();});
  const previous=el('button',{type:'button',class:'carousel-arrow','aria-label':'Предыдущее изображение',...(count<2?{disabled:''}:{}),onclick:()=>move(-1)},'←'),next=el('button',{type:'button',class:'carousel-arrow','aria-label':'Следующее изображение',...(count<2?{disabled:''}:{}),onclick:()=>move(1)},'→');
  viewport.append(track);root.append(viewport,el('div',{class:'carousel-controls'},previous,counter,next,options.editing?deleteControl('Удалить текущий слайд',()=>options.onRemoveUnit?.('items',current)):null),seen);
- if(count>1)root.append(el('p',{class:'carousel-help'},'Листайте стрелками или свайпом. Нажмите на изображение, чтобы увеличить.'));
+ if(count>1&&!options.editing)root.append(el('p',{class:'carousel-help'},'Листайте стрелками или свайпом. Нажмите на изображение, чтобы увеличить.'));
  root.addEventListener('keydown',event=>{if(event.target.closest?.('[contenteditable="true"]'))return;if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();move(event.key==='ArrowRight'?1:-1);}});
  viewport.addEventListener('pointerdown',event=>{if(event.isPrimary===false||event.button!==0||event.target.closest?.('[contenteditable="true"]'))return;pointer={id:event.pointerId,x:event.clientX,y:event.clientY};});
  viewport.addEventListener('pointerup',event=>{
