@@ -1,7 +1,7 @@
 import {createRecorderService} from './recorder-service.js';
 import {importRecording} from './recording-import.js';
 import {listManagedTags,changeManagedTag} from './course-tag-management.js';
-import {syncTrainerLinks,inheritTrainerLinks,simulationLinkEntities} from './trainer-links.js';
+import {syncTrainerLinks,inheritTrainerLinks,simulationLinkEntities,openEmbeddedDialogue} from './trainer-links.js';
 import {assertLegacyMigrated} from './legacy-guard.js';
 import {importSource} from './source-import.js';
 import {loadConfig,assetLimit} from './config.js';
@@ -184,6 +184,13 @@ export async function createApp(options={}) {
       if(am&&['GET','HEAD'].includes(method)){
         const a=(await db.get('SELECT * FROM assets WHERE id=?',am[1]));if(!a||!await courseAccess(db,a.course_id,user))throw httpError(404,'Материал не найден');
         await serveMedia(req,res,a,media,{...svgHeaders(a.mime),...(a.mime==='application/octet-stream'?{'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(a.name)}:{}),'Cache-Control':'private, max-age=300'});return;
+      }
+      const embeddedDialogue=path.match(/^\/api\/courses\/([a-f0-9-]{36})\/dialogues\/([a-f0-9-]{36})$/);
+      if(embeddedDialogue&&method==='POST'){
+        const {revision}=await json(req,16384);
+        if(!Number.isInteger(revision)||revision<1)throw httpError(422,'Укажите текущую версию курса');
+        const result=await openEmbeddedDialogue(db,{targetId:embeddedDialogue[1],blockId:embeddedDialogue[2],revision,user,addAsset});
+        return send(result.created?201:200,result);
       }
       const trainerCopy=path.match(/^\/api\/(trainers|simulations)\/([a-f0-9-]{36})\/copy$/);
       if(trainerCopy&&method==='POST'){
