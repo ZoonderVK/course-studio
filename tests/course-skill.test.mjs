@@ -9,7 +9,7 @@ import {strFromU8,strToU8,unzipSync,zipSync} from '../public/vendor/fflate.js';
 import {createApp} from './helpers/mysql.mjs';
 import {loadConfig} from '../src/server/config.js';
 
-test('downloaded course skill checks JSON and ZIP away from the repo and its outputs import into Course Studio',async()=>{
+test('downloaded Codex plugin contains the course skill, which validates JSON and ZIP that import into Course Studio',async()=>{
  const folder=await mkdtemp(join(tmpdir(),'course-skill-'));
  const setupToken='skill-test-setup-token-minimum';
  let app;
@@ -21,6 +21,16 @@ test('downloaded course skill checks JSON and ZIP away from the repo and its out
   assert.equal(download.status,200);
   assert.equal(download.headers.get('content-type'),'application/zip');
   const files=unzipSync(new Uint8Array(await download.arrayBuffer()));
+  const pluginDownload=await fetch(origin+'/course-studio-codex-plugin.zip');
+  assert.equal(pluginDownload.status,200);
+  assert.equal(pluginDownload.headers.get('content-type'),'application/zip');
+  const plugin=unzipSync(new Uint8Array(await pluginDownload.arrayBuffer()));
+  const manifest=JSON.parse(strFromU8(plugin['.codex-plugin/plugin.json']));
+  assert.equal(manifest.name,'course-studio-course');
+  assert.equal(manifest.skills,'./skills/');
+  assert.equal(manifest.interface.displayName,'Course Studio');
+  assert.deepEqual(Object.keys(plugin).sort(),['.codex-plugin/plugin.json',...Object.keys(files).map(name=>'skills/'+name)].sort());
+  for(const [name,contents] of Object.entries(files))assert.deepEqual(plugin['skills/'+name],contents);
   const entry=name=>files['course-studio-course/'+name];
   assert.match(strFromU8(entry('SKILL.md')),/^---\nname: course-studio-course\n/);
   assert.deepEqual(Buffer.from(entry('references/course-studio-ai-guide.json')),await readFile(new URL('../public/course-studio-ai-guide.json',import.meta.url)));
