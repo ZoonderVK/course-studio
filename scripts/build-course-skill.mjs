@@ -21,7 +21,7 @@ const {outputFiles}=await build({
 files[`${skill}/scripts/check-course.mjs`]=outputFiles[0].contents;
 const manifest={
  name:skill,
- version:'1.1.0',
+ version:'1.2.0',
  description:'Create and validate importable Course Studio courses from your learning materials.',
  author:{name:'Course Studio'}
 };

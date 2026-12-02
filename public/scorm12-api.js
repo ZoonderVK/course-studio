@@ -4,6 +4,7 @@ const methods={
  GetErrorString:'LMSGetErrorString'
 };
 const coreFields={
+ 'cmi.learner_name':'cmi.core.student_name','cmi.learner_id':'cmi.core.student_id',
  'cmi.mode':'cmi.core.lesson_mode','cmi.entry':'cmi.core.entry',
  'cmi.location':'cmi.core.lesson_location','cmi.exit':'cmi.core.exit',
  'cmi.session_time':'cmi.core.session_time'

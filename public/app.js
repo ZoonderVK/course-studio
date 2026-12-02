@@ -1,3 +1,6 @@
+import {variableLibrary} from './course-variables-library.js';
+import {changeCourseVariable,courseVariableUses} from './course-variables-author.js';
+import {variableTypes,normalizeVariableName,maxCourseVariables} from './course-variables-model.js';
 import {courseButtonsEditor} from './course-buttons-author.js';
 import {applyCourseNonbreakingSpaces} from './course-typography.js';
 import {libraryHeading} from './library-layout.js';
@@ -305,7 +308,7 @@ function paintCanvas(){
    content[key]=plain;content.rich||={};content.rich[key]=doc;if(b.type==='tabs'&&/^items\.\d+\.title$/.test(path)){const label=document.querySelector('#canvas [data-block-id="'+id+'"] [data-tab-index="'+path.split('.')[1]+'"] .etp-tab-label');if(label)label.textContent=plain;}markChanged(group?id+':'+path:null);
    if(!group&&b.type==='text'&&state.blockId===b.id)document.querySelector('#properties')?.replaceChildren(propertiesPanel());
    const matching=document.querySelector('#properties [data-content-key="'+path+'"]');if(matching&&document.activeElement!==matching)matching.value=plain;
-  });inlineEditor.toolbar.append(historyControls());canvas.prepend(inlineEditor.toolbar);
+  },{variables:()=>c.variables||[]});inlineEditor.toolbar.append(historyControls());canvas.prepend(inlineEditor.toolbar);
   updateHistoryButtons();
   bindChapterDrag(longread,(source,target,placement)=>{if(reorderChapter(ch.blocks,source,target,placement)){markChanged();paintCanvas();toast('Порядок блоков изменён');}},{rowSelector:'.block-row',handleSelector:'.block-drag',idKey:'entityId',scrollElement:canvas});
  }
@@ -797,7 +800,7 @@ async function mutateLibraryAsset(asset,method,name){
 function renameLibraryAsset(asset){formDialog('Переименовать файл',form=>{const value={name:asset.name};form.append(field('Название файла',value.name,v=>value.name=v));return()=>value;},async value=>{if(!value.name.trim()||value.name.length>300)throw Error('Название: от 1 до 300 символов');await mutateLibraryAsset(asset,'PATCH',value.name.trim());},'Сохранить');}
 function deleteLibraryAsset(asset){const uses=mediaUsage(course(),'asset:'+asset.id).length;formDialog('Удалить файл из курса?',form=>{form.append(el('p',{},`«${asset.name}» используется ${uses} раз. Материал будет убран из всех этих мест, а сам файл удалён. Восстановить удалённый файл через отмену изменений нельзя.`));return()=>({});},()=>mutateLibraryAsset(asset,'DELETE'),'Удалить файл');}
 function replaceLibrarySource(src){const c=course(),meta=c.assets.find(a=>'asset:'+a.id===src),category=meta?.mime.startsWith('video/')?'video':meta&&!meta.mime.startsWith('image/')?'file':'image',file=el('input',{type:'file',...(category==='image'?{accept:'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg'}:category==='video'?{accept:'.mp4'}:{})});file.addEventListener('change',async()=>{if(!file.files[0])return;try{const asset=await (category==='image'?uploadImage(file.files[0],c):uploadMaterial(file.files[0],c,category==='video'));if(course()!==c)return;registerAsset(c,asset);for(const ch of c.chapters)for(const b of ch.blocks)if(b.type==='download'&&b.content.src===src){b.content.filename=asset.name;}const count=replaceMedia(c,src,'asset:'+asset.id);markChanged();render();toast(`Заменено в ${count} местах. Старый файл остаётся в библиотеке — его можно удалить, если он больше не нужен.`);}catch(e){report(e);}});file.click();}
-function materialTabs(tab){return el('div',{class:'asset-tabs',role:'tablist','aria-label':'Тип материалов'},...Object.entries({images:'Картинки',files:'Файлы',videos:'Видео',tests:'Тесты',search:'Поиск по курсу'}).map(([key,label])=>el('button',{type:'button',role:'tab','aria-selected':String(tab===key),class:'button '+(tab===key?'primary':'ghost'),onclick:()=>{state.assetTab=key;render();}},label)));}
+function materialTabs(tab){return el('div',{class:'asset-tabs',role:'tablist','aria-label':'Тип материалов'},...Object.entries({images:'Картинки',files:'Файлы',videos:'Видео',tests:'Тесты',variables:'Переменные',search:'Поиск по курсу'}).map(([key,label])=>el('button',{type:'button',role:'tab','aria-selected':String(tab===key),class:'button '+(tab===key?'primary':'ghost'),onclick:()=>{state.assetTab=key;render();}},label)));}
 function editLibraryTest(entry){
  const c=course(),found=findCourseTest(c,entry);if(!found){toast('Тест уже удалён');render();return;}let expected=JSON.stringify(found.block),sourceExpected=linkedSourceStamp(c,found.block);
  openTestEditor(found.block,{downloadFile:issueQuestionFile(c),course:c,theme:c.theme,location:entry.location,editable:editable(),field,selectField,button,mediaFields:(label,holder,change,key='src')=>mediaFields(label,holder,change,key,{localOnly:true}),stylePanel:(draft,change,refresh)=>el('div',{},el('div',{class:'panel-divider'}),el('h3',{},'Ширина блока'),widthFields(draft.style,c.theme,(k,v)=>{if(v===undefined)delete draft.style[k];else draft.style[k]=v;change();},true),el('h3',{},'Стиль блока'),styleFields(draft.style,c.theme,(k,v)=>{draft.style[k]=v;change();},true),button('Сбросить к теме',()=>{draft.style={};refresh();},'ghost')),onSave:async draft=>{
@@ -805,8 +808,51 @@ function editLibraryTest(entry){
  },onClose:()=>{if(course()===c)render();}});
 }
 function deleteLibraryTest(entry){const c=course();if(!editable()||!findCourseTest(c,entry))return;confirmAction('Удалить тест «'+entry.title+'»?',entry.location+'. Тест и его вопросы будут удалены из курса. Действие можно отменить через Ctrl+Z. Загруженные картинки останутся в библиотеке.','Удалить тест',()=>{if(course()!==c||!editable())return;if(removeCourseTest(c,entry)){if(state.blockId===entry.blockId)state.blockId=null;if(!c.chapters.some(ch=>ch.id===state.chapterId))state.chapterId=c.chapters[0]?.id||null;markChanged();render();toast('Тест удалён. Ctrl+Z — восстановить.');}});}
+function editCourseVariable(previous){
+ const doc=course();
+ if(!editable())return;
+ if(!previous&&(doc.variables?.length||0)>=maxCourseVariables)return toast('Максимум '+maxCourseVariables+' переменных на курс.');
+ formDialog(previous?'Изменить переменную':'Создать переменную',form=>{
+  let name=previous?.name||'',type=previous?.type||'text';
+  const values=el('div',{class:'variable-value-fields'});
+  function paintValue(){
+   const value=previous?.type===type?previous.value:'';
+   const label=type==='percent'?'Значение, %':'Значение';
+   const input=field(label,value,()=>{},type==='text'?{multiline:true,maxLength:4000}:type==='date'?{type:'date'}:{type:'number',step:'any',min:-1e12,max:1e12});
+   values.replaceChildren(input);
+   if(type==='currency')values.append(field('Код валюты',previous?.currency||'RUB',()=>{},{maxLength:3,placeholder:'RUB'}));
+  }
+  form.append(field('Имя переменной',name,value=>{name=value;},{maxLength:64,placeholder:'Например, Процент премии'}),
+   selectField('Тип значения',type,Object.entries(variableTypes),value=>{type=value;paintValue();}),values,
+   el('p',{class:'inline-help'},'Используйте буквы, цифры, пробелы, точку, дефис или подчёркивание. Имя начинается с буквы или подчёркивания.'));
+  paintValue();
+  return ()=>{
+   const [input,currency]=values.querySelectorAll('input,textarea');
+   const raw=input.value;
+   if(type!=='text'&&!raw)throw Error('Введите значение переменной.');
+   return {name:normalizeVariableName(name),type,value:type==='text'||type==='date'?raw:Number(raw),
+    ...(type==='currency'?{currency:currency.value.trim().toUpperCase()}:{})};
+  };
+ },item=>{
+  if(course()!==doc||!editable())throw Error('Курс уже изменился. Откройте настройки снова.');
+  const next=structuredClone(doc),original=previous?next.variables[doc.variables.indexOf(previous)]:undefined;
+  if(previous&&!original)throw Error('Переменная уже была изменена.');
+  changeCourseVariable(next,item,original);
+  const errors=validateCourse(next);if(errors.length)throw Error(errors[0].message);
+  state.record.course=next;markChanged();render();
+ });
+}
+function deleteCourseVariable(item,uses){
+ const doc=course();
+ if(uses.length)return toast('Переменная используется в курсе. Уберите её вставки перед удалением.');
+ confirmAction('Удалить переменную «'+item.name+'»?','Удаление можно отменить через Ctrl+Z.','Удалить',()=>{
+  if(course()!==doc||!editable())return;
+  if(courseVariableUses(doc,item.name).length)throw Error('Переменная используется в курсе.');
+  doc.variables=doc.variables.filter(value=>value!==item);markChanged();render();
+ });
+}
 function mediaLibraryPage(){
- const tab=state.assetTab||'images';if(tab==='search')return searchLibraryPage();if(tab==='tests')return testLibraryPage(course(),{tabs:materialTabs(tab),editable:editable(),onEdit:editLibraryTest,onDelete:deleteLibraryTest});const category=a=>a.mime?.startsWith('image/')?'images':a.mime?.startsWith('video/')?'videos':'files';
+ const tab=state.assetTab||'images';if(tab==='variables')return variableLibrary(course(),{tabs:materialTabs(tab),editable:editable(),button,onEdit:editCourseVariable,onDelete:deleteCourseVariable});if(tab==='search')return searchLibraryPage();if(tab==='tests')return testLibraryPage(course(),{tabs:materialTabs(tab),editable:editable(),onEdit:editLibraryTest,onDelete:deleteLibraryTest});const category=a=>a.mime?.startsWith('image/')?'images':a.mime?.startsWith('video/')?'videos':'files';
  const cleanup=button('Удалить неиспользуемые файлы',cleanupUnusedFiles,'danger library-cleanup','trash');cleanup.hidden=true;
  const c=course(),main=el('main',{class:'main studio-pilot media-library-page'}),summary=el('p',{class:'subtitle'},'Загружаем материалы…'),grid=el('div',{class:'media-library-grid'}),file=el('input',{type:'file',...(tab==='images'?{accept:'image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg'}:tab==='videos'?{accept:'.mp4,video/mp4'}:{}),hidden:''});
  file.addEventListener('change',async()=>{if(!file.files[0])return;try{const asset=await (tab==='images'?uploadImage(file.files[0],c):uploadMaterial(file.files[0],c,tab==='videos'));if(course()!==c)return;registerAsset(c,asset);markChanged();render();toast(asset.deduplicated?'Этот файл уже есть в библиотеке. Копия не создана.':'Материал добавлен в библиотеку.');}catch(e){report(e);}});

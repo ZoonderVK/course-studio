@@ -1,3 +1,5 @@
+import {transferChapterVariables} from './course-variables-author.js';
+import {validCourseVariables} from './course-variables-model.js';
 import {newCourseButton,validCourseButtons,remapButtonChapters} from './course-buttons-model.js';
 import {newSimulation,validSimulation,remapSimulationReferences} from './simulation-model.js';
 import {newTrainer,validTrainer,remapTrainer} from './trainer-model.js';
@@ -268,6 +270,7 @@ export function validateCourse(c) {
   if(!boundedText(c.description,10000))fail('description','Некорректное описание');
   if(!['single','chapters'].includes(c.mode))fail('mode','Допустимо single или chapters');
   if(c.tags!==undefined&&!validCourseTags(c.tags))fail('tags','Теги: уникальные названия от 1 до 60 символов');
+  if(c.variables!==undefined&&!validCourseVariables(c.variables))fail('variables','Проверьте имена, типы и значения переменных курса');
   if(c.exportSettings!==undefined&&!validExportSettings(c.exportSettings))fail('exportSettings','Проверьте настройки экспорта SCORM / HTML');
   if(c.protectText!==undefined&&typeof c.protectText!=='boolean')fail('protectText','Проверьте защиту текста от копирования');
   if(c.kind!==undefined&&!['course','dialogue-trainer','software-simulation'].includes(c.kind))fail('kind','Неизвестный тип проекта');
@@ -353,7 +356,7 @@ export function copyChapterToCourse(source,target,chapterId){
   if(block.type==='flip-cards')for(const card of block.content.cards){resetParts(card.front);resetParts(card.back);}
  }
  const copied=copyCourseDocument({...source,chapters:[chapter]}),fresh=copied.course.chapters[0],used=new Set(courseMediaEntries({chapters:[fresh]}).map(e=>e.holder[e.key]).filter(src=>src.startsWith('asset:')).map(src=>src.slice(6))),assets=copied.course.assets.filter(a=>used.has(a.id)),assetMap=new Map([...copied.assetMap].filter(([,id])=>used.has(id))),next=structuredClone(target);
- next.chapters.push(fresh);next.assets.push(...assets);
+ transferChapterVariables(source,next,fresh);next.chapters.push(fresh);next.assets.push(...assets);
  const errors=validateCourse(next);if(errors.length)throw Object.assign(new Error('Нельзя добавить главу в этот курс: '+errors[0].message),{status:422,details:errors});
  return {course:next,chapter:fresh,assetMap};
 }

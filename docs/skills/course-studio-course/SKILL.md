@@ -15,3 +15,5 @@ Read [the Course Studio contract](references/course-studio-ai-guide.json). Use i
 6. Deliver one final source file and tell the author to open **Мои курсы → Загрузить JSON / ZIP**. A Course Studio source ZIP is for importing into the editor. HTML and SCORM are created from the editor after import.
 
 When repairing an existing course, preserve its IDs, content, and internal references wherever the requested correction allows it. Change the fields indicated by validation or by the author. Work with a separate output file.
+
+For repeatable values requested in the brief, use the guide’s `variables` section. Define typed custom values in `course.variables` and preserve `{{Name}}` in both plain text and any matching rich runs. Use built-in keys directly. `LearnerName` and `LearnerId` are empty outside an LMS. Keep placeholders out of URLs, code, identifiers, and answer grading.

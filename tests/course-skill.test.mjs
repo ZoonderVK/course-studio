@@ -28,6 +28,7 @@ test('downloaded Codex and Claude Code plugin contains the standalone skill, whi
   const manifest=JSON.parse(strFromU8(plugin['.codex-plugin/plugin.json']));
   assert.equal(manifest.name,'course-studio-course');
   assert.equal(manifest.author.name,'Course Studio');
+  assert.equal(manifest.version,'1.2.0');
   assert.equal(manifest.skills,'./skills/');
   assert.equal(manifest.interface.displayName,'Course Studio');
   const claudeManifest=JSON.parse(strFromU8(plugin['.claude-plugin/plugin.json']));
@@ -59,6 +60,7 @@ test('downloaded Codex and Claude Code plugin contains the standalone skill, whi
   assert.ok(check('course.json'));
 
   const source=JSON.parse(strFromU8(entry('examples/course.json')));
+  assert.deepEqual(source.course.variables,[{name:'MaxSteps',type:'number',value:3}]);
   const id=crypto.randomUUID(),image=newBlock('image');
   image.content.src='asset:'+id;
   image.content.alt='Тестовое изображение';

@@ -1,6 +1,6 @@
 {
   "name": "course-studio",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -28,5 +28,5 @@
     "esbuild": "0.25.12",
     "mysql2": "3.24.6"
   },
-  "description": "Standalone course authoring with HTML and SCORM 2004 exports"
+  "description": "Standalone course authoring with HTML, SCORM 2004 and SCORM 1.2 exports"
 }
