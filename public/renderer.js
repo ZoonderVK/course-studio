@@ -230,7 +230,7 @@ export function renderBlock(block,theme,options={}){
   return node;
 }
 export function chapterNavigation(course,index){return {previous:index>0?course.chapters[index-1]:null,next:index<course.chapters.length-1?course.chapters[index+1]:null};}
-export function renderCover(course,{editing=false,onImageFile}={}){
+export function renderCover(course,{editing=true,onImageFile}={}){
  if(!course.cover?.src&&!(course.cover&&editing&&onImageFile))return null;
  const cover=el('section',{class:'course-cover cover-'+course.cover.layout+' cover-fit-'+(course.cover.imageFit||'contain'),'aria-label':'Обложка курса'});applyTheme(cover,course.theme);
  const image=el('div',{class:'cover-media'},courseImage({...course.cover,caption:''},{editing,onFile:authorImageFile({editing,onImageFile},course.cover)})),copy=el('div',{class:'cover-copy'},el('div',{class:'cover-kicker'},course.mode==='single'?'Лонгрид':'Курс'),el('h1',{},course.title),course.description?el('p',{},course.description):null);
