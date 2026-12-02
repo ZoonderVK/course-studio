@@ -137,3 +137,10 @@
 /* Offline author signature uses a single stable form. */
 .desktop-welcome{grid-template-columns:minmax(0,480px);justify-content:center;align-content:center;}
 .desktop-welcome .auth-form{width:100%;box-sizing:border-box;}
+
+@media(min-width:1200px){
+ .studio-pilot .export-format-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.course-buttons-editor{display:grid;gap:12px;min-width:0}
+.course-buttons-editor .item-editor{min-width:0}
+.course-buttons-editor summary{overflow-wrap:anywhere}
