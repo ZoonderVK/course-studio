@@ -36,7 +36,7 @@ function authorControl(text,label,action,extra={}){return el('button',{type:'but
 function nestedInsertion(item,beforeId,options){
  const menu=el('details',{class:'nested-insertion-menu'}),trigger=el('summary',{'aria-label':'Вставить фрагмент в это место'},'+'),choices=el('div',{class:'nested-insertion-choices',role:'group','aria-label':'Тип фрагмента'});
  for(const [kind,label]of Object.entries(partKinds))choices.append(authorControl(label,'Вставить: '+label,()=>{const part=insertAccordionPartBefore(item,kind,beforeId);if(part){options.onAccordionEdit?.();options.onAuthorSelect?.({itemId:item.id,partId:part.id});}},{...(item.parts.length>=200?{disabled:''}:{})}));
- menu.append(trigger,choices);menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();menu.open=false;trigger.focus();}});return el('div',{class:'nested-insertion-slot'},menu);
+ menu.append(trigger,choices);menu.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.open){e.preventDefault();e.stopPropagation();menu.open=false;trigger.focus();}});return el('div',{class:'nested-insertion-slot'},menu);
 }
 function calloutIcon(name){
  if(!['check-circle','alert-circle','alert-triangle'].includes(name))return calloutIcons[name]||'';
@@ -68,7 +68,25 @@ export function renderAccordionParts(item,index,options={}){
    const image=contentImage(part,options,prefix+'.'),row=el('div',{class:'accordion-media media-'+part.layout,'data-vertical-align':part.verticalAlign||'center'},image);
    if(part.layout!=='full')row.append(el('div',{class:'image-copy'},part.heading||options.editing?textElement('h3',part.heading||'',part.rich?.heading,prefix+'.heading',options.editing):null,textElement('div',part.body,part.rich?.body,path,options.editing)));wrapper.append(row);
   }
-  if(options.editing)wrapper.prepend(el('div',{class:'accordion-part-tools'},authorControl('⋮⋮','Перетащить фрагмент',null,{class:'accordion-author-button accordion-part-drag','aria-pressed':'false'}),el('span',{},partKinds[part.kind]),authorControl('⧉','Копировать фрагмент',()=>{const copy=duplicateAccordionPart(item,part.id);if(copy){options.onAccordionEdit?.();options.onAuthorSelect?.({itemId:item.id,partId:copy.id});}}),deleteControl('Удалить фрагмент',()=>{item.parts.splice(n,1);options.onAccordionEdit?.();})));
+  if(options.editing){
+   const tools=el('div',{class:'accordion-part-tools'},
+    authorControl('⋮⋮','Перетащить фрагмент',null,{class:'accordion-author-button accordion-part-drag','aria-pressed':'false'}),
+    el('span',{},partKinds[part.kind]));
+   if(options.onPartSettings){
+    for(const [offset,label,icon,placement]of [[-1,'Поднять фрагмент','↑','before'],[1,'Опустить фрагмент','↓','after']]){
+     const neighbor=item.parts[n+offset];
+     tools.append(authorControl(icon,label,()=>{
+      if(neighbor&&reorderChapter(item.parts,part.id,neighbor.id,placement))options.onAccordionEdit?.();
+     },{disabled:neighbor?undefined:''}));
+    }
+    tools.append(authorControl('⚙','Настроить фрагмент',()=>options.onPartSettings(part.id)));
+   }
+   tools.append(authorControl('⧉','Копировать фрагмент',()=>{
+    const copy=duplicateAccordionPart(item,part.id);
+    if(copy){options.onAccordionEdit?.();options.onAuthorSelect?.({itemId:item.id,partId:copy.id});}
+   }),deleteControl('Удалить фрагмент',()=>{item.parts.splice(n,1);options.onAccordionEdit?.();}));
+   wrapper.prepend(tools);
+  }
   content.append(wrapper);
  }
  if(options.editing){

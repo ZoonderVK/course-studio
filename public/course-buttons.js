@@ -23,7 +23,7 @@ function openHint(trigger,item,renderHint){
  close.focus();
 }
 
-export function renderCourseButtons(content,{theme,editing,course,chapterIndex,onNavigate,progress,onVisit,continued,renderHint}){
+export function renderCourseButtons(content,{theme,editing,course,chapterIndex,onNavigate,progress,onVisit,continued,renderHint,onEditHint}){
  const row=el('div',{class:'course-button-row'}),message=el('p',{class:'course-button-message',role:'status',hidden:''});
  const continuation=[];
  for(const item of content.buttons){
@@ -56,7 +56,7 @@ export function renderCourseButtons(content,{theme,editing,course,chapterIndex,o
   }else button.append(item.label);
   if(item.action==='continue')continuation.push(button);
   if(!isLink)button.addEventListener('click',()=>{
-   if(item.action==='hint'){openHint(button,item,renderHint);return;}
+   if(item.action==='hint'){if(editing&&onEditHint)onEditHint(item,button);else openHint(button,item,renderHint);return;}
    if(editing)return;
    if(item.action==='continue'){
     for(const alternative of continuation)alternative.hidden=true;
