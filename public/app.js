@@ -16,7 +16,7 @@ import {trainerEditor} from './trainer-author.js';
 import {renderTrainer} from './trainer-player.js';
 import {addDemoToTrainer} from './trainer-demo.js';
 import {configureLimits} from './client-config.js';
-import {openSourceImport} from './source-import-dialog.js?v=course-skill-plugin';
+import {openSourceImport} from './source-import-dialog.js?v=course-skill-plugin-1.1';
 import {restoreSource} from './source-import.js?v=nested-lists-55';
 import {parseEmbedInput,embedReferrers} from './embed-model.js';
 import {courseSearchPage,openSearchTextEditor} from './course-search.js?v=nested-lists-55';

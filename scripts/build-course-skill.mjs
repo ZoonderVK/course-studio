@@ -21,9 +21,12 @@ const {outputFiles}=await build({
 files[`${skill}/scripts/check-course.mjs`]=outputFiles[0].contents;
 const manifest={
  name:skill,
- version:'1.0.1',
+ version:'1.1.0',
  description:'Create and validate importable Course Studio courses from your learning materials.',
- author:{name:'Course Studio'},
+ author:{name:'Course Studio'}
+};
+const codexManifest={
+ ...manifest,
  skills:'./skills/',
  interface:{
   displayName:'Course Studio',
@@ -37,7 +40,8 @@ const manifest={
  }
 };
 const pluginFiles={
- '.codex-plugin/plugin.json':new TextEncoder().encode(JSON.stringify(manifest,null,2)+'\n'),
+ '.codex-plugin/plugin.json':new TextEncoder().encode(JSON.stringify(codexManifest,null,2)+'\n'),
+ '.claude-plugin/plugin.json':new TextEncoder().encode(JSON.stringify(manifest,null,2)+'\n'),
  'assets/logo.png':await readFile(resolve(root,'docs/skills',skill,'logo.png')),
  ...Object.fromEntries(Object.entries(files).map(([name,contents])=>['skills/'+name,contents]))
 };
@@ -46,4 +50,4 @@ await Promise.all([
  writeFile(resolve(root,'public/course-studio-course-skill.zip'),zipSync(files,zipOptions)),
  writeFile(resolve(root,'public/course-studio-codex-plugin.zip'),zipSync(pluginFiles,zipOptions))
 ]);
-console.log('Course Studio skill and Codex plugin packaged.');
+console.log('Course Studio skill and Codex / Claude Code plugin packaged.');

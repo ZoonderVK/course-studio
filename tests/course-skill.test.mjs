@@ -9,7 +9,7 @@ import {strFromU8,strToU8,unzipSync,zipSync} from '../public/vendor/fflate.js';
 import {createApp} from './helpers/mysql.mjs';
 import {loadConfig} from '../src/server/config.js';
 
-test('downloaded Codex plugin contains the course skill, which validates JSON and ZIP that import into Course Studio',async()=>{
+test('downloaded Codex and Claude Code plugin contains the standalone skill, which validates importable course files',async()=>{
  const folder=await mkdtemp(join(tmpdir(),'course-skill-'));
  const setupToken='skill-test-setup-token-minimum';
  let app;
@@ -30,6 +30,13 @@ test('downloaded Codex plugin contains the course skill, which validates JSON an
   assert.equal(manifest.author.name,'Course Studio');
   assert.equal(manifest.skills,'./skills/');
   assert.equal(manifest.interface.displayName,'Course Studio');
+  const claudeManifest=JSON.parse(strFromU8(plugin['.claude-plugin/plugin.json']));
+  assert.deepEqual(claudeManifest,{
+   name:manifest.name,
+   version:manifest.version,
+   description:manifest.description,
+   author:manifest.author
+  });
   for(const field of ['logo','composerIcon']){
    assert.equal(manifest.interface[field],'./assets/logo.png');
    const icon=Buffer.from(plugin[manifest.interface[field].slice(2)]);
@@ -37,7 +44,11 @@ test('downloaded Codex plugin contains the course skill, which validates JSON an
    assert.equal(icon.readUInt32BE(16),128);
    assert.equal(icon.readUInt32BE(20),128);
   }
-  assert.deepEqual(Object.keys(plugin).sort(),['.codex-plugin/plugin.json','assets/logo.png',...Object.keys(files).map(name=>'skills/'+name)].sort());
+  assert.deepEqual(Object.keys(plugin).sort(),[
+   '.claude-plugin/plugin.json','.codex-plugin/plugin.json','assets/logo.png',
+   ...Object.keys(files).map(name=>'skills/'+name)
+  ].sort());
+  assert.ok(Object.keys(files).every(name=>name.startsWith('course-studio-course/')));
   for(const [name,contents] of Object.entries(files))assert.deepEqual(plugin['skills/'+name],contents);
   const entry=name=>files['course-studio-course/'+name];
   assert.match(strFromU8(entry('SKILL.md')),/^---\nname: course-studio-course\n/);
