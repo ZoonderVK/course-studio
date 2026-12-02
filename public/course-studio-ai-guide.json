@@ -5,7 +5,7 @@
   "manualOnlyInstructions": "Software simulations are authored manually. Do not generate software-simulation blocks or projects.",
   "format": "course-studio-ai-instructions",
   "version": 1,
-  "constructorVersion": "1.5.3",
+  "constructorVersion": "1.5.4",
   "dialogueTrainers": {
     "block": "dialogue-trainer",
     "libraryKind": "dialogue-trainer",
