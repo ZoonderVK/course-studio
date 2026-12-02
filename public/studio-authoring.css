@@ -169,7 +169,7 @@
 }
 
 .course-button-hint.hint-author-editor{
- width:min(940px,calc(100% - 24px));padding:0;overflow:hidden;
+ width:min(1080px,calc(100% - 24px));height:min(740px,calc(100dvh - 24px));padding:0;overflow:hidden;
 }
 .hint-author-editor[open]{display:flex;flex-direction:column}
 .hint-author-heading{
@@ -181,19 +181,73 @@
 .hint-author-heading .field{margin:0}
 .hint-author-toolbar{flex:none}
 .hint-author-toolbar .rich-toolbar{position:static;margin:0;border-radius:0}
+.hint-author-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;flex:1;min-height:0}
 .hint-author-content{
  min-width:0;overflow:auto;overscroll-behavior:contain;padding:18px 22px 24px;
  font:var(--course-size)/var(--course-leading) var(--course-font)
 }
+.hint-author-settings{
+ min-width:0;overflow:auto;overscroll-behavior:contain;padding:18px 16px;
+ border-inline-start:1px solid var(--studio-line);background:var(--studio-surface);color:var(--studio-text);font:14px/1.5 system-ui
+}
+.hint-author-settings h3{margin:0 0 16px;font-size:15px}
+.hint-author-settings :is(.field,.input){min-width:0;max-width:100%}
+.hint-author-settings input[type=file]{width:100%}
+.hint-author-fields{overflow-wrap:anywhere}
+.hint-author-pane-controls{display:none}
 .hint-author-content .accordion-material{gap:8px}
 .hint-author-content .accordion-part-tools{color:var(--studio-secondary);gap:8px;flex-wrap:wrap}
+.hint-author-content .nested-author-target{outline:2px solid var(--studio-accent);outline-offset:3px}
 .hint-author-content .accordion-author-button:focus-visible,
 .hint-author-content .canvas-delete:focus-visible{outline:2px solid var(--studio-accent);outline-offset:2px}
 .hint-author-content .accordion-part :is([contenteditable=true],.table-scroll){min-width:0}
 @media(max-width:700px){
  .hint-author-heading,.hint-author-content{padding-inline:14px}
+ .hint-author-layout{grid-template-columns:minmax(0,1fr)}
+ .hint-author-layout[data-pane=settings] .hint-author-content,
+ .hint-author-layout[data-pane=content] .hint-author-settings{display:none}
+ .hint-author-settings{border-inline-start:0}
+ .hint-author-pane-controls{
+  display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid var(--studio-line);
+  background:var(--studio-surface)
+ }
+ .hint-author-pane-controls .button[aria-pressed=true]{color:var(--studio-accent-dark);background:var(--studio-subtle)}
  .hint-author-toolbar .rich-toolbar{flex-wrap:nowrap;overflow-x:auto;padding:8px}
  .hint-author-toolbar .rich-toolbar>*{flex-shrink:0}
  .hint-author-toolbar :is(.rich-toolbar-label,.rich-hint){display:none}
  .hint-author-content .accordion-author-button,.hint-author-content .canvas-delete{min-width:40px;min-height:40px}
+}
+
+.canvas-image-zone{position:relative;min-width:0}
+.canvas-image-choose,.canvas-image-replace{
+ font:600 13px/1.35 system-ui;color:var(--studio-accent-dark);background:var(--studio-surface);
+ border:1px solid var(--studio-line);cursor:pointer
+}
+.canvas-image-choose{
+ width:100%;min-height:112px;padding:12px 8px;opacity:1;border-style:dashed;
+ background:var(--studio-subtle);overflow-wrap:anywhere
+}
+.canvas-image-replace{
+ position:absolute;z-index:3;inset:8px auto auto 8px;min-height:36px;padding:6px 10px;
+ border-radius:8px;opacity:0
+}
+.canvas-image-zone:hover .canvas-image-replace,
+.canvas-image-zone:focus-within .canvas-image-replace,
+.canvas-image-zone.is-file-over .canvas-image-replace{opacity:1}
+.canvas-image-choose:hover,.canvas-image-zone.is-file-over{outline:2px dashed var(--studio-accent);outline-offset:-2px}
+.canvas-image-zone button:focus-visible{outline:2px solid var(--studio-accent);outline-offset:-2px}
+.canvas-image-zone button:disabled{cursor:wait}
+.canvas-image-status{
+ position:absolute;z-index:4;inset:auto 0 0;padding:6px 8px;
+ background:var(--studio-surface);color:var(--studio-text);font:13px/1.4 system-ui;overflow-wrap:anywhere;pointer-events:none
+}
+.canvas-image-status:empty{padding:0}
+.image-hero figure:has(.canvas-image-zone),.cover-media figure:has(.canvas-image-zone){position:relative;z-index:1}
+.image-hero .canvas-image-choose{min-height:280px}
+.image-hero:has(.canvas-image-zone) .image-hero-copy,.course-cover:has(.canvas-image-zone) .cover-copy{z-index:2}
+.image-hero:has(.canvas-image-zone) .image-hero-shade{z-index:1}
+.course-cover:has(.canvas-image-zone) .cover-copy{pointer-events:none}
+.check-canvas-image .canvas-image-choose{min-height:40px}
+@media(hover:none),(pointer:coarse){
+ .canvas-image-replace{opacity:1;min-height:44px}
 }

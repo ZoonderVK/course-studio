@@ -1,6 +1,6 @@
 import {inheritTextProtection} from './text-protection.js';
 import {el} from './dom.js?v=nested-lists-55';
-import {courseImage,openLightbox} from './media-viewer.js?v=nested-lists-55';
+import {authorImageFile,courseImage,openLightbox} from './media-viewer.js?v=nested-lists-55';
 import {newHotspot,hotspotIcons,fonts} from './core.js?v=nested-lists-55';
 import {deleteControl} from './author-controls.js?v=nested-lists-55';
 import {STUDY_OPEN_DELAY} from './study.js?v=nested-lists-55';
@@ -14,7 +14,7 @@ export function renderHotspots(content,options={},textElement){
  let addButton=null,frame=null,loaded=false,visible=options.editing||typeof IntersectionObserver!=='function',revealed=!!options.editing,adding=false,revealTimer=null,observer=null,resizeObserver=null,cleanup=null,ownedPopup=null,drag=null,suppressClick=false;
  const reveal=()=>{if(!loaded||!visible||revealed||revealTimer)return;revealTimer=setTimeout(()=>{revealTimer=null;if(!root.isConnected||!visible)return;revealed=true;frame?.classList.add('hotspots-revealed');observer?.disconnect();},HOTSPOT_REVEAL_DELAY);};
  const ready=()=>{loaded=true;if(addButton)addButton.disabled=!frame;frame?.classList.add('hotspots-loaded');resize();reveal();};
- const figure=courseImage({...content,caption:''},{editing:true,onReady:ready});frame=figure.querySelector('.image-loader');
+ const figure=courseImage({...content,caption:''},{editing:true,onReady:ready,onFile:authorImageFile(options,content)});frame=figure.querySelector('.image-loader');
  if(frame){frame.classList.add('hotspot-frame');if(revealed)frame.classList.add('hotspots-revealed');frame.setAttribute('tabindex',options.editing?'0':'-1');frame.setAttribute('aria-label',options.editing?'Изображение с буллитами. Добавьте точку и нажмите на изображение.':content.alt||'Изображение с буллитами');}
  function resize(){if(!frame)return;const rect=frame.getBoundingClientRect();frame.style.setProperty('--hotspot-size',hotspotMarkerSize(content.points,rect.width,rect.height)+'px');}
  function changed(){options.onHotspotEdit?.();}
