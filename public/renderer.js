@@ -1,3 +1,5 @@
+import {renderCourseButtons} from './course-buttons.js';
+import {hasContinueButton} from './course-buttons-model.js';
 import {renderSimulation} from './simulation-player.js';
 import {renderTrainer} from './trainer-player.js';
 import {richRun} from './rich-interactions.js?v=nested-lists-55';
@@ -169,6 +171,7 @@ export const renderers={
  callout:(c,o={})=>el('div',{class:'callout-content'},c.icon==='none'?null:el('span',{class:'callout-icon','aria-hidden':'true'},calloutIcon(c.icon||'sparkle')),el('div',{},textElement('h3',c.heading,c.rich?.heading,o.pathPrefix?o.pathPrefix+'.heading':'heading',o.editing),textElement('div',c.body,c.rich?.body,o.pathPrefix?o.pathPrefix+'.body':'body',o.editing))),
  image:imageWithText,
  accordion,
+ button:(c,o)=>renderCourseButtons(c,{...o,renderHint:hint=>renderAccordionParts(hint,0,{...o,editing:false})}),
   code:(c,o={})=>{
     let completed=false;const channel=crypto.randomUUID(),external=document.documentElement.dataset.codeRuntime==='external';
     const frame=el('iframe',{class:'code-frame',title:'Пользовательский HTML-блок',sandbox:'allow-scripts',...(external?{src:'/sandbox.html?v=nested-lists-55'}:{srcdoc:sandboxSource()}),style:{height:(c.height||300)+'px'}});
@@ -192,12 +195,21 @@ export function renderBlock(block,theme,options={}){
   if(block.type==='video')renderOptions={...renderOptions,videoState:study.media(block),onVideoState:value=>{if(study.setMedia(block,value))options.onStudyChange?.();}};
   if(['tabs','accordion','flip-cards'].includes(block.type))renderOptions={...renderOptions,resumeIndex:study.lastVisited(block)};
   if(block.type==='steps')renderOptions={...renderOptions,stepsPosition:study.stepsPosition(block),visited:study.status(block).visited,onStepsPosition:value=>{study.setStepsPosition(block,value);options.onStudyChange?.();},onVisit:index=>{study.visit(block,index);options.onStudyChange?.();}};
-  if(block.required){
+  if(block.type==='button'){
+   renderOptions={...renderOptions,continued:hasContinueButton(block.content)&&study.status(block).complete,onVisit:()=>{
+    if(!study.visit(block,0).complete)return;
+    options.onStudyChange?.();options.onStudyComplete?.();
+    node.hidden=!node.querySelector('.course-action-button:not([hidden])');
+   }};
+  }
+  if(block.required&&block.type!=='button'){
    const status=options.chapterCredited?{...study.status(block),complete:true,visited:new Set(Array.from({length:study.status(block).total},(_,i)=>i))}:study.status(block),progress=el('span',{class:'study-progress','aria-live':'polite'},block.type==='steps'?(status.complete?'Маршрут завершён':'Маршрут не завершён'):`${status.visited.size} / ${status.total} просмотрено`);
    node.append(el('div',{class:'study-label'},el('span',{},options.chapterCredited?'Материал зачтён входным тестированием. Можно изучать свободно.':block.type==='steps'?'Пройдите маршрут и нажмите кнопку завершения обучения внутри блока.':block.type==='software-simulation'?'Завершите симуляцию'+(block.content.mode==='practice'?' с проходным баллом':'')+', чтобы продолжить':block.type==='dialogue-trainer'?'Наберите проходной балл и завершите диалог, чтобы продолжить':'Обязательный для изучения блок, изучите весь материал в нем, чтобы продолжить'),options.editing?el('span',{class:'study-progress'},'В редакторе продолжение открыто'):progress));
    renderOptions={...renderOptions,required:!options.chapterCredited&&!options.unrestricted,visited:status.visited,onVisit:index=>{const result=study.visit(block,index);progress.textContent=block.type==='steps'?(result.complete?'Маршрут завершён':'Маршрут не завершён'):`${result.visited.size} / ${result.total} просмотрено`;options.onStudyChange?.();if(result.complete)options.onStudyComplete?.();}};
   }
-  node.append(renderer?renderer(block.content,renderOptions):el('p',{},'Этот тип блока пока не поддерживается проигрывателем.'));return node;
+  node.append(renderer?renderer(block.content,renderOptions):el('p',{},'Этот тип блока пока не поддерживается проигрывателем.'));
+  if(block.type==='button'&&!options.editing&&!node.querySelector('.course-action-button'))node.hidden=true;
+  return node;
 }
 export function chapterNavigation(course,index){return {previous:index>0?course.chapters[index-1]:null,next:index<course.chapters.length-1?course.chapters[index+1]:null};}
 export function renderCover(course,{editing=true}={}){
@@ -219,12 +231,17 @@ export function renderChapter(course,chapter,{onNavigate,studySession=createStud
   for(let i=start;i<chapter.blocks.length;i++){
    const block=chapter.blocks[i],locked=!progress?.accessUnlocked&&!progress?.isCredited(index)&&studySession.isRequired(block)&&!studySession.status(block).complete;
    let revealTimer=null,lock,continuation;
-   const node=renderBlock(block,course.theme,{course,progress,chapterIndex:index,onComplete,unrestricted:!!progress?.accessUnlocked,isCourseFinished:()=>!!progress?.finished,chapterCredited:!!progress?.isCredited(index),isChapterCredited:()=>!!progress?.isCredited(index),studySession,onStudyChange:changed,onStudyComplete:()=>{
+   const node=renderBlock(block,course.theme,{course,progress,onNavigate,chapterIndex:index,onComplete,unrestricted:!!progress?.accessUnlocked,isCourseFinished:()=>!!progress?.finished,chapterCredited:!!progress?.isCredited(index),isChapterCredited:()=>!!progress?.isCredited(index),studySession,onStudyChange:changed,onStudyComplete:()=>{
     if(!locked||revealTimer!==null)return;
-    revealTimer=setTimeout(()=>{if(!page.isConnected)return;lock.remove();continuation.hidden=false;appendFrom(i+1,continuation);continuation.classList.add('study-reveal');},STUDY_REVEAL_DELAY);
+    revealTimer=setTimeout(()=>{if(!page.isConnected)return;lock.remove();continuation.hidden=false;appendFrom(i+1,continuation);continuation.classList.add('study-reveal');
+     if(block.type==='button'){
+      continuation.tabIndex=-1;
+      continuation.focus({preventScroll:true});
+     }
+    },block.type==='button'?0:STUDY_REVEAL_DELAY);
    }});target.append(node);
    if(locked){
-    lock=el('div',{class:'study-lock',role:'status'},['check-test','final-test'].includes(block.type)?'Пройдите проверочный тест выше, чтобы открыть продолжение.':block.type==='steps'?'Завершите маршрут кнопкой «Продолжить обучение» внутри блока выше.':'Продолжение откроется после изучения всего материала блока выше.'),continuation=el('div',{class:'study-continuation',hidden:''});target.append(lock,continuation);return;
+    lock=el('div',{class:'study-lock',role:'status'},['check-test','final-test'].includes(block.type)?'Пройдите проверочный тест выше, чтобы открыть продолжение.':block.type==='steps'?'Завершите маршрут кнопкой «Продолжить обучение» внутри блока выше.':'Продолжение откроется после изучения всего материала блока выше.'),continuation=el('div',{class:'study-continuation',hidden:''});if(block.type!=='button')target.append(lock);target.append(continuation);return;
    }
   }
   const footer=el('div',{class:'chapter-actions'});footers.push(footer);paintFooter(footer);target.append(footer);

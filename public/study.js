@@ -1,3 +1,4 @@
+import {hasContinueButton} from './course-buttons-model.js';
 import {simulationState,simulationResult} from './simulation-model.js';
 import {trainerState,trainerResult} from './trainer-model.js';
 import {restoreEntryEvidence,collectEntryEvidence} from './entry-assessment.js';
@@ -28,7 +29,7 @@ export function createStudySession(){
   quiz(block){return record(block).quiz;},
   entryEvidence(block){const r=record(block);r.entryEvidence=collectEntryEvidence(block.content,r.quiz,r.entryEvidence);return structuredClone(r.entryEvidence);},
   setQuiz(block,value){const r=record(block);r.quiz=value;r.entryEvidence=collectEntryEvidence(block.content,value,r.entryEvidence);},
-  isRequired(block){return ['check-test','final-test'].includes(block.type)||block.required===true&&supportsRequired(blockRegistry.get(block.type));}
+  isRequired(block){if(block.type==='button')return hasContinueButton(block.content);return ['check-test','final-test'].includes(block.type)||block.required===true&&supportsRequired(blockRegistry.get(block.type));}
  };
 }
 export const STUDY_OPEN_DELAY=350;

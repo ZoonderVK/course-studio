@@ -1,8 +1,10 @@
+import {variablePicker} from './course-variables-library.js';
+import {variableToken} from './course-variables-model.js';
 import {richParagraphNodes,supportsRichLists} from './rich-text.js';
 import {attachRichTooltips,shortcutLabel,shortcutAction} from './rich-toolbar.js?v=nested-lists-55';
 import {el,textElement} from './renderer.js?v=nested-lists-55';
 import {readRichDOM,richPlainText,readRichSelection,applyRichMark,safeRichLink,selectedRichRuns,alignRichParagraphs,nonbreakingRichSpaces,colorHex,formatRichParagraphs,moveRichParagraphs,toggleRichList} from './rich-model.js?v=nested-lists-55';
-export function attachInlineEditor(canvas,onChange){
+export function attachInlineEditor(canvas,onChange,{variables}={}){
  let active=null,range=null,commandActive=false,editingDialog=null;const alignmentButtons=new Map(),colorInputs=new Map(),listButtons=new Map();let paragraphSelect,sizeSelect;
  const toolbar=el('div',{class:'rich-toolbar',role:'toolbar','aria-label':'Форматирование текста'}),label=el('span',{class:'rich-toolbar-label'},'Выделите текст в блоке');toolbar.append(label);
  const remember=()=>{const selection=document.getSelection();if(!selection?.rangeCount)return;const r=selection.getRangeAt(0),node=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentElement,field=node?.closest?.('[contenteditable="true"][data-rich-path]');if(field&&canvas.contains(field)&&field.contains(selection.anchorNode)&&field.contains(selection.focusNode)){active=field;range=r.cloneRange();label.textContent='Форматирование';const anchor=selection.anchorNode===field?(field.children[Math.min(selection.anchorOffset,field.children.length-1)]||field):selection.anchorNode.nodeType===1?selection.anchorNode:selection.anchorNode.parentElement,paragraph=anchor?.closest?.('[data-rich-type],p,h1,h2,h3,li,[data-rich-path]'),value=paragraph?getComputedStyle(paragraph).textAlign:'left';for(const [align,button]of alignmentButtons)button.setAttribute('aria-pressed',String(align===(value==='start'?'left':value)));for(const [kind,button]of listButtons){button.disabled=!supportsRichLists(field.tagName);button.setAttribute('aria-pressed',String(paragraph?.closest('.rich-list')?.localName===kind));}if(paragraphSelect)paragraphSelect.value=paragraph?.getAttribute('data-rich-type')||(/^H[123]$/.test(paragraph?.tagName)?paragraph.tagName.toLowerCase():'p');if(sizeSelect){const size=paragraph?.style.fontSize;sizeSelect.value=size?parseInt(size,10):'';}const computed=anchor?getComputedStyle(anchor):null;for(const [cmd,input]of colorInputs){const color=colorHex(cmd==='foreColor'?computed?.color:computed?.backgroundColor);input.value=color||(cmd==='foreColor'?'#7560d3':'#fff0a8');}}};
@@ -62,6 +64,20 @@ export function attachInlineEditor(canvas,onChange){
   const key=shortcutLabel(value),control=el('button',{type:'button',class:'rich-command rich-align',title:title+' ('+key+')','data-tooltip':title,'data-shortcut':key,'aria-label':title,'aria-pressed':String(value==='left'),onpointerdown:e=>e.preventDefault(),onclick:()=>alignment(value)},svg);alignmentButtons.set(value,control);toolbar.append(control);
  }
  toolbar.append(el('button',{type:'button',class:'rich-command rich-nbsp',title:'Расставить неразрывные пробелы','data-tooltip':'Расставить неразрывные пробелы','aria-label':'Расставить неразрывные пробелы',onpointerdown:e=>e.preventDefault(),onclick:()=>transformText(nonbreakingRichSpaces,{wholeIfCollapsed:true})},'НБП'));
+ if(variables)toolbar.append(el('button',{
+  type:'button',class:'rich-command rich-variable-command','aria-label':'Вставить переменную','data-tooltip':'Вставить переменную',
+  'aria-haspopup':'dialog',onpointerdown:event=>event.preventDefault(),onclick:()=>{
+   remember();
+   if(!active?.isConnected||!range){label.textContent='Поставьте курсор в текст блока';return;}
+   const field=active,bookmark=range.cloneRange();
+   const picker=variablePicker(variables(),name=>{
+    if(!field.isConnected)return;
+    active=field;range=bookmark;command('insertText',variableToken(name));
+   });
+   editingDialog=picker;
+   picker.addEventListener('close',()=>{if(editingDialog===picker)editingDialog=null;},{once:true});
+  }
+ },'{{x}}'));
  for(const [key,text,title]of [['link','↗','Ссылка'],['note','i','Уточнение']])toolbar.append(el('button',{type:'button',class:'rich-command',title:title+(shortcutLabel(key)?' ('+shortcutLabel(key)+')':''),'data-tooltip':title,'data-shortcut':shortcutLabel(key),'aria-label':title,onpointerdown:event=>event.preventDefault(),onclick:()=>customMark(key,title)},text));
  toolbar.append(el('button',{type:'button',class:'rich-command',title:'Скрытый текст','aria-label':'Скрытый текст',onpointerdown:event=>event.preventDefault(),onclick:spoiler},'▧'));
  for(const [cmd,text,title]of [['bold','B','Жирный'],['italic','I','Курсив'],['underline','U','Подчёркнутый'],['strikeThrough','S','Зачёркнутый'],['subscript','x₂','Подстрочный'],['superscript','x²','Надстрочный'],['removeFormat','Tx','Очистить форматирование']])toolbar.append(el('button',{type:'button',class:'rich-command rich-'+cmd,title:title+(shortcutLabel(cmd)?' ('+shortcutLabel(cmd)+')':''),'data-tooltip':title,'data-shortcut':shortcutLabel(cmd),'aria-label':title,onpointerdown:e=>e.preventDefault(),onclick:()=>command(cmd)},text));

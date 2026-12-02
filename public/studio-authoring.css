@@ -137,3 +137,33 @@
 /* Offline author signature uses a single stable form. */
 .desktop-welcome{grid-template-columns:minmax(0,480px);justify-content:center;align-content:center;}
 .desktop-welcome .auth-form{width:100%;box-sizing:border-box;}
+
+@media(min-width:1200px){
+ .studio-pilot .export-format-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.course-buttons-editor{display:grid;gap:12px;min-width:0}
+.course-buttons-editor .item-editor{min-width:0}
+.course-buttons-editor summary{overflow-wrap:anywhere}
+
+.variable-library-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.variable-section{min-width:0;margin:0}
+.variable-section:first-child{grid-column:1/-1}
+.variable-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--studio-line)}
+.variable-summary{min-width:0;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.variable-library code,.variable-choice code{max-width:100%;overflow-wrap:anywhere;border-radius:6px;padding:2px 6px;background:var(--studio-subtle);color:var(--studio-accent-dark)}
+.variable-value{width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+.variable-summary .asset-usage{width:100%}
+.variable-type{font-size:.875em;color:var(--studio-secondary)}
+.rich-toolbar .rich-variable-command{min-width:42px;width:auto;padding-inline:5px;font:inherit;font-weight:650}
+.variable-picker{width:min(460px,calc(100% - 24px));max-width:calc(100% - 24px)}
+.variable-picker-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.variable-picker-heading h2{margin:0;font-size:1.15rem}
+.variable-picker-options{max-height:min(56dvh,460px);overflow:auto;margin-top:10px}
+.variable-picker-options h3{margin:12px 0 6px;color:var(--studio-secondary);font-size:.875rem}
+.variable-choice{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:8px;border:0;border-radius:8px;background:transparent;color:inherit;text-align:left;overflow-wrap:anywhere}
+.variable-choice:hover,.variable-choice:focus-visible{background:var(--studio-subtle)}
+@media(max-width:720px){
+ .variable-library-body{grid-template-columns:1fr}
+ .variable-row{flex-wrap:wrap}
+ .variable-choice{align-items:flex-start;flex-direction:column}
+}
