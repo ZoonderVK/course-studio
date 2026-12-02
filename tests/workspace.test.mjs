@@ -41,7 +41,7 @@ test('independent desktop processes share sources without accounts, preserve med
   const stored=(await b.call('/courses/'+id)).data;assert.equal(stored.revision,2);assert.ok(['Правки Анны','Правки Бориса'].includes(stored.course.title));
   assert.equal((await b.call('/courses/'+id,{method:'PUT',body:{course:stale,revision:2},headers:{Origin:'https://evil.example'}})).status,403);
   const ticket=(await b.call('/courses/'+id+'/export-link',{method:'POST',body:{format:'source-zip'}})).data,archive=await b.call(ticket.path.slice(4));assert.equal(archive.status,200);const zip=unzipSync(archive.data);assert.deepEqual(Buffer.from(zip['media/'+asset.id+'.png']),png);
-  for(const format of ['html','scorm2004']){const t=await b.call('/courses/'+id+'/package-link',{method:'POST',body:{format,revision:2}});assert.equal(t.status,201,JSON.stringify(t.data));const out=await b.call(t.data.path.slice(4));assert.equal(out.status,200);assert.ok(Object.keys(unzipSync(out.data)).length>2);}
+  for(const format of ['html','scorm2004','scorm12']){const t=await b.call('/courses/'+id+'/package-link',{method:'POST',body:{format,revision:2}});assert.equal(t.status,201,JSON.stringify(t.data));const out=await b.call(t.data.path.slice(4));assert.equal(out.status,200);assert.ok(Object.keys(unzipSync(out.data)).length>2);}
   await a.stop({closePipe:true});a=null;await b.stop();b=null;
   // No other workstation is left running; C rebuilds its disposable local index.
   c=await launch(folder,join(root,'PC-C'));await c.call('/session');await c.call('/author-name',{method:'PUT',body:{name:'Вера'}});const restored=(await c.call('/courses/'+id)).data;assert.equal(restored.revision,2);assert.equal(restored.course.id,id);assert.deepEqual((await c.call('/assets/'+asset.id)).data,png);

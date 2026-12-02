@@ -1,0 +1,5 @@
+SCORM 1.2 Content Packaging schemas (ADL and IMS Global Learning Consortium).
+Original notices are retained in the schemas. The copies are distributed by
+Adapt Learning at https://github.com/adaptlearning/adapt-contrib-spoor/tree/master/scorm/1.2.
+For current XML Schema validators, the XML namespace declaration and the
+metadata extension wildcard were adjusted without changing the course manifest vocabulary.

@@ -2749,6 +2749,255 @@
                       "pattern": "^[a-f0-9-]{36}$"
                     },
                     "type": {
+                      "const": "button"
+                    },
+                    "version": {
+                      "const": 1
+                    },
+                    "content": {
+                      "type": "object",
+                      "properties": {
+                        "buttons": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9-]{36}$"
+                              },
+                              "label": {
+                                "type": "string",
+                                "maxLength": 200,
+                                "pattern": "\\S"
+                              },
+                              "action": {
+                                "enum": [
+                                  "continue",
+                                  "hint",
+                                  "chapter",
+                                  "link"
+                                ]
+                              },
+                              "url": {
+                                "type": "string",
+                                "anyOf": [
+                                  {
+                                    "const": ""
+                                  },
+                                  {
+                                    "format": "uri",
+                                    "pattern": "^https://"
+                                  }
+                                ],
+                                "maxLength": 2000
+                              },
+                              "chapterId": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "const": ""
+                                  }
+                                ]
+                              },
+                              "image": {
+                                "type": "string",
+                                "anyOf": [
+                                  {
+                                    "const": ""
+                                  },
+                                  {
+                                    "pattern": "^asset:[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "format": "uri",
+                                    "pattern": "^https://"
+                                  }
+                                ]
+                              },
+                              "hoverImage": {
+                                "type": "string",
+                                "anyOf": [
+                                  {
+                                    "const": ""
+                                  },
+                                  {
+                                    "pattern": "^asset:[a-f0-9-]{36}$"
+                                  },
+                                  {
+                                    "format": "uri",
+                                    "pattern": "^https://"
+                                  }
+                                ]
+                              },
+                              "appearance": {
+                                "type": "object",
+                                "properties": {
+                                  "background": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$"
+                                      },
+                                      {
+                                        "const": ""
+                                      }
+                                    ]
+                                  },
+                                  "text": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$"
+                                      },
+                                      {
+                                        "const": ""
+                                      }
+                                    ]
+                                  },
+                                  "radius": {
+                                    "anyOf": [
+                                      {
+                                        "type": "null"
+                                      },
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 80
+                                      }
+                                    ]
+                                  },
+                                  "shadow": {
+                                    "enum": [
+                                      "theme",
+                                      "none",
+                                      "soft",
+                                      "bold"
+                                    ]
+                                  },
+                                  "hoverBackground": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$"
+                                      },
+                                      {
+                                        "const": ""
+                                      }
+                                    ]
+                                  },
+                                  "hoverText": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^#[0-9a-fA-F]{6}$"
+                                      },
+                                      {
+                                        "const": ""
+                                      }
+                                    ]
+                                  },
+                                  "hoverEffect": {
+                                    "enum": [
+                                      "none",
+                                      "lift",
+                                      "glow"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "background",
+                                  "text",
+                                  "radius",
+                                  "shadow",
+                                  "hoverBackground",
+                                  "hoverText",
+                                  "hoverEffect"
+                                ]
+                              },
+                              "hint": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "body": {
+                                    "type": "string",
+                                    "maxLength": 100000
+                                  },
+                                  "parts": {
+                                    "type": "array",
+                                    "items": {
+                                      "$ref": "#/$defs/part"
+                                    },
+                                    "minItems": 0,
+                                    "maxItems": 200
+                                  },
+                                  "rich": {
+                                    "type": "object",
+                                    "properties": {
+                                      "body": {
+                                        "$ref": "#/$defs/rich"
+                                      }
+                                    },
+                                    "required": [],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "body",
+                                  "parts"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "label",
+                              "action",
+                              "url",
+                              "chapterId",
+                              "image",
+                              "hoverImage",
+                              "appearance",
+                              "hint"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 20
+                        }
+                      },
+                      "required": [
+                        "buttons"
+                      ]
+                    },
+                    "style": {
+                      "$ref": "#/$defs/style"
+                    },
+                    "required": {
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "type",
+                    "version",
+                    "content",
+                    "style"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9-]{36}$"
+                    },
+                    "type": {
                       "const": "table"
                     },
                     "version": {
@@ -5442,6 +5691,7 @@
         "format": {
           "enum": [
             "scorm2004",
+            "scorm12",
             "html"
           ]
         },
