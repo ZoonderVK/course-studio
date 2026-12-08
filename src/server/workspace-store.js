@@ -1,8 +1,6 @@
 import {DatabaseSync} from 'node:sqlite';
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {mkdir,mkdtemp,open,readFile,rename,rm,unlink,rmdir,readdir} from 'node:fs/promises';
-import {createReadStream} from 'node:fs';
-import {createInterface} from 'node:readline';
 import {join} from 'node:path';
 import {hostname,tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
@@ -10,12 +8,12 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {runMigrations} from './migrations.js';
 import {sqliteSql} from './sqlite-store.js';
 import {assertLocalSqlite} from './windows-storage.js';
-import {transferTables,fileDigest,quoted} from './database-transfer.js';
+import {transferTables,fileDigest,jsonlLines,quoted} from './database-transfer.js';
 
 const tables=new Map(transferTables.map(t=>[t.name,t])),idPattern=/^[a-f0-9-]{36}$/;
 const error=(status,message)=>Object.assign(Error(message),{status});
 async function durableFile(file,text){const f=await open(file,'wx',0o600);try{await f.writeFile(text);await f.sync();}finally{await f.close();}}
-async function* lines(file){const stream=createReadStream(file),reader=createInterface({input:stream,crlfDelay:Infinity});try{for await(const line of reader)yield JSON.parse(line);}finally{reader.close();stream.destroy();}}
+async function* lines(file){for await(const line of jsonlLines(file))yield JSON.parse(line);}
 
 // No SQLite file is ever opened on the share. SQLite is a disposable local
 // projection of immutable, row-based commits. A single atomic HEAD replacement

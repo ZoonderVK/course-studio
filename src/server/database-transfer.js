@@ -1,6 +1,5 @@
 import {createHash} from 'node:crypto';
 import {createReadStream} from 'node:fs';
-import {createInterface} from 'node:readline';
 // Order respects foreign keys; text is LONGTEXT, preserving authored JSON bytes.
 export const transferTables=[
  {name:'users',columns:['id','email','name','password_hash','role','created_at'],keys:['id']},
@@ -30,6 +29,16 @@ export async function insertRow(db,t,row){
  if(!row||typeof row!=='object'||t.columns.some(k=>!Object.hasOwn(row,k))||Object.keys(row).some(k=>!t.columns.includes(k)))throw Error('Invalid backup row in '+t.name);
  await db.run('INSERT INTO '+quoted(t.name)+'('+t.columns.map(quoted).join(',')+') VALUES('+t.columns.map(()=>'?').join(',')+')',...t.columns.map(k=>row[k]));
 }
-export async function* backupRows(file){const input=createReadStream(file),lines=createInterface({input,crlfDelay:Infinity});try{for await(const line of lines){if(line)yield JSON.parse(line);}}finally{lines.close();input.destroy();}}
+export async function* jsonlLines(file){
+ // U+2028 and U+2029 are valid inside JSON strings. Only LF ends a record.
+ let remainder='';
+ for await(const chunk of createReadStream(file,{encoding:'utf8'})){
+  const rows=(remainder+chunk).split('\n');
+  remainder=rows.pop();
+  for(const row of rows)yield row.endsWith('\r')?row.slice(0,-1):row;
+ }
+ if(remainder)yield remainder;
+}
+export async function* backupRows(file){for await(const line of jsonlLines(file))if(line)yield JSON.parse(line);}
 export function sameDigests(a,b){return transferTables.every(t=>a[t.name]?.count===b[t.name]?.count&&a[t.name]?.sha256===b[t.name]?.sha256);}
 export async function fileDigest(path){const h=createHash('sha256');let size=0;for await(const bytes of createReadStream(path)){h.update(bytes);size+=bytes.length;}return {sha256:h.digest('hex'),size};}

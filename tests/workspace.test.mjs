@@ -56,6 +56,35 @@ test('independent desktop processes share sources without accounts, preserve med
  }finally{await a?.stop();await b?.stop();await c?.stop();await rm(folder,{recursive:true,force:true});await rm(root,{recursive:true,force:true});}
 });
 
+test('workspace reopens saved courses with Unicode line and paragraph separators',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'workspace-jsonl-'));
+ const config={workspaceDir:join(root,'source'),tempDir:join(root,'local')};
+ const author=randomUUID(),course=newCourse('Проверка журнала'),at=new Date().toISOString();
+ course.description='Первая строка\u2028Вторая строка\u2029Следующий абзац';
+ course.chapters[0].blocks=Array.from({length:8},()=>{
+  const block=newBlock('text');
+  block.content.body='Ж'.repeat(5000)+course.description;
+  return block;
+ });
+ const document=JSON.stringify(course);
+ let db;
+ try{
+  db=await openWorkspaceStore(config);
+  await db.transaction(async()=>{
+   await db.run('INSERT INTO users VALUES(?,?,?,?,?,?)',author,'test@example.org','Автор','unused','admin',at);
+   await db.run('INSERT INTO courses VALUES(?,?,?,?,?)',course.id,author,1,document,at);
+   await db.run('INSERT INTO revisions VALUES(?,?,?,?,?)',course.id,1,document,author,at);
+  });
+  const headPath=join(config.workspaceDir,'.course-studio','HEAD.json');
+  const head=await readFile(headPath,'utf8');
+  await db.close();
+  db=await openWorkspaceStore(config);
+  assert.equal((await db.get('SELECT document FROM courses WHERE id=?',course.id)).document,document);
+  assert.equal((await db.get('SELECT document FROM revisions WHERE course_id=?',course.id)).document,document);
+  assert.equal(await readFile(headPath,'utf8'),head);
+ }finally{await db?.close();await rm(root,{recursive:true,force:true});}
+});
+
 test('file commits are atomic, rollback together, ignore orphans, and never steal a stale network lock',async()=>{
  const root=await mkdtemp(join(tmpdir(),'workspace-atomic-')),c={workspaceDir:join(root,'share'),tempDir:join(root,'local'),workspaceLockTimeout:60};let a,b;
  try{a=await openWorkspaceStore(c);b=await openWorkspaceStore(c);
@@ -70,7 +99,7 @@ test('file commits are atomic, rollback together, ignore orphans, and never stea
 
 test('old SQLite imports exact course IDs, nested JSON, revisions and BLOB media without modifying the source',async()=>{
  const root=await mkdtemp(join(tmpdir(),'workspace-legacy-'));let app;
- try{const source=join(root,'share','data','studio.sqlite');await mkdir(join(root,'share','data'),{recursive:true});const raw=new DatabaseSync(source);runMigrations(raw);const user=randomUUID(),asset=randomUUID(),doc=newCourse('Старый курс'),accordion=newBlock('accordion'),at=new Date().toISOString(),png=Buffer.from('89504e470d0a1a0a','hex');accordion.content.items[0].parts=[{kind:'image',src:'asset:'+asset,alt:'Фото',caption:''}];doc.chapters[0].blocks=[accordion];doc.assets=[{id:asset,name:'Old.png',mime:'image/png'}];raw.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(user,'old@example.org','Автор','old-hash','admin',at);raw.prepare('INSERT INTO courses VALUES(?,?,?,?,?)').run(doc.id,user,12,JSON.stringify(doc),at);raw.prepare('INSERT INTO revisions VALUES(?,?,?,?,?)').run(doc.id,12,JSON.stringify(doc),user,at);raw.prepare('INSERT INTO legacy_assets VALUES(?,?,?,?,?)').run(asset,doc.id,'Old.png','image/png',png);raw.close();const before=await fileDigest(source),c=loadConfig({DB_ENGINE:'sqlite',STUDIO_MODE:'desktop',WORKSPACE_DIR:join(root,'share'),DB_FILE:join(root,'local','studio.sqlite'),MEDIA_DIR:join(root,'share','media'),TEMP_DIR:join(root,'local','tmp'),BACKUP_DIR:join(root,'backup')});c.authorProfile={id:randomUUID(),name:'Новый автор'};c.legacyConfig={dbEngine:'sqlite',dbFile:source,mediaDir:join(root,'share','data','media')};app=await createApp({config:c});
+ try{const source=join(root,'share','data','studio.sqlite');await mkdir(join(root,'share','data'),{recursive:true});const raw=new DatabaseSync(source);runMigrations(raw);const user=randomUUID(),asset=randomUUID(),doc=newCourse('Старый курс'),accordion=newBlock('accordion'),at=new Date().toISOString(),png=Buffer.from('89504e470d0a1a0a','hex');doc.description='Первая строка\u2028Вторая строка\u2029Следующий абзац';accordion.content.items[0].parts=[{kind:'image',src:'asset:'+asset,alt:'Фото',caption:''}];doc.chapters[0].blocks=[accordion];doc.assets=[{id:asset,name:'Old.png',mime:'image/png'}];raw.prepare('INSERT INTO users VALUES(?,?,?,?,?,?)').run(user,'old@example.org','Автор','old-hash','admin',at);raw.prepare('INSERT INTO courses VALUES(?,?,?,?,?)').run(doc.id,user,12,JSON.stringify(doc),at);raw.prepare('INSERT INTO revisions VALUES(?,?,?,?,?)').run(doc.id,12,JSON.stringify(doc),user,at);raw.prepare('INSERT INTO legacy_assets VALUES(?,?,?,?,?)').run(asset,doc.id,'Old.png','image/png',png);raw.close();const before=await fileDigest(source),c=loadConfig({DB_ENGINE:'sqlite',STUDIO_MODE:'desktop',WORKSPACE_DIR:join(root,'share'),DB_FILE:join(root,'local','studio.sqlite'),MEDIA_DIR:join(root,'share','media'),TEMP_DIR:join(root,'local','tmp'),BACKUP_DIR:join(root,'backup')});c.authorProfile={id:randomUUID(),name:'Новый автор'};c.legacyConfig={dbEngine:'sqlite',dbFile:source,mediaDir:join(root,'share','data','media')};app=await createApp({config:c});
   const row=await app.db.get('SELECT * FROM courses WHERE id=?',doc.id);assert.equal(row.revision,12);assert.equal(row.document,JSON.stringify(doc));assert.equal((await app.db.get('SELECT document FROM revisions WHERE course_id=?',doc.id)).document,JSON.stringify(doc));const a=await app.db.get('SELECT * FROM assets WHERE id=?',asset);assert.deepEqual(await readFile(join(c.mediaDir,a.storage_key)),png);assert.deepEqual(await fileDigest(source),before);assert.equal((await app.db.get('SELECT password_hash FROM users WHERE id=?',user)).password_hash,'!offline-no-password');const backup=await createBackup(c,{db:app.db});assert.equal(JSON.parse(await readFile(join(backup,'backup.json'),'utf8')).backend,'sqlite');const target=join(root,'restored'),rc=loadConfig({DB_ENGINE:'sqlite',STUDIO_MODE:'desktop',DB_FILE:join(target,'studio.sqlite')});await restoreBackup(backup,target,{config:rc});await assert.rejects(()=>restoreBackup(backup,join(root,'server-restore'),{config:loadConfig({DB_ENGINE:'sqlite',DB_FILE:join(root,'server-restore','studio.sqlite')})}),/without passwords/);const recovered=new DatabaseSync(rc.dbFile,{readOnly:true});try{assert.equal(recovered.prepare('SELECT document FROM courses WHERE id=?').get(doc.id).document,JSON.stringify(doc));assert.equal(recovered.prepare('SELECT revision FROM courses WHERE id=?').get(doc.id).revision,12);}finally{recovered.close();}
  }finally{if(app){await new Promise(r=>app.server.close(r));await app.closed();}await rm(root,{recursive:true,force:true});}
 });
