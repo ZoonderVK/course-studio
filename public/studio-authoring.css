@@ -281,6 +281,8 @@
 .studio-pilot .asset-card-access{margin-top:auto;gap:4px;padding:8px 12px}
 .asset-card-access .button{display:inline-flex;align-items:center;text-decoration:none}
 .asset-card-access .button svg{width:16px;height:16px;flex:0 0 16px}
-.media-library-card:not([data-media-category=images]) .asset-card-image{height:88px}
+.media-library-page .asset-tabs>.primary{background:var(--studio-subtle);color:var(--studio-accent-dark);box-shadow:none}
+.media-library-card:not([data-media-category=images]) .asset-card-image{height:64px;background:var(--studio-bg)}
+.media-library-card:not([data-media-category=images]) .document-badge{background:transparent;color:var(--studio-secondary)}
 .media-library-card .document-badge svg{width:28px;height:28px}
 .asset-preview-video{display:block;width:100%;max-height:70dvh;background:var(--studio-text)}

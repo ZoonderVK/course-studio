@@ -972,10 +972,13 @@ function mediaLibraryPage(){
   return el('div',{class:'asset-card-actions asset-card-access'},open,saveLink);
  }
  function assetCard(asset,src,external=false){
-  const type=category(asset),uses=mediaUsage(c,src),card=el('article',{class:'media-library-card','data-media-category':type}),details=el('details',{class:'asset-usage','data-ui-key':'asset-usage:'+src},el('summary',{},uses.length+' использований'),el('ul',{},...uses.map(entry=>el('li',{},usageName(c,entry)))));
-  card.append(el('div',{class:'asset-card-image'},type==='images'?courseImage({src,alt:asset.name,caption:''}):el('div',{class:'document-badge'},type==='videos'?icon('play'):fileBadge(asset.name))),
+  const type=category(asset),uses=mediaUsage(c,src),card=el('article',{class:'media-library-card','data-media-category':type});
+  const details=uses.length?el('details',{class:'asset-usage','data-ui-key':'asset-usage:'+src},
+   el('summary',{},uses.length+' использований'),el('ul',{},...uses.map(entry=>el('li',{},usageName(c,entry))))):el('p',{class:'asset-file-meta'},'Не используется');
+  card.append(el('div',{class:'asset-card-image'},type==='images'?courseImage({src,alt:asset.name,caption:''}):el('div',{class:'document-badge'},icon(type==='videos'?'play':'file'))),
    el('div',{class:'asset-card-body'},el('h3',{title:asset.name},asset.name),el('div',{class:'asset-file-meta'},external?'Внешний источник':(type==='images'?asset.mime.replace('image/','').toUpperCase():type==='videos'?'MP4':fileBadge(asset.name))+' · '+fileSize(asset.size||0)),details),assetActions(asset,src,external));
-  if(editable()&&!(external&&type==='videos'))card.append(el('div',{class:'asset-card-actions'},button('Заменить везде',()=>replaceLibrarySource(src),'ghost','image'),...(external?[button('Убрать из курса',()=>{replaceMedia(c,src,'');markChanged();render();},'ghost','trash')]:[ib('edit','Переименовать файл',()=>renameLibraryAsset(asset)),ib('trash','Удалить файл',()=>deleteLibraryAsset(asset))])));
+  if(editable()&&!(external&&type==='videos'))card.append(el('div',{class:'asset-card-actions'},
+   ib('image','Заменить во всём курсе',()=>replaceLibrarySource(src)),...(external?[button('Убрать из курса',()=>{replaceMedia(c,src,'');markChanged();render();},'ghost','trash')]:[ib('edit','Переименовать файл',()=>renameLibraryAsset(asset)),ib('trash','Удалить файл',()=>deleteLibraryAsset(asset))])));
   return card;
  }
  libraryAssets(c).then(assets=>{if(!grid.isConnected||course()!==c)return;const external=[...new Set(courseMediaEntries(c).filter(e=>{const m=e.path.match(/^chapters\.(\d+)\.blocks\.(\d+)\./);return !m||!['video','download'].includes(c.chapters[Number(m[1])].blocks[Number(m[2])].type);}).map(e=>e.holder[e.key]).filter(src=>src.startsWith('https:')))];const externalVideos=new Map();
