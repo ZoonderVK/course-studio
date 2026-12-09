@@ -19,19 +19,19 @@ export function renderCheckCanvas(c,{onCheckEdit=()=>{},onCheckImage=()=>{},onIm
  const photo=(holder,label)=>el('div',{class:'check-canvas-image'},courseImage({src:holder.image,alt:label,caption:''},imageOptions(holder,'image')),
   holder.image?button('×','Убрать '+label,()=>{holder.image='';onCheckEdit();}):null);
  root.append(el('div',{class:'check-eyebrow'},el('span',{},assessmentKind==='final'?'ИТОГОВЫЙ ТЕСТ':c.testKind==='entry'?'ВХОДНОЙ ТЕСТ':'ПРОВЕРОЧНЫЙ ТЕСТ'),el('span',{},`${c.questions.length} вопросов · порог ${c.passPercent}%`)),text('h2',c,'title','title','Название теста'),text('div',c,'intro','intro','Вступление к тесту'),el('p',{class:'check-hint'},`Нужно ответить верно минимум на ${requiredCorrect(c)} из ${questionCount(c)} вопросов. Отметьте верные ответы и редактируйте текст прямо здесь.`));
- if(c.showCover&&(c.cover||onImageFile))root.append(courseImage({src:c.cover,alt:'Обложка теста',caption:''},imageOptions(c,'cover')));
+ if(c.showCover&&c.cover)root.append(courseImage({src:c.cover,alt:'Обложка теста',caption:''},imageOptions(c,'cover')));
  const questions=el('div',{class:'check-canvas-questions check-author-questions'});root.append(questions);
  c.questions.forEach((q,i)=>{const prefix=`questions.${i}`,card=el('article',{class:'check-canvas-question','data-question-id':q.id}),type=el('select',{class:'check-type-select','aria-label':`Тип вопроса ${i+1}`},...[...questionTypes].map(([id,t])=>el('option',{value:id},t.label)));type.value=q.type;
   type.addEventListener('change',()=>{setQuestionType(q,type.value,course);onCheckEdit();});
   const commands=menu(`Меню вопроса ${i+1}`, [['Копировать вопрос',()=>{if(copyQuestion(c,i))onCheckEdit();},c.questions.length>=100],['Вставить картинку в вопрос',()=>onCheckImage(q)],['Удалить вопрос',()=>{if(deleteQuestion(c,i))onCheckEdit();},c.questions.length<=1]]);
   if(q.source){const origin=course&&sourceQuestion(course,q);card.append(el('div',{class:'question-origin'},'↔ '+(origin?origin.chapter.title+' → '+origin.block.content.title:'Связанный вопрос')+' · общий вопрос'));}if(c.bankEnabled&&c.pins.includes(q.id))card.append(el('div',{class:'question-pin-label'},'Закреплён · позиция '+(c.pins.indexOf(q.id)+1)));
-  card.append(el('div',{class:'check-question-tools'},el('strong',{},`Вопрос ${i+1}`),type,arrows(c.questions,i,`вопрос ${i+1}`),commands),text('h3',q,'prompt',prefix+'.prompt',`Текст вопроса ${i+1}`));if(q.image||onImageFile)card.append(photo(q,'картинку вопроса'));
-  if(isExercise(q))card.append(renderExerciseAuthor(q,prefix,{text,button,menu,photo,arrows,onCheckEdit,onCheckImage,onImageFile}));else{
+  card.append(el('div',{class:'check-question-tools'},el('strong',{},`Вопрос ${i+1}`),type,arrows(c.questions,i,`вопрос ${i+1}`),commands),text('h3',q,'prompt',prefix+'.prompt',`Текст вопроса ${i+1}`));if(q.image)card.append(photo(q,'картинку вопроса'));
+  if(isExercise(q))card.append(renderExerciseAuthor(q,prefix,{text,button,menu,photo,arrows,onCheckEdit,onCheckImage}));else{
   const answers=el('div',{class:'check-canvas-answers'});card.append(answers);
   q.options.forEach((o,j)=>{const correct=el('input',{type:q.type==='single'?'radio':'checkbox',name:'answer-key-'+instance+'-'+q.id,'aria-label':`Верный ответ ${j+1} вопроса ${i+1}`});correct.checked=o.correct;
    correct.addEventListener('change',()=>{if(q.type==='single')q.options.forEach(x=>x.correct=x.id===o.id);else{if(!correct.checked&&q.options.filter(x=>x.correct).length===1){correct.checked=true;return;}o.correct=correct.checked;}onCheckEdit();});
    const answer=el('div',{class:'check-canvas-answer'+(o.correct?' is-key':''),'data-answer-id':o.id},el('label',{class:'check-answer-key',title:'Отметить правильный ответ'},correct,el('span',{},String(j+1))),text('div',o,'body',prefix+`.options.${j}.body`,`Текст ответа ${j+1} вопроса ${i+1}`),el('div',{class:'check-answer-tools'},arrows(q.options,j,`ответ ${j+1} вопроса ${i+1}`),menu(`Меню ответа ${j+1} вопроса ${i+1}`, [['Копировать ответ',()=>{if(copyAnswer(q,j))onCheckEdit();},q.options.length>=20],['Вставить фото в ответ',()=>onCheckImage(o)],['Удалить ответ',()=>{if(deleteAnswer(q,j))onCheckEdit();},q.options.length<=2]])));
-   if(o.image||onImageFile)answer.append(photo(o,'фото ответа'));answers.append(answer);
+   if(o.image)answer.append(photo(o,'фото ответа'));answers.append(answer);
   });
   card.append(button('+ Добавить ответ','Добавить ответ в вопрос '+(i+1),()=>{q.options.push({id:crypto.randomUUID(),body:'Новый вариант',image:'',correct:false});onCheckEdit();},q.options.length>=20));
   }

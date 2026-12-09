@@ -251,3 +251,36 @@
 @media(hover:none),(pointer:coarse){
  .canvas-image-replace{opacity:1;min-height:44px}
 }
+
+/* Desktop editor panels share the available height below the toolbars. */
+@media(min-width:801px){
+ .studio-content-shell{display:flex;flex-direction:column;height:100dvh;min-height:0}
+ .studio-content-shell>.topbar,.studio-content-shell>.editor-toolbar,.studio-content-shell>.conflict-bar{flex:none}
+ .studio-content-shell>.edit-layout{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);animation:none}
+ .studio-content-shell .edit-layout>.chapter-rail{padding-top:0}
+ .chapter-rail>.rail-label{position:sticky;top:0;z-index:1;margin:0;padding:16px 8px 8px;background:var(--studio-surface)}
+ .studio-content-shell .edit-layout>.chapter-rail,
+ .studio-content-shell .edit-layout>.canvas,
+ .studio-content-shell .edit-layout>.properties{min-height:0;max-height:none;overflow:auto;overscroll-behavior:contain}
+}
+@media(min-width:801px) and (max-width:1150px){
+ .studio-content-shell>.edit-layout{grid-template-rows:auto minmax(0,1fr)}
+}
+@media(min-width:801px) and (prefers-reduced-motion:no-preference){
+ .shell{transition:grid-template-columns 220ms var(--studio-ease)}
+ .sidebar-toggle>.studio-icon{transition:transform 220ms var(--studio-ease)}
+}
+.rail-label{margin:0 8px 12px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
+.rail-chapter{font-size:12px}
+.studio-content-shell .chapter-heading-edit .course-eyebrow{letter-spacing:0;text-transform:none;color:var(--studio-secondary);margin-bottom:12px}
+.studio-content-shell .chapter-heading-edit{padding-bottom:20px}
+.studio-content-shell .canvas>.rich-toolbar{background:var(--studio-surface);backdrop-filter:none}
+.studio-content-shell .block-editor-controls>span{display:none}
+.studio-content-shell .block-editor-controls>.canvas-delete{margin-inline-start:auto}
+.studio-inspector .field[hidden]{display:none}
+.studio-pilot .asset-card-access{margin-top:auto;gap:4px;padding:8px 12px}
+.asset-card-access .button{display:inline-flex;align-items:center;text-decoration:none}
+.asset-card-access .button svg{width:16px;height:16px;flex:0 0 16px}
+.media-library-card:not([data-media-category=images]) .asset-card-image{height:88px}
+.media-library-card .document-badge svg{width:28px;height:28px}
+.asset-preview-video{display:block;width:100%;max-height:70dvh;background:var(--studio-text)}

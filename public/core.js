@@ -171,8 +171,8 @@ export function duplicateFlipCard(content,index){
  for(const side of [copy.front,copy.back]){side.id=uid();for(const part of side.parts||[])part.id=uid();}
  content.cards.splice(index+1,0,copy);return true;
 }
-registerBlock({type:'flip-cards',label:'Флип-карты',icon:'⇄',group:'Интерактив',interactive:true,studyUnits:c=>c.cards.length*2,defaults:()=>({columns:2,height:360,cards:[newFlipCard(),newFlipCard()]}),fields:[{kind:'flipCards'}],validate:c=>{
- if(!c||![1,2,3,4].includes(c.columns)||!Number.isInteger(c.height)||c.height<200||c.height>900||!Array.isArray(c.cards)||c.cards.length<1||c.cards.length>100)return false;
+registerBlock({type:'flip-cards',label:'Флип-карты',icon:'⇄',group:'Интерактив',interactive:true,studyUnits:c=>c.cards.length*2,defaults:()=>({columns:2,height:360,heightMode:'auto',cards:[newFlipCard(),newFlipCard()]}),fields:[{kind:'flipCards'}],validate:c=>{
+ if(!c||![1,2,3,4].includes(c.columns)||!Number.isInteger(c.height)||c.height<200||c.height>900||(c.heightMode!==undefined&&!['auto','fixed'].includes(c.heightMode))||!Array.isArray(c.cards)||c.cards.length<1||c.cards.length>100)return false;
  const ids=new Set();for(const card of c.cards){if(!card||!blockRegistry.get('accordion').validate({items:[card.front,card.back]}))return false;for(const node of [card,card.front,card.back,...(card.front.parts||[]),...(card.back.parts||[])]){if(typeof node.id!=='string'||!/^[a-f0-9-]{36}$/.test(node.id)||ids.has(node.id))return false;ids.add(node.id);}}
  return true;
 },render:'flipCards'});

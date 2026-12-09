@@ -74,6 +74,22 @@ test('end-to-end authoring infrastructure',async t=>{
  });
  await t.test('named theme presets persist and remain private to their owner',()=>verifyThemePresets({request:request,newCourse,viewer}));
  await t.test('downloaded source reimports and public shares remain read-only; cleanup retains used files',()=>verifySharingExportsCleanup({request:request,newCourse,newBlock,viewer}));
+ await t.test('library document previews keep course permissions and restrict inline types',async()=>{
+  async function material(name,raw){
+   const uploaded=await request('/courses/'+courseId+'/assets',{method:'POST',raw:Buffer.from(raw),headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(name)}});
+   assert.equal(uploaded.status,201);
+   return '/assets/'+uploaded.data.id;
+  }
+  const pdf=await material('Памятка.pdf','%PDF-1.7\n'),text=await material('Заметка.txt','Учебная заметка'),file=await material('Документ.docx','Office fixture');
+  for(const [path,type]of [[pdf,'application/pdf'],[text,'text/plain; charset=utf-8']]){
+   const preview=await request(path+'?preview=1',{session:viewer});
+   assert.equal(preview.status,200);assert.equal(preview.headers.get('content-type'),type);
+   assert.equal(preview.headers.get('content-disposition'),null);
+   assert.equal((await request(path+'?preview=1',{session:outsider})).status,404);
+   assert.match((await request(path,{session:viewer})).headers.get('content-disposition'),/^attachment/);
+  }
+  assert.match((await request(file+'?preview=1',{session:viewer})).headers.get('content-disposition'),/^attachment/);
+ });
  await t.test('design assets roundtrip and seven-day archive hides, protects and restores courses',()=>verifyArchiveAndDesign({request:request,newCourse,newBlock,viewer}));
  await t.test('flip cards save both composite sides, remap shared images and render in public viewing',()=>verifyFlipCards({request:request,newCourse,newBlock}));
  await t.test('photo rows, 20-slide required carousel and card choices survive source import and sharing',()=>verifyPhotoBlocks({request:request,newCourse,newBlock}));

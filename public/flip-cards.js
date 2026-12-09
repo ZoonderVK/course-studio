@@ -6,7 +6,7 @@ const authorSides=new WeakMap();
 export const FLIP_STUDY_DELAY=850;
 
 export function renderFlipCards(content,options,renderParts,textElement){
- const grid=el('div',{class:'flip-cards-grid',style:{'--flip-columns':Math.min(content.columns,content.cards.length),'--flip-height':content.height+'px'}}),visited=new Set(options.visited||[]),states=[];
+ const grid=el('div',{class:'flip-cards-grid','data-height-mode':content.heightMode||'fixed',style:{'--flip-columns':Math.min(content.columns,content.cards.length),'--flip-height':content.height+'px'}}),visited=new Set(options.visited||[]),states=[];
  const saved=options.editing?(authorSides.get(content)||new Set()):new Set();
  content.cards.forEach((card,index)=>{
   const root=el('article',{class:'flip-card','data-item-id':card.id,'aria-label':'Карточка '+(index+1)}),inner=el('div',{class:'flip-card-inner'}),seen=el('span',{class:'flip-card-seen','aria-live':'polite'});
