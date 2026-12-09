@@ -183,7 +183,15 @@ export async function createApp(options={}) {
       const am=path.match(/^\/api\/assets\/([a-f0-9-]{36})$/);
       if(am&&['GET','HEAD'].includes(method)){
         const a=(await db.get('SELECT * FROM assets WHERE id=?',am[1]));if(!a||!await courseAccess(db,a.course_id,user))throw httpError(404,'Материал не найден');
-        await serveMedia(req,res,a,media,{...svgHeaders(a.mime),...(a.mime==='application/octet-stream'?{'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(a.name)}:{}),'Cache-Control':'private, max-age=300'});return;
+        const document=a.mime==='application/octet-stream';
+        const preview=document&&url.searchParams.get('preview')==='1'
+          ?/\.pdf$/i.test(a.name)?'application/pdf':/\.(txt|csv|log|md|json)$/i.test(a.name)?'text/plain; charset=utf-8':null
+          :null;
+        await serveMedia(req,res,a,media,{
+          ...svgHeaders(a.mime),...(preview?{'Content-Type':preview}:{}),
+          ...(document&&!preview?{'Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(a.name)}:{}),
+          'Cache-Control':'private, max-age=300'
+        });return;
       }
       const embeddedDialogue=path.match(/^\/api\/courses\/([a-f0-9-]{36})\/dialogues\/([a-f0-9-]{36})$/);
       if(embeddedDialogue&&method==='POST'){

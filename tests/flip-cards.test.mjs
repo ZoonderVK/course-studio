@@ -76,7 +76,10 @@ test('actual editor panel renders both side editors, nested media and saveable c
  const insertions=[];
  const panel=new Function(...names,code+';return flipCardsEditor;')(...values)(b);
  const inputs=find(panel,n=>n.tagName==='INPUT'),paths=inputs.map(n=>n.dataset.contentKey).filter(Boolean);assert.ok(paths.includes('cards.0.front.parts.0.body'));assert.ok(paths.includes('cards.0.back.parts.0.body'));assert.equal(paths.includes('cards.0.back.title'),false);
- inputs[0].change('3');inputs[1].change(420);assert.equal(b.content.columns,3);assert.equal(b.content.height,420);find(panel,n=>n.tagName==='BUTTON'&&n.textContent==='Добавить карточку')[0].click();assert.equal(b.content.cards.length,3);assert.deepEqual(insertions,[b.content.cards[2].id]);assert.deepEqual(validateCourse({...c,chapters:[{...c.chapters[0],blocks:[b]}]}),[]);
+ assert.equal(b.content.heightMode,'auto');assert.equal(inputs[2].parentNode.hidden,true);
+ inputs[0].change('3');inputs[1].change('fixed');assert.equal(inputs[2].parentNode.hidden,false);
+ inputs[2].change(420);assert.equal(b.content.columns,3);assert.equal(b.content.height,420);
+ inputs[1].change('auto');assert.equal(inputs[2].parentNode.hidden,true);assert.equal(b.content.height,420);find(panel,n=>n.tagName==='BUTTON'&&n.textContent==='Добавить карточку')[0].click();assert.equal(b.content.cards.length,3);assert.deepEqual(insertions,[b.content.cards[2].id]);assert.deepEqual(validateCourse({...c,chapters:[{...c.chapters[0],blocks:[b]}]}),[]);
 });
 test('image renderer readiness starts mandatory face credit after the image actually loads',async t=>{
  const body=fakeDOM(t);t.mock.timers.enable({apis:['setTimeout']});const c=newCourse(),b=newBlock('flip-cards');b.content.cards=[b.content.cards[0]];b.required=true;const image=newAccordionPart('image');image.src='https://example.org/schema.png';b.content.cards[0].front.parts.push(image);

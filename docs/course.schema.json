@@ -1933,6 +1933,12 @@
                           "minimum": 200,
                           "maximum": 900
                         },
+                        "heightMode": {
+                          "enum": [
+                            "auto",
+                            "fixed"
+                          ]
+                        },
                         "cards": {
                           "type": "array",
                           "items": {
