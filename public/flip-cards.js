@@ -33,6 +33,8 @@ export function renderFlipCards(content,options,renderParts,textElement){
   }
   for(const [n,key]of ['front','back'].entries()){
    const side=card[key],prefix=`cards.${index}.${key}`,body=el('div',{class:'flip-card-body',tabindex:'0','aria-label':n?'Содержимое обратной стороны':'Содержимое лицевой стороны'});
+   const legacyLabel=n?'Обратная сторона':'Лицевая сторона';
+   if(side.title&&(side.title!==legacyLabel||side.rich?.title?.length))body.append(textElement('h3',side.title,side.rich?.title,prefix+'.title',options.editing));
    body.append(renderParts(side,index,{...options,partsPath:prefix,onReady:()=>state.arm()}));
    const toggle=el('button',{type:'button',class:'flip-card-toggle','aria-label':n?'Показать лицевую сторону':'Перевернуть карточку',onclick:event=>{event.stopPropagation();flip(true);}},el('span',{'aria-hidden':'true'},'⟳'),el('span',{},n?'нажми, чтобы вернуться':'нажми, чтобы перевернуть'));
    const face=el('div',{class:'flip-card-face flip-card-'+key},body,toggle);state.bodies.push(body);state.faces.push(face);inner.append(face);

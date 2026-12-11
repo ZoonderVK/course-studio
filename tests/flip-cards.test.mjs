@@ -59,6 +59,19 @@ test('author faces retain the edited side and provide rich paths, reorder handle
  assert.equal(find(node,n=>n.attributes['data-rich-path']==='cards.0.back.title').length,0);const text=find(node,n=>n.attributes['data-rich-path']==='cards.0.back.parts.0.body')[0];assert.equal(text.attributes.contenteditable,'true');assert.ok(byClass(node,'accordion-part-drag').length);assert.equal(byClass(node,'flip-card-drag').length,2);
  byClass(node,'flip-card-toggle')[0].listeners.click[0]({stopPropagation(){}});node=renderBlock(b,c.theme,options);assert.equal(byClass(node,'flip-card')[0].classList.contains('is-flipped'),true);find(node,n=>n.attributes['aria-label']==='Копировать карточку с обеими сторонами')[0].click();assert.equal(changes,1);assert.equal(b.content.cards.length,3);assert.deepEqual(validateCourse({...c,chapters:[{...c.chapters[0],blocks:[b]}]}),[]);
 });
+test('imported title-only faces display on the canvas and in the player',t=>{
+ fakeDOM(t);const course=newCourse(),block=newBlock('flip-cards'),card=block.content.cards[0];
+ Object.assign(card.front,{title:'Bfl-s1 / Cfl-s1',body:'',parts:[]});
+ Object.assign(card.back,{title:'',body:'',parts:[{...newAccordionPart('text'),body:'Европейская классификация'}]});
+ delete block.content.heightMode;course.chapters[0].blocks=[block];
+ const restored=JSON.parse(JSON.stringify(course));assert.deepEqual(validateCourse(restored),[]);
+ for(const editing of [false,true]){
+  const node=renderBlock(restored.chapters[0].blocks[0],restored.theme,{editing});
+  assert.equal(byClass(node,'flip-card-front')[0].querySelector('h3').textContent,card.front.title);
+  assert.match(byClass(node,'flip-card-back')[0].textContent,/Европейская классификация/);
+ }
+});
+
 test('required faces cannot be credited while images load or the browser tab is hidden',async t=>{
  const body=fakeDOM(t);t.mock.timers.enable({apis:['setTimeout']});const c=newCourse(),b=newBlock('flip-cards');b.content.cards=[b.content.cards[0]];b.required=true;
  const study=createStudySession(),node=renderBlock(b,c.theme,{studySession:study});body.append(node);await Promise.resolve();t.mock.timers.tick(FLIP_STUDY_DELAY);
@@ -75,7 +88,7 @@ test('actual editor panel renders both side editors, nested media and saveable c
  const values=[{},()=>el('button'),el,field,(label,value,choices,change)=>field(label,value,change),button,(icon,label,click)=>button(label,click),()=>c,noop,noop,noop,noop,()=>el('div'),()=>el('div'),partKinds,newAccordionPart,newFlipCard,duplicateFlipCard,calloutPresets,calloutIcons,id=>insertions.push(id)];
  const insertions=[];
  const panel=new Function(...names,code+';return flipCardsEditor;')(...values)(b);
- const inputs=find(panel,n=>n.tagName==='INPUT'),paths=inputs.map(n=>n.dataset.contentKey).filter(Boolean);assert.ok(paths.includes('cards.0.front.parts.0.body'));assert.ok(paths.includes('cards.0.back.parts.0.body'));assert.equal(paths.includes('cards.0.back.title'),false);
+ const inputs=find(panel,n=>n.tagName==='INPUT'),paths=inputs.map(n=>n.dataset.contentKey).filter(Boolean);assert.ok(paths.includes('cards.0.front.parts.0.body'));assert.ok(paths.includes('cards.0.back.parts.0.body'));assert.ok(paths.includes('cards.0.back.title'));
  assert.equal(b.content.heightMode,'auto');assert.equal(inputs[2].parentNode.hidden,true);
  inputs[0].change('3');inputs[1].change('fixed');assert.equal(inputs[2].parentNode.hidden,false);
  inputs[2].change(420);assert.equal(b.content.columns,3);assert.equal(b.content.height,420);

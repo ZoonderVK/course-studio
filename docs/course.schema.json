@@ -712,6 +712,11 @@
                                 },
                                 "required": [],
                                 "additionalProperties": false
+                              },
+                              "weight": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10
                               }
                             },
                             "required": [
@@ -783,6 +788,11 @@
                                 },
                                 "required": [],
                                 "additionalProperties": false
+                              },
+                              "weight": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10
                               }
                             },
                             "required": [
@@ -879,6 +889,11 @@
                               "pattern": "^https://"
                             }
                           ]
+                        },
+                        "iconSize": {
+                          "type": "integer",
+                          "minimum": 8,
+                          "maximum": 96
                         },
                         "itemStyle": {
                           "type": "object",
@@ -1102,6 +1117,11 @@
                                     "pattern": "^https://"
                                   }
                                 ]
+                              },
+                              "iconSize": {
+                                "type": "integer",
+                                "minimum": 8,
+                                "maximum": 96
                               }
                             },
                             "required": [
@@ -1794,6 +1814,16 @@
                               "pattern": "^https://"
                             }
                           ]
+                        },
+                        "customArrowSize": {
+                          "type": "integer",
+                          "minimum": 8,
+                          "maximum": 96
+                        },
+                        "customArrowOpenSize": {
+                          "type": "integer",
+                          "minimum": 8,
+                          "maximum": 96
                         }
                       },
                       "required": [
@@ -6094,6 +6124,11 @@
             "heading": {
               "type": "string",
               "maxLength": 100000
+            },
+            "imageWidth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
             }
           },
           "required": [

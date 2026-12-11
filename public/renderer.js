@@ -65,7 +65,8 @@ export function renderAccordionParts(item,index,options={}){
    if(options.editing){list.setAttribute('contenteditable','true');list.setAttribute('role','textbox');list.setAttribute('aria-label','Список');list.classList.add('inline-rich');}wrapper.append(list);
   }
   if(part.kind==='image'){
-   const image=contentImage(part,options,prefix+'.'),row=el('div',{class:'accordion-media media-'+part.layout,'data-vertical-align':part.verticalAlign||'center'},image);
+   const image=contentImage(part,options,prefix+'.'),row=el('div',{class:'accordion-media media-'+part.layout,'data-vertical-align':part.verticalAlign||'center',
+    'data-image-full':String(part.imageWidth===100),style:{'--nested-image-share':((part.imageWidth??50)/100)+'fr','--nested-text-share':((100-(part.imageWidth??50))/100)+'fr'}},image);
    if(part.layout!=='full')row.append(el('div',{class:'image-copy'},part.heading||options.editing?textElement('h3',part.heading||'',part.rich?.heading,prefix+'.heading',options.editing):null,textElement('div',part.body,part.rich?.body,path,options.editing)));wrapper.append(row);
   }
   if(options.editing){
@@ -105,7 +106,19 @@ function accordion(c,options={}){
   const heading=options.editing?el('div',{class:'accordion-edit-heading'},title,toggle):toggle;
   const row=el('div',{class:'accordion-item'+(open?' is-open':''),'data-item-id':item.id||String(index)},heading,panel);panel.inert=!open;
   if(options.editing)row.prepend(el('div',{class:'accordion-item-tools'},authorControl('⋮⋮','Перетащить пункт',null,{class:'accordion-author-button accordion-item-drag','aria-pressed':'false'}),el('span',{},'Пункт '+(index+1)),authorControl('⧉ Копировать','Копировать пункт со всем содержимым',()=>{if(duplicateAccordionItem(c,index))options.onAccordionEdit?.();}),deleteControl('Удалить пункт аккордеона',()=>options.onRemoveUnit?.('items',index))));
-  async function custom(){const src=open&&(c.customArrowOpen)?c.customArrowOpen:c.customArrow;if(style!=='custom'||!src)return;try{const r=await resolveMedia(src);const img=el('img',{alt:'',class:open&&c.customArrowOpen?'custom-open-icon':''});img.onload=()=>r.release();img.onerror=()=>r.release();img.src=r.url;marker.replaceChildren(img);}catch{marker.replaceChildren(arrowIcon('chevron'));}}
+  let arrowRequest=0;
+  async function custom(){
+   const request=++arrowRequest,hasOpenImage=open&&!!c.customArrowOpen,src=hasOpenImage?c.customArrowOpen:c.customArrow;
+   if(style!=='custom'||!src)return;
+   try{
+    const r=await resolveMedia(src);
+    if(request!==arrowRequest){r.release();return;}
+    const size=(hasOpenImage?c.customArrowOpenSize:undefined)??c.customArrowSize;
+    if(size)marker.style.setProperty('--custom-arrow-size',size+'px');else marker.style.removeProperty('--custom-arrow-size');
+    const img=el('img',{alt:'',class:hasOpenImage?'custom-open-icon':''});
+    img.onload=()=>r.release();img.onerror=()=>r.release();img.src=r.url;marker.replaceChildren(img);
+   }catch{if(request===arrowRequest)marker.replaceChildren(arrowIcon('chevron'));}
+  }
   let visitTimer;toggle.addEventListener('click',()=>{clearTimeout(visitTimer);open=!open;row.classList.toggle('is-open',open);toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',(open?'Свернуть: ':'Раскрыть: ')+item.title);panel.inert=!open;custom();if(open&&options.required&&!options.editing)visitTimer=setTimeout(()=>{if(open&&row.isConnected){seen.hidden=false;options.onVisit?.(index);}},STUDY_OPEN_DELAY);});custom();return row;
  }));
  if(options.editing)bindChapterDrag(root,(source,target,placement)=>{if(reorderChapter(c.items,source,target,placement))options.onAccordionEdit?.();},{rowSelector:'.accordion-item',handleSelector:'.accordion-item-drag',idKey:'itemId',directChildren:true,scrollElement:options.scrollElement});
@@ -142,7 +155,8 @@ function imageWithText(c,o={}){
  return el('div',{class:'image-text image-text-'+c.layout,'data-vertical-align':c.verticalAlign||'top','data-image-full':String(c.imageWidth===100),style:{'--image-width':(c.imageWidth||45)+'%','--image-share':(c.imageWidth||45)/100}},contentImage(c,o),el('div',{class:'image-copy'},c.heading||o.editing?textElement('h2',c.heading||'',c.rich?.heading,'heading',o.editing):null,textElement('div',c.body||'',c.rich?.body,'body',o.editing)));
 }
 function listMarker(c,item,index){
- const marker=el('span',{class:'list-marker','aria-hidden':'true'}),src=item.customIcon||(item.icon?'':c.customIcon);
+ const src=item.customIcon||(item.icon?'':c.customIcon),size=c.mode==='icon'?(item.iconSize??c.iconSize):undefined;
+ const marker=el('span',{class:'list-marker','aria-hidden':'true',...(size?{style:{'--list-icon-size':size+'px'}}:{})});
  if(c.mode==='numbered')marker.textContent=String((c.start??1)+index).padStart(2,'0');
  else if(c.mode==='bullet')marker.textContent='•';
  else if(src){
@@ -182,7 +196,7 @@ export const renderers={
  tabs:(c,o={})=>renderTabs(c,o,renderAccordionParts,textElement),
  photos:(c,o={})=>renderPhotos(c,o,textElement),
  carousel:(c,o={})=>renderCarousel(c,o,textElement),
- columns:(c,o={})=>el('div',{class:'columns-content',style:{'--columns':String(c.columns.length)}},...c.columns.map((col,i)=>el('div',{class:'text-column'},o.editing?el('div',{class:'unit-author-tools'},el('span',{},'Колонка '+(i+1)),deleteControl('Удалить колонку',()=>o.onRemoveUnit?.('columns',i))):null,col.heading||o.editing?textElement('h2',col.heading,col.rich?.heading,`columns.${i}.heading`,o.editing):null,textElement('div',col.body,col.rich?.body,`columns.${i}.body`,o.editing)))),
+ columns:(c,o={})=>el('div',{class:'columns-content',style:{'--text-columns':c.columns.map(col=>`minmax(0,${col.weight??1}fr)`).join(' ')}},...c.columns.map((col,i)=>el('div',{class:'text-column'},o.editing?el('div',{class:'unit-author-tools'},el('span',{},'Колонка '+(i+1)),deleteControl('Удалить колонку',()=>o.onRemoveUnit?.('columns',i))):null,col.heading||o.editing?textElement('h2',col.heading,col.rich?.heading,`columns.${i}.heading`,o.editing):null,textElement('div',col.body,col.rich?.body,`columns.${i}.body`,o.editing)))),
  list:listContent,
  divider:renderDivider,
  text:(c,o={})=>el('div',{},c.heading||(o.editing&&!c.rich?.body?.some(p=>p.type))?textElement('h2',c.heading,c.rich?.heading,'heading',o.editing):null,textElement('div',c.body,c.rich?.body,'body',o.editing)),

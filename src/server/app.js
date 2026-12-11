@@ -154,8 +154,22 @@ export async function createApp(options={}) {
       if(path==='/api/archive/empty'&&method==='POST')return send(200,await emptyCourseArchive(user,archiveIO));
       const archiveRestore=path.match(/^\/api\/archive\/([a-f0-9-]{36})\/restore$/);if(archiveRestore&&method==='POST')return send(200,await restoreArchivedCourse(archiveRestore[1],user,archiveIO));
       if(path==='/api/courses'&&method==='GET'){
-        const rows=(await db.all(`SELECT c.id,c.revision,c.updated_at,c.owner_id,c.document,u.name AS owner_name,m.role AS member_role,(SELECT COALESCE(SUM(size),0) FROM assets WHERE course_id=c.id) AS media_bytes FROM courses c JOIN users u ON u.id=c.owner_id LEFT JOIN members m ON m.course_id=c.id AND m.user_id=? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE \`key\`=CONCAT('archive:',c.id)) AND (c.owner_id=? OR m.user_id=? OR ?='admin') ORDER BY c.updated_at DESC`,user.id,user.id,user.id,user.role));
-        return send(200,rows.map(r=>{const d=JSON.parse(r.document);return {id:r.id,kind:d.kind||'course',title:d.title,description:d.description,tags:d.tags||[],mode:d.mode,chapters:d.chapters.length,blocks:d.chapters.reduce((a,c)=>a+c.blocks.length,0),accent:d.theme.accent,revision:r.revision,updatedAt:r.updated_at,ownerName:r.owner_name,sizeBytes:Buffer.byteLength(r.document)+r.media_bytes,canManage:user.role==='admin'||r.owner_id===user.id,canEdit:user.role==='admin'||r.owner_id===user.id||r.member_role==='editor'};}));
+        const rows=(await db.all(`SELECT c.id,c.revision,c.updated_at,c.owner_id,c.document,(SELECT r.created_at FROM revisions r WHERE r.course_id=c.id ORDER BY r.revision LIMIT 1) AS created_at,u.name AS owner_name,m.role AS member_role,(SELECT COALESCE(SUM(size),0) FROM assets WHERE course_id=c.id) AS media_bytes FROM courses c JOIN users u ON u.id=c.owner_id LEFT JOIN members m ON m.course_id=c.id AND m.user_id=? WHERE NOT EXISTS(SELECT 1 FROM settings WHERE \`key\`=CONCAT('archive:',c.id)) AND (c.owner_id=? OR m.user_id=? OR ?='admin') ORDER BY c.updated_at DESC`,user.id,user.id,user.id,user.role));
+        const documents=new Map(rows.map(row=>[row.id,JSON.parse(row.document)]));
+        const catalog=rows.map(r=>{const d=documents.get(r.id);return {id:r.id,kind:d.kind||'course',title:d.title,description:d.description,tags:d.tags||[],mode:d.mode,chapters:d.chapters.length,blocks:d.chapters.reduce((a,c)=>a+c.blocks.length,0),accent:d.theme.accent,revision:r.revision,updatedAt:r.updated_at,createdAt:r.created_at||r.updated_at,ownerName:r.owner_name,sizeBytes:Buffer.byteLength(r.document)+r.media_bytes,canManage:user.role==='admin'||r.owner_id===user.id,canEdit:user.role==='admin'||r.owner_id===user.id||r.member_role==='editor'};});
+        const byId=new Map(catalog.map(entry=>[entry.id,entry]));
+        if(catalog.some(entry=>entry.kind!=='course')){
+          const blocks=new Map(catalog.filter(entry=>entry.kind==='course').map(entry=>[entry.id,new Map(documents.get(entry.id).chapters.flatMap(ch=>ch.blocks).map(block=>[block.id,block]))]));
+          const links=await db.all("SELECT value FROM settings WHERE `key` LIKE 'trainer-link:%' OR `key` LIKE 'simulation-link:%'");
+          for(const row of links){
+            const {sourceId,targetId,blockId}=JSON.parse(row.value),source=byId.get(sourceId),target=byId.get(targetId);
+            const block=blocks.get(targetId)?.get(blockId);
+            if(!source||source.kind==='course'||target?.kind!=='course'||block?.type!==source.kind||block.trainerSource?.id!==sourceId)continue;
+            source.usedInCourses??=[];
+            if(!source.usedInCourses.some(course=>course.id===targetId))source.usedInCourses.push({id:targetId,title:target.title,accent:target.accent});
+          }
+        }
+        return send(200,catalog);
       }
       if(path==='/api/courses'&&method==='POST'){
         const b=await json(req),doc=b.demo?demoCourse():b.course;
