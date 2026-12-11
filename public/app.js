@@ -73,10 +73,10 @@ const state={sidebarCollapsed:readSidebarPreference(preferenceStorage),user:null
 const paths={tag:'M20 13l-7 7L3 10V3h7z M7 7h.01',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',send:'m22 2-7 20-4-9-9-4 20-7z M22 2 11 13',image:'M3 3h18v18H3z M3 16l5-5 4 4 3-3 6 6 M16 7h.01',panel:'M3 4h18v16H3z M9 4v16 M14 9l3 3-3 3',grip:'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',plus:'M12 5v14M5 12h14',arrow:'M5 12h14M13 6l6 6-6 6',back:'M19 12H5m6-6-6 6 6 6',chevron:'M9 5l7 7-7 7',up:'m6 15 6-6 6 6',down:'m6 9 6 6 6-6',close:'m6 6 12 12M6 18 18 6',search:'M21 21l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M15 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',download:'M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4',upload:'M12 16V4m-5 5 5-5 5 5M5 17v4h14v-4',play:'m9 5 12 7-12 7z',save:'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2ZM7 3v6h10V3M7 21v-8h10v8',history:'M3 11a9 9 0 1 1 2.6 7M3 4v7h7M12 7v5l3 2',trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',copy:'M9 9h12v12H9z M5 15H3V3h12v2',edit:'m16 3 5 5-12 12-6 1 1-6z',logout:'M9 3H3v18h6M10 12h11m-5-5 5 5-5 5',book:'M4 3h12a3 3 0 0 1 3 3v15H6a3 3 0 0 1 0-6h13M6 3v12',check:'m5 12 4 4L19 6',settings:'M4 7h16M4 17h16M8 4v6M16 14v6',desktop:'M3 3h18v14H3z M8 21h8M12 17v4',mobile:'M7 2h10v20H7z M11 18h2'};
 function icon(name){if(name==='simulation')return catalogIcon('software-simulation');if(name==='dialogue')return trainerIcon();if(name==='exam'){const svg=catalogIcon('check-test');svg.setAttribute('class','studio-icon exam-symbol');return svg;}const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','studio-icon');s.setAttribute('width','18');s.setAttribute('height','18');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','1.7');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.setAttribute('aria-hidden','true');const p=document.createElementNS(s.namespaceURI,'path');p.setAttribute('d',paths[name]||paths.book);s.append(p);return s;}
 const button=(label,action,kind='',ico)=>el('button',{class:'button '+kind,type:'button',onclick:action},ico?icon(ico):null,label);
-const ib=(name,title,action,disabled=false)=>{const reveal=['plus','copy','trash','edit','send','download'].includes(name);return el('button',{class:'icon-button'+(reveal?' studio-action':''),type:'button',...(reveal?{}:{title}),'aria-label':title,onclick:action,...(disabled?{disabled:''}:{})},icon(name),reveal?el('span',{class:'studio-action-label','aria-hidden':'true'},title):null);};
-const assetControl=(name,title,label,action)=>el('button',{
- class:'icon-button studio-action-transform',type:'button','aria-label':title,onclick:action,
-},icon(name),el('span',{class:'studio-action-label','aria-hidden':'true'},label));
+const ib=(name,title,action,disabled=false,label)=>{
+ const reveal=label!==undefined||['plus','copy','trash','edit','send','download'].includes(name);
+ return el('button',{class:'icon-button'+(reveal?' studio-action-transform':''),type:'button',...(reveal?{}:{title}),'aria-label':title,onclick:action,...(disabled?{disabled:''}:{})},icon(name),reveal?el('span',{class:'studio-action-label','aria-hidden':'true'},label??title):null);
+};
 const date=v=>new Date(v).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const course=()=>state.record?.course;
 const chapter=()=>course()?.chapters.find(c=>c.id===state.chapterId)||course()?.chapters[0];
@@ -241,7 +241,7 @@ function structurePage(){
 
 function chapterActions(ch,...actions){
  const trigger=el('summary',{'aria-label':'Другие действия с главой «'+ch.title+'»',title:'Другие действия'},'⋯'),menu=el('details',{class:'chapter-menu'});
- for(const action of actions){action.classList.add('chapter-menu-action');action.append(el('span',{},action.getAttribute('aria-label')||action.title));action.addEventListener('click',()=>{menu.open=false;});}
+ for(const action of actions){action.classList.remove('studio-action-transform');action.classList.add('chapter-menu-action');action.querySelector('.studio-action-label')?.remove();action.append(el('span',{},action.getAttribute('aria-label')||action.title));action.addEventListener('click',()=>{menu.open=false;});}
  menu.append(trigger,el('div',{class:'chapter-menu-items'},...actions));menu.addEventListener('toggle',()=>{if(menu.open)menu.classList.toggle('opens-up',menu.getBoundingClientRect().top>innerHeight/2);if(menu.open)for(const other of document.querySelectorAll('.chapter-menu[open]'))if(other!==menu)other.open=false;});
  menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();menu.open=false;trigger.focus();}});return menu;
 }
@@ -332,7 +332,6 @@ function paintCanvas(){
    node.addEventListener('pointerdown',event=>selectAuthorEvent(block.id,event));node.addEventListener('focusin',event=>selectAuthorEvent(block.id,event));
    const grip=el('button',{class:'block-drag icon-button',type:'button',title:'Перетащить блок','aria-label':'Переместить блок','aria-pressed':'false'},icon('grip'));
    const remove=ch.kind==='final-test'?null:deleteControl('Удалить блок',()=>deleteCanvasBlock(block.id));
-   remove?.classList.add('studio-action-transform');
    const controls=el('div',{class:'block-editor-controls'},ch.kind==='final-test'?null:grip,el('button',{class:'block-type-button',type:'button',onclick:()=>{selectCanvasBlock(block.id);if(matchMedia('(max-width:800px)').matches)showMobileProperties();}},blockRegistry.get(block.type).label),el('span',{},'Выберите текст для редактирования'),el('button',{type:'button',class:'icon-button block-settings-button','aria-label':'Настройки блока «'+blockRegistry.get(block.type).label+'»',onclick:e=>{selectCanvasBlock(block.id);showMobileProperties(e.currentTarget);}},icon('settings')),remove);
    const appearance=blockAppearance(block),wrap=el('div',{class:'block-editor-wrap block-row','data-entity-id':block.id,'data-width':appearance.widthMode||c.theme.widthMode||'fixed'},controls,node);applyTheme(wrap,c.theme,appearance);longread.append(wrap);
   }else longread.append(node);
@@ -1010,7 +1009,7 @@ function mediaLibraryPage(){
   card.append(el('div',{class:'asset-card-image'},type==='images'?courseImage({src,alt:asset.name,caption:''}):el('div',{class:'document-badge'},icon(type==='videos'?'play':'file'))),
    el('div',{class:'asset-card-body'},el('h3',{title:asset.name},asset.name),el('div',{class:'asset-file-meta'},external?'Внешний источник':(type==='images'?asset.mime.replace('image/','').toUpperCase():type==='videos'?'MP4':fileBadge(asset.name))+' · '+fileSize(asset.size||0)),details),assetActions(asset,src,external));
   if(editable()&&!(external&&type==='videos'))card.append(el('div',{class:'asset-card-actions'},
-   assetControl('image','Заменить во всём курсе','Заменить',()=>replaceLibrarySource(src)),...(external?[button('Убрать из курса',()=>{replaceMedia(c,src,'');markChanged();render();},'ghost','trash')]:[assetControl('edit','Переименовать файл','Переименовать',()=>renameLibraryAsset(asset)),assetControl('trash','Удалить файл','Удалить',()=>deleteLibraryAsset(asset))])));
+   ib('image','Заменить во всём курсе',()=>replaceLibrarySource(src),false,'Заменить'),...(external?[button('Убрать из курса',()=>{replaceMedia(c,src,'');markChanged();render();},'ghost','trash')]:[ib('edit','Переименовать файл',()=>renameLibraryAsset(asset),false,'Переименовать'),ib('trash','Удалить файл',()=>deleteLibraryAsset(asset),false,'Удалить')])));
   return card;
  }
  libraryAssets(c).then(assets=>{if(!grid.isConnected||course()!==c)return;const external=[...new Set(courseMediaEntries(c).filter(e=>{const m=e.path.match(/^chapters\.(\d+)\.blocks\.(\d+)\./);return !m||!['video','download'].includes(c.chapters[Number(m[1])].blocks[Number(m[2])].type);}).map(e=>e.holder[e.key]).filter(src=>src.startsWith('https:')))];const externalVideos=new Map();

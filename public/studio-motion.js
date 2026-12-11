@@ -34,7 +34,7 @@ export function noteNewEntities(value){
 }
 export function paintInsertions(root=document){
  for(const node of root.querySelectorAll('.canvas-delete'))if(!node.querySelector('.studio-action-label')){
-  if(!node.classList.contains('studio-action-transform'))node.classList.add('studio-action');
+  node.classList.add('studio-action-transform');
   node.removeAttribute('title');node.append(el('span',{class:'studio-action-label','aria-hidden':'true'},node.getAttribute('aria-label')));
  }
  if(!arrivals.size)return;

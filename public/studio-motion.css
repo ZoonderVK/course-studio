@@ -33,51 +33,47 @@
 @keyframes workshop-assemble{from{opacity:0;transform:translate(0,30px) rotate(0) scale(.94)}to{opacity:1;transform:translate(var(--workshop-x),var(--workshop-y)) rotate(var(--card-angle))}}
 @keyframes workshop-float{from{transform:translate(var(--workshop-x),var(--workshop-y)) rotate(var(--card-angle))}to{transform:translate(var(--workshop-x),calc(var(--workshop-y) - 7px)) rotate(calc(var(--card-angle) + 1.5deg))}}
 @keyframes studio-breathe{from{opacity:.45}to{opacity:.9}}
-.studio-action{position:relative;isolation:isolate}
 .studio-action-label{display:none;pointer-events:none}
+
+/* The button itself expands in the layout while its icon yields to the label. */
 @media(min-width:801px) and (hover:hover) and (pointer:fine){
  .sidebar{z-index:35;overflow:visible}
- .sidebar-collapsed .nav-button{position:relative;isolation:isolate;overflow:visible;transition:background var(--studio-duration),box-shadow var(--studio-duration)}
- .sidebar-collapsed .nav-button .nav-label{display:flex;align-items:center;position:absolute;left:0;top:0;min-height:100%;width:max-content;transform:translateX(-6px);opacity:0;visibility:hidden;pointer-events:none;white-space:nowrap;padding:12px 16px;border:1px solid var(--studio-line-strong);border-radius:10px;background:var(--studio-surface);color:var(--studio-accent-dark);box-shadow:0 4px 12px var(--studio-shadow);font-size:12px;transition:opacity var(--studio-duration),transform var(--studio-duration),visibility var(--studio-duration)}
- .sidebar-collapsed .nav-button:is(:hover,:focus-visible){background:var(--studio-subtle)}
- .sidebar-collapsed .nav-button:is(:hover,:focus-visible) .nav-label{opacity:1;visibility:visible;transform:none}
- .sidebar-collapsed .nav-button>.studio-icon,.studio-action>svg{transition:opacity var(--studio-duration),transform var(--studio-duration)}
- .sidebar-collapsed .nav-button:is(:hover,:focus-visible)>.studio-icon,.studio-action:is(:hover,:focus-visible)>svg{opacity:0;transform:translateY(-4px)}
- .studio-action>.studio-action-label{display:flex;align-items:center;position:absolute;right:0;top:0;min-height:100%;width:max-content;max-width:min(240px,80vw);padding:8px 11px;border:1px solid var(--studio-line-strong);border-radius:8px;background:var(--studio-surface);color:var(--studio-accent-dark);box-shadow:0 4px 12px var(--studio-shadow);font:500 12px/1.4 Inter,"Segoe UI",sans-serif;white-space:normal;text-align:left;opacity:0;visibility:hidden;transform:translateY(5px);transition:opacity var(--studio-duration),transform var(--studio-duration),visibility var(--studio-duration);z-index:60}
- .studio-action:first-child>.studio-action-label{left:0;right:auto}
- .studio-action:is(:hover,:focus-visible){z-index:61;background:var(--studio-subtle)}
- .studio-action:is(:hover,:focus-visible)>.studio-action-label{opacity:1;visibility:visible;transform:none}
- .chapter-menu-action>.studio-action-label{display:none}.chapter-menu-action:is(:hover,:focus-visible)>svg{opacity:1;transform:none}
-}
-
-/* Use the button's own border and surface during the icon-to-text transition. */
-@media(min-width:801px) and (hover:hover) and (pointer:fine){
- button.studio-action-transform:is(.icon-button,.canvas-delete){
+ button.studio-action-transform:is(.icon-button,.canvas-delete),.sidebar-collapsed .nav-button{
   --action-ink:var(--studio-accent-dark);
   --action-edge:var(--studio-line-strong);
   --action-fill:var(--studio-subtle);
   display:inline-grid;grid-template-areas:'action';grid-template-columns:minmax(0,0fr);
-  place-items:center;justify-content:center;flex:0 1 auto;max-width:100%;overflow:hidden;
+  place-items:center;justify-content:center;flex:0 1 auto;width:auto;min-width:30px;max-width:100%;overflow:hidden;
   transition:grid-template-columns 200ms var(--studio-ease),color var(--studio-duration),background-color var(--studio-duration),border-color var(--studio-duration)
  }
  .studio-action-transform.canvas-delete{
   --action-ink:var(--studio-danger);
   --action-edge:var(--studio-danger);
   --action-fill:var(--studio-danger-bg);
-  width:auto
+  min-width:28px
+ }
+ .sidebar-collapsed .nav-button{
+  align-self:flex-start;width:max-content;min-width:42px;max-width:230px;margin-inline-start:5px;padding-inline:11px;
+  border:1px solid transparent
  }
  .studio-pilot .asset-card-actions .studio-action-transform{width:auto;min-width:44px}
  .studio-pilot .asset-card-actions:has(>.studio-action-transform:nth-child(3)){flex-wrap:nowrap}
- .studio-action-transform:is(:focus-visible,:hover):not(:disabled){
-  grid-template-columns:minmax(0,1fr);color:var(--action-ink);border-color:var(--action-edge);background:var(--action-fill)
+ :is(.studio-action-transform,.sidebar-collapsed .nav-button)>:is(svg,.studio-action-label,.nav-label){
+  grid-area:action;transition:opacity 110ms,transform 160ms var(--studio-ease)
  }
- .studio-action-transform>svg,.studio-action-transform>.studio-action-label{grid-area:action;transition:opacity 110ms,transform 160ms var(--studio-ease)}
- .studio-action-transform>.studio-action-label{
+ .studio-action-transform>.studio-action-label,.sidebar-collapsed .nav-button .nav-label{
   display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;
   color:inherit;font:600 12px/1.3 Inter,"Segoe UI",sans-serif;white-space:nowrap;opacity:0;transform:translateY(3px)
  }
- .studio-action-transform:is(:hover,:focus-visible):not(:disabled)>svg{opacity:0;transform:translateY(-3px)}
- .studio-action-transform:is(:hover,:focus-visible):not(:disabled)>.studio-action-label{opacity:1;transform:none;transition-delay:50ms}
+ :is(.studio-action-transform,.sidebar-collapsed .nav-button):is(:focus-visible,:hover):not(:disabled){
+  grid-template-columns:minmax(0,1fr);color:var(--action-ink);border-color:var(--action-edge);background:var(--action-fill)
+ }
+ :is(.studio-action-transform,.sidebar-collapsed .nav-button):is(:hover,:focus-visible):not(:disabled)>svg{
+  opacity:0;transform:translateY(-3px)
+ }
+ :is(.studio-action-transform,.sidebar-collapsed .nav-button):is(:hover,:focus-visible):not(:disabled)>:is(.studio-action-label,.nav-label){
+  opacity:1;transform:none;transition-delay:50ms
+ }
  .asset-card-actions:has(.studio-action-transform:focus-visible) .studio-action-transform:not(:focus-visible):hover{
   grid-template-columns:minmax(0,0fr);color:var(--studio-secondary);border-color:transparent;background:transparent
  }
@@ -96,7 +92,7 @@
 @media(forced-colors:active){.editor-tab-indicator{background:Highlight;forced-color-adjust:none}}
 @media(prefers-reduced-motion:reduce){
  .studio-editor-tab-enter{animation:none}
- .studio-action-transform,.studio-action-transform>svg,.studio-action-transform>.studio-action-label{transition:none!important}
+ :is(.studio-action-transform,.sidebar-collapsed .nav-button),:is(.studio-action-transform,.sidebar-collapsed .nav-button)>:is(svg,.studio-action-label,.nav-label){transition:none!important}
 }
 
 .block-catalog-search{position:sticky;top:-22px;background:var(--studio-surface);padding:4px 0 16px;z-index:2}
@@ -132,7 +128,7 @@
 @media(prefers-reduced-motion:reduce){
  .workshop-stage:before,.workshop-card,.studio-skeleton-card:after,.shell .empty:before,.shell .welcome-banner:after,.dialog[open],.mobile-panel[open],:is(.chapter-menu,.course-card-menu,.mobile-editor-actions)[open]>:last-child,:is(.inspector-disclosure,.overview-details,.library-usage-help,.part-style-settings)[open]>:not(summary),:is(.studio-inspector,.studio-test-settings,.export-page,.trainer-editor,.course-search-page) details[open]>:not(summary){animation:none!important}
  .workshop-card{transform:rotate(var(--card-angle))!important;will-change:auto}.studio-skeleton-card:after{display:none}
- .studio-action,.studio-action-label,.studio-action>svg,.sidebar-collapsed .nav-button,.sidebar-collapsed .nav-button>.studio-icon,.sidebar-collapsed .nav-label,.block-catalog .block-option{transition:none!important}
+ .block-catalog .block-option{transition:none!important}
  .studio-arrival{animation:none;outline:2px solid var(--studio-accent)}
 }
 
