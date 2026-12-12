@@ -1,4 +1,4 @@
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 export function manageTagDialog({load,onRename,onDelete,onChanged=()=>{}}){
  let busy=false;const list=el('div',{class:'tag-manager-list'}),status=el('p',{role:'status',class:'inline-help'}),error=el('p',{role:'alert',class:'dialog-error',hidden:''}),close=el('button',{type:'button',class:'button',onclick:()=>d.close()},'Закрыть');
  const d=el('dialog',{class:'dialog tag-manager-dialog','aria-label':'Управление тегами'},el('div',{class:'dialog-header'},el('h2',{},'Управление тегами')),el('div',{class:'dialog-content'},el('p',{class:'inline-help'},'Переименование и удаление затрагивают ваш каталог и активные курсы, которые вы можете редактировать. В курсах только для просмотра тег сохраняется.'),status,list,error),el('div',{class:'dialog-footer'},close));
@@ -10,5 +10,5 @@ export function manageTagDialog({load,onRename,onDelete,onChanged=()=>{}}){
   const confirm=el('div',{class:'tag-delete-confirm',hidden:''},el('p',{},'Удалить тег «'+entry.name+'» из каталога и '+entry.editableCourses+' доступных для редактирования курсов? Сами курсы сохранятся.'),el('div',{class:'actions'},el('button',{class:'button danger',type:'button',onclick:()=>change(entry,null,true)},'Удалить тег'),el('button',{class:'button',type:'button',onclick:()=>confirm.hidden=true},'Отмена')));
   const form=el('form',{class:'tag-manager-row',onsubmit:e=>{e.preventDefault();change(entry,input.value);}},el('label',{class:'field'},el('span',{},entry.name),input),el('p',{class:'inline-help'},'Курсов для изменения: '+entry.editableCourses+(entry.readOnlyCourses?' · Только для просмотра: '+entry.readOnlyCourses:'')),el('div',{class:'actions'},el('button',{class:'button',type:'submit',...(entry.canManage?{}:{disabled:''})},'Переименовать'),el('button',{class:'button danger',type:'button',...(entry.canManage?{}:{disabled:''}),onclick:()=>confirm.hidden=false},'Удалить')),confirm);return form;
  }
- d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();refresh().catch(e=>{status.textContent='';error.textContent=e.message;error.hidden=false;});return d;
+ d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});d.addEventListener('close',()=>removeDialog(d));document.body.append(d);d.showModal();refresh().catch(e=>{status.textContent='';error.textContent=e.message;error.hidden=false;});return d;
 }

@@ -14,3 +14,15 @@ export function el(tag,attrs={},...children){
  for(const child of children.flat(Infinity))if(child!==null&&child!==undefined)node.append(child instanceof Node?child:document.createTextNode(String(child)));
  return node;
 }
+
+// Keep native close, focus restoration and cancel handlers synchronous with the browser.
+export function removeDialog(dialog,beforeRemove){
+ const finish=()=>{
+  if(dialog.open)return;
+  beforeRemove?.();
+  dialog.remove();
+ };
+ const exits=dialog.getAnimations?.().filter(animation=>animation.transitionProperty==='overlay')||[];
+ if(exits.length)Promise.allSettled(exits.map(animation=>animation.finished)).then(finish);
+ else finish();
+}

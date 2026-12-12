@@ -36,5 +36,7 @@
  --simulation-author-spotlight:var(--studio-warning);
  --simulation-author-button:var(--studio-success);
  --simulation-author-hotspot:var(--studio-danger);
- --studio-duration:180ms;--studio-ease:cubic-bezier(.2,.7,.2,1);
+ --studio-duration:190ms;--studio-ease:cubic-bezier(.2,.7,.2,1);
+ --studio-open:240ms;--studio-close:160ms;--studio-press:100ms;
+ --studio-move:260ms;--studio-travel:cubic-bezier(.45,0,.25,1);
 }

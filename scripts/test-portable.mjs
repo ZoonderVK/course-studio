@@ -18,10 +18,13 @@ try{
  finally{await zip.close();}
  for(const match of (await readFile(join(home,'START-HERE.md'),'utf8')).matchAll(/\]\(([^)]+\.md)\)/g))if(!/^https?:/.test(match[1]))assert.ok((await stat(join(home,match[1]))).isFile(),'Missing installation guide: '+match[1]);
  const node=join(home,'runtime/node.exe'),exe=join(home,'Course Studio.exe');assert.ok((await stat(exe)).size>0);await assert.rejects(()=>stat(join(home,'mysql')),{code:'ENOENT'});await assert.rejects(()=>stat(join(home,'.env')),{code:'ENOENT'});
+ const ffmpeg=join(home,'runtime/ffmpeg.exe');
+ const encoders=execFileSync(ffmpeg,['-hide_banner','-encoders'],{encoding:'utf8'});
+ for(const encoder of ['libx264','libwebp','png','mjpeg'])assert.ok(encoders.includes(encoder),'Missing FFmpeg encoder '+encoder);
  const icons=ps(`Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class CourseStudioShell { [DllImport("shell32.dll", CharSet=CharSet.Unicode)] public static extern uint ExtractIconEx(string file, int index, IntPtr large, IntPtr small, uint count); }'; [CourseStudioShell]::ExtractIconEx(${quote(exe)}, -1, [IntPtr]::Zero, [IntPtr]::Zero, 0)`);
  assert.equal(icons.trim(),'1','Windows launcher must contain the Course Studio icon group');
  const env={...process.env,TEST_DB_ENGINE:'sqlite',NO_BROWSER:'true',COURSE_STUDIO_LOCAL_HOME:join(root,'Профиль автора')};delete env.TEST_MYSQL_URL;delete env.TEST_MYSQL_BIN;delete env.NODE_TEST_CONTEXT;
- execFileSync(node,['--test','tests/api.test.js','tests/distribution.test.js','tests/workspace.test.mjs','tests/sqlite-store.test.mjs'],{cwd:join(home,'app'),env,stdio:'inherit',timeout:180000});
+ execFileSync(node,['--test','tests/api.test.js','tests/distribution.test.js','tests/media-compression.test.mjs','tests/workspace.test.mjs','tests/sqlite-store.test.mjs'],{cwd:join(home,'app'),env,stdio:'inherit',timeout:180000});
  const workspace=join(root,'Исходники курсов');await mkdir(workspace);execFileSync(exe,['--self-test','--workspace',workspace],{cwd:home,env,stdio:'inherit',timeout:45000});
  console.log('Actual ZIP: Unicode/spaces, bundled Node, native EXE, no-account library, legacy conversion and exports verified.');
  if(process.env.TEST_SMB==='true'){

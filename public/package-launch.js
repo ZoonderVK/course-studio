@@ -5,7 +5,7 @@ import {findScormAPI,createScormAPI} from './scorm-api.js';
 import {createScormReporter} from './scorm-reporting.js';
 import {encodeSuspend,decodeSuspend} from './suspend-codec.js';
 import {contentStamp} from './learning-state.js?v=nested-lists-55';
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 if(!crypto.randomUUID)crypto.randomUUID=()=> '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 const data=window.COURSE_STUDIO_PACKAGE,{course,settings}=data,host=document.querySelector('#course-root'),notice=document.querySelector('#package-status');let player=null,api=null,reporter=null,latest=null,timer=null,periodic=null,stopped=false,review=false,savedFinished=false;
 const show=(message,kind='error')=>{notice.textContent=message;notice.dataset.kind=kind;};
@@ -13,7 +13,7 @@ const expectedStamp=contentStamp(course.chapters.map(ch=>({id:ch.id,blocks:ch.bl
 const legacy=settings.format==='scorm12',scormLimit=legacy?4096:64000;
 function valid(value){return value?.snapshot?.courseId===course.id&&value.snapshot.stamp===expectedStamp;}
 function localRead(){try{return decodeSuspend(course,localStorage.getItem(storageKey),{limit:2000000});}catch{return null;}}
-function resumeChoice(){return new Promise(resolve=>{const dialog=el('dialog',{class:'package-dialog','aria-label':'Продолжить обучение?'});dialog.append(el('h2',{},'Продолжить обучение?'),el('p',{},'У вас есть сохранённое прохождение. Продолжить с прошлого места или начать сначала?'),el('div',{class:'package-dialog-actions'},el('button',{type:'button',onclick:()=>{dialog.close();resolve(false);}},'Начать сначала'),el('button',{type:'button',class:'primary',onclick:()=>{dialog.close();resolve(true);}},'Продолжить')));dialog.addEventListener('cancel',e=>e.preventDefault());dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();});}
+function resumeChoice(){return new Promise(resolve=>{const dialog=el('dialog',{class:'package-dialog','aria-label':'Продолжить обучение?'});dialog.append(el('h2',{},'Продолжить обучение?'),el('p',{},'У вас есть сохранённое прохождение. Продолжить с прошлого места или начать сначала?'),el('div',{class:'package-dialog-actions'},el('button',{type:'button',onclick:()=>{dialog.close();resolve(false);}},'Начать сначала'),el('button',{type:'button',class:'primary',onclick:()=>{dialog.close();resolve(true);}},'Продолжить')));dialog.addEventListener('cancel',e=>e.preventDefault());dialog.addEventListener('close',()=>removeDialog(dialog));document.body.append(dialog);dialog.showModal();});}
 function save(){
  clearTimeout(timer);
  if(stopped||review||!player)return;

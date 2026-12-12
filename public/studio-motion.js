@@ -70,7 +70,8 @@ export function updateEditorTabs(tabs,previous,changed){
  const bounds=indicator.getBoundingClientRect();
  const left=bounds.left-tabs.getBoundingClientRect().left+tabs.scrollLeft;
  if(animate&&bounds.width&&previous.width){
-  const timing={duration:200,easing:'cubic-bezier(.2,.7,.25,1)'};
+  const style=getComputedStyle(tabs);
+  const timing={duration:parseFloat(style.getPropertyValue('--studio-move')),easing:style.getPropertyValue('--studio-travel').trim()};
   indicator.animate([
    {transform:`translateX(${previous.left-left}px) scaleX(${previous.width/bounds.width})`},
    {transform:'none'},

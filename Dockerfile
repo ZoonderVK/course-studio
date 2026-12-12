@@ -1,4 +1,5 @@
 FROM node:24-bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DB_FILE=/app/data/studio.sqlite MEDIA_DIR=/app/data/media TEMP_DIR=/app/data/tmp BACKUP_DIR=/app/backups MYSQL_MODE=external DB_ENGINE=mysql
 COPY --chown=node:node package.json .env.example .env.sqlite.example ./

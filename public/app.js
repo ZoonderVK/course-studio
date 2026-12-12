@@ -1,3 +1,4 @@
+import {removeDialog} from './dom.js?v=nested-lists-55';
 import {openHintAuthor} from './course-hint-author.js';
 import {variableLibrary} from './course-variables-library.js';
 import {changeCourseVariable,courseVariableUses} from './course-variables-author.js';
@@ -98,7 +99,7 @@ function field(label,value,onChange,{type='text',min,max,step,placeholder,multil
 function selectField(label,value,options,onChange){const s=el('select',{class:'input','aria-label':label},...options.map(([v,l])=>el('option',{value:v},l)));s.value=value;s.addEventListener('change',()=>onChange(s.value,s));return el('label',{class:'field'},el('span',{},label),s);}
 function dialog(title,content,footer=[],wide=false){
   const d=el('dialog',{class:'dialog'+(wide?' preview-dialog':''),'aria-label':title});d.append(el('div',{class:'dialog-header'},el('h2',{},title),ib('close','Закрыть',()=>d.close())),el('div',{class:'dialog-content'},content));
-  if(footer.length)d.append(el('div',{class:'dialog-footer'},footer));d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();return d;
+  if(footer.length)d.append(el('div',{class:'dialog-footer'},footer));d.addEventListener('close',()=>removeDialog(d));document.body.append(d);d.showModal();return d;
 }
 function formDialog(title,build,submit,label='Сохранить'){
   const form=el('form',{}),error=el('p',{class:'dialog-error offscreen'});const get=build(form);form.append(error);
@@ -171,7 +172,7 @@ function render(options={}){
   const workspace=el('div',{class:'workspace'+(state.page==='editor'?' studio-editor-shell':'')+(editingContent?' studio-content-shell':'')});workspace.append(topbar());
   if(state.page==='editor'&&course()?.kind==='software-simulation')workspace.append(simulationPage());
   else if(state.page==='editor'&&course()?.kind==='dialogue-trainer')workspace.append(trainerPage());
-  else if(state.page==='editor'){workspace.append(editorToolbar());if(state.tab==='structure')workspace.append(structurePage());else if(state.tab==='content')workspace.append(contentPage());else if(state.tab==='design')workspace.append(designPage());else if(state.tab==='media')workspace.append(mediaLibraryPage());else if(state.tab==='export')workspace.append(courseExportPage(course(),{limits:state.session?.limits,field,selectField,button,editable:editable(),onChange:repaint=>{markChanged();if(repaint)render();},onDownload:deliveryDownload}));else workspace.append(settingsPage());}
+  else if(state.page==='editor'){workspace.append(editorToolbar());if(state.tab==='structure')workspace.append(structurePage());else if(state.tab==='content')workspace.append(contentPage());else if(state.tab==='design')workspace.append(designPage());else if(state.tab==='media')workspace.append(mediaLibraryPage());else if(state.tab==='export')workspace.append(courseExportPage(course(),{compressionAvailable:state.session?.compressionAvailable,limits:state.session?.limits,field,selectField,button,editable:editable(),onChange:repaint=>{markChanged();if(repaint)render();},onDownload:deliveryDownload}));else workspace.append(settingsPage());}
   else if(state.page==='simulations')workspace.append(simulationsPage());
   else if(state.page==='trainers')workspace.append(trainersPage());else if(state.page==='archive')workspace.append(archivePage());else if(state.page==='users')workspace.append(usersPage());else workspace.append(libraryPage());
   const tabs=workspace.querySelector('.editor-toolbar>.tabs');
@@ -677,7 +678,7 @@ async function preview(){
  const player=createCoursePlayer(course(),{initialIndex,scrollRoot:body,onChange:index=>{counter.textContent=`Глава ${index+1} из ${course().chapters.length}`;}});
  function resize(value){mobile=value;container.className=mobile?'preview-mobile':'';player.setMobile(value);}
  const header=el('div',{class:'dialog-header'},el('div',{class:'preview-header'},el('h2',{},'Предпросмотр'),counter,ib('desktop','Компьютер',()=>resize(false)),ib('mobile','Телефон',()=>resize(true))),el('button',{type:'button',class:'button preview-close','aria-label':'Закрыть предпросмотр',onclick:()=>d.close()},icon('close'),'Закрыть'));
- container.append(player.element);body.append(container);d.append(header,body);d.addEventListener('close',()=>{releaseViewport();player.destroy();d.remove();document.documentElement.classList.remove('course-preview-open');if(previewTrigger?.isConnected)previewTrigger.focus({preventScroll:true});});document.body.append(d);document.documentElement.classList.add('course-preview-open');d.showModal();
+ container.append(player.element);body.append(container);d.append(header,body);d.addEventListener('close',()=>{releaseViewport();player.destroy();removeDialog(d);document.documentElement.classList.remove('course-preview-open');if(previewTrigger?.isConnected)previewTrigger.focus({preventScroll:true});});document.body.append(d);document.documentElement.classList.add('course-preview-open');d.showModal();
 }
 async function historyDialog(){try{if(!await flush())return;const list=await api('/courses/'+course().id+'/history'),content=el('div',{},el('p',{},'Последние 50 версий. Восстановление создаёт новую версию — история сохраняется.'));let d;
   for(const r of list)content.append(el('div',{class:'history-row'},el('div',{},el('strong',{},`Версия ${r.revision}${r.revision===state.record.revision?' · текущая':''}`),el('small',{},`${r.authorName} · ${date(r.createdAt)}`)),editable()&&r.revision!==state.record.revision?button('Восстановить',async()=>{if(!confirm('Восстановить выбранную версию?'))return;try{await api('/courses/'+course().id+'/restore',{method:'POST',body:{revision:state.record.revision,targetRevision:r.revision}});d.close();await openCourse(course().id,true);toast('Версия восстановлена');}catch(e){report(e);}}):null));d=dialog('История курса',content);
@@ -1045,7 +1046,11 @@ async function cleanupUnusedFiles(event){
  }catch(e){if(e.status===409){state.conflict=true;renderConflict();}report(e);}finally{if(control)control.disabled=false;}
 }
 
-async function deliveryDownload(format){if(!await refreshLinkedCourse())return;const c=course();return deliveryDownloadDialog(()=>api('/courses/'+c.id+'/package-link',{method:'POST',body:{format,revision:state.record.revision}}));}
+async function deliveryDownload(format,compression){
+ if(!await refreshLinkedCourse())return;
+ const path='/courses/'+course().id+'/package-link',revision=state.record.revision;
+ return deliveryDownloadDialog(options=>api(path,{method:'POST',body:{format,revision,...options}}),compression);
+}
 
 function codeCompletionHelp(){return el('div',{class:'code-api-help'},el('h4',{},'Как открыть продолжение курса'),el('p',{},'Включите «Обязательный для изучения» и вызовите команду в тот момент, когда ваше задание выполнено:'),el('pre',{},el('code',{},'CourseStudio.complete();')),el('p',{},'Пример для поля JavaScript:'),el('pre',{},el('code',{},'document.querySelector("#done").addEventListener("click", () => {\n  CourseStudio.complete();\n});')),el('p',{class:'inline-help'},'В HTML добавьте <button id="done">Завершить задание</button>. Вместо кнопки можно вызвать команду после любого нужного условия. Не вызывайте её сразу при загрузке, если пользователь должен сначала выполнить задание. Команда доступна также в <script> внутри HTML, работает в предпросмотре и HTML/SCORM-экспорте. Повторный вызов безопасен. В редакторе прохождение не засчитывается.'));}
 function searchLibraryPage(){const c=course();if(state.courseSearch?.courseId!==c.id)state.courseSearch={courseId:c.id,query:'',replacement:'',caseSensitive:false};return courseSearchPage(c,{tabs:materialTabs('search'),model:state.courseSearch,editable:editable(),blockLabel:type=>blockRegistry.get(type)?.label||type,onReplace:(entry,query,replacement,options)=>changeSearchText(entry,next=>replaceEntryMatch(next,entry,query,replacement,options)),onEdit:entry=>openSearchTextEditor(c,entry,{onOpen:openSearchLocation,onSave:({value,rich,expected})=>changeSearchText(entry,next=>{const t=resolveTextEntry(next,entry);if(!t||t.holder[t.key]!==expected)throw Error('Текст изменился. Закройте окно и повторите поиск.');t.holder[t.key]=value;if(rich){t.holder.rich||={};t.holder.rich[t.key]=rich;}})}),onOpen:openSearchLocation});}

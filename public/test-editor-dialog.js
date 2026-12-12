@@ -1,4 +1,4 @@
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 import {renderBlock,applyTheme} from './renderer.js?v=nested-lists-55';
 import {checkTestEditor} from './check-editor.js?v=nested-lists-55';
 import {contentTarget} from './core.js?v=nested-lists-55';
@@ -19,7 +19,7 @@ export function openTestEditor(block,{theme,course,location='',editable=true,fie
  function refresh(){if(!d.open)return;commit();paint();}
  function changed(){commit('settings');clearTimeout(timer);timer=setTimeout(paintCanvas,180);}
  function restore(action){const value=history[action]();if(!value)return;draft=value;commit();paint();}
- function image(holder){const content=mediaFields('Изображение',holder,()=>{refresh();child.close();},'image'),child=el('dialog',{class:'dialog test-image-dialog','aria-label':'Изображение для теста'},el('div',{class:'dialog-header'},el('h2',{},'Изображение для теста'),control('Закрыть',()=>child.close())),el('div',{class:'dialog-content'},content));child.addEventListener('close',()=>child.remove());d.append(child);child.showModal();}
+ function image(holder){const content=mediaFields('Изображение',holder,()=>{refresh();child.close();},'image'),child=el('dialog',{class:'dialog test-image-dialog','aria-label':'Изображение для теста'},el('div',{class:'dialog-header'},el('h2',{},'Изображение для теста'),control('Закрыть',()=>child.close())),el('div',{class:'dialog-content'},content));child.addEventListener('close',()=>removeDialog(child));d.append(child);child.showModal();}
  function paintCanvas(){if(!d.open)return;clearTimeout(timer);const scroll=canvas.scrollTop;inline?.destroy();inline=null;applyTheme(canvas,theme);canvas.style.backgroundColor=theme.background;const frame=el('div',{class:'test-dialog-frame'+(mobile?' player-phone test-dialog-phone':'')});applyTheme(frame,theme,draft.style);frame.append(renderBlock(draft,theme,{course,editing:editable&&!preview,studySession:study,onCheckEdit:refresh,onCheckImage:image,scrollElement:canvas}));canvas.replaceChildren(frame);
   if(editable&&!preview){inline=attachInlineEditor(canvas,(_,path,doc,plain,{group=true}={})=>{const target=contentTarget(draft.content,path);if(!target)return;if(/^questions\.\d+\.(correctFeedback|incorrectFeedback)$/.test(path)&&draft.content.feedbackMode==='individual')customizeQuestionFeedback(draft.content,target.holder);target.holder[target.key]=plain;target.holder.rich||={};target.holder.rich[target.key]=doc;commit(group?path:null);const matching=aside.querySelector('[data-content-key="'+path+'"]');if(matching&&document.activeElement!==matching)matching.value=plain;});canvas.prepend(inline.toolbar);}
   canvas.scrollTop=scroll;phoneButton.setAttribute('aria-pressed',String(mobile));
@@ -27,5 +27,5 @@ export function openTestEditor(block,{theme,course,location='',editable=true,fie
  function paint(){settingsButton.hidden=preview||!editable;body.classList.toggle('is-settings',settingsOpen&&!preview&&editable);const scroll=aside.scrollTop;paintCanvas();aside.hidden=preview||!editable;body.classList.toggle('is-preview',preview||!editable);previewButton.textContent=preview?'Вернуться к редактированию':'Предпросмотр';previewButton.setAttribute('aria-pressed',String(preview));if(editable){aside.replaceChildren(el('h3',{},'Настройки теста'),checkTestEditor(draft,{downloadFile,course,field,selectField,mediaFields,button,refresh,onChange:changed}));if(stylePanel)aside.append(stylePanel(draft,changed,refresh));}aside.scrollTop=scroll;undo.disabled=!history.canUndo;redo.disabled=!history.canRedo;}
  d.addEventListener('keydown',e=>{if(!editable||e.isComposing||e.target.closest('dialog')!==d||!(e.ctrlKey||e.metaKey))return;const key=e.key.toLowerCase();if(key==='s'){e.preventDefault();e.stopPropagation();save.click();}else if(key==='z'||key==='y'){e.preventDefault();e.stopPropagation();restore(key==='y'||e.shiftKey?'redo':'undo');}});
  d.addEventListener('cancel',e=>{if(saving)e.preventDefault();});
- d.addEventListener('close',()=>{if(d.open)return;clearTimeout(timer);inline?.destroy();d.remove();onClose();});document.body.append(d);d.showModal();paint();return d;
+ d.addEventListener('close',()=>{if(d.open)return;clearTimeout(timer);inline?.destroy();removeDialog(d);onClose();});document.body.append(d);d.showModal();paint();return d;
 }

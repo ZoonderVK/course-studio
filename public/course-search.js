@@ -1,4 +1,4 @@
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 import {searchCourse,resolveTextEntry} from './course-search-model.js';
 import {textElement,applyTheme} from './renderer.js?v=nested-lists-55';
 import {attachInlineEditor} from './inline-editor.js?v=nested-lists-55';
@@ -28,5 +28,5 @@ export function openSearchTextEditor(course,entry,{onSave,onOpen}){
  const d=el('dialog',{class:'dialog search-text-dialog','aria-label':'Редактировать найденный текст'}),canvas=el('div',{class:'search-text-canvas'}),error=el('p',{class:'dialog-error',role:'alert',hidden:''}),button=(label,fn,kind='')=>el('button',{type:'button',class:'button '+kind,onclick:fn},label),save=button('Сохранить',async()=>{if(saving)return;saving=true;save.disabled=true;try{await onSave({value,rich,expected:original});d.close();}catch(e){error.textContent=e.message;error.hidden=false;}finally{saving=false;save.disabled=false;}},'primary');
  applyTheme(canvas,course.theme);
  if(rich){canvas.append(textElement('div',value,rich,'body',true));inline=attachInlineEditor(canvas,(_,path,next,plain)=>{rich=next;value=plain;});canvas.prepend(inline.toolbar);}else{const input=el('textarea',{class:'input','aria-label':'Найденный текст',rows:10});input.value=value;input.addEventListener('input',()=>value=input.value);canvas.append(input);}
- d.append(el('div',{class:'dialog-header'},el('div',{},el('h2',{},'Редактировать текст'),el('p',{class:'inline-help'},entry.location+' · '+entry.label)),button('Закрыть',()=>d.close(),'ghost')),el('div',{class:'dialog-content'},canvas,error),el('div',{class:'dialog-footer'},button('Показать блок',()=>{d.close();onOpen(entry);}),button('Отмена',()=>d.close()),save));d.addEventListener('close',()=>{inline?.destroy();d.remove();});document.body.append(d);d.showModal();canvas.querySelector('textarea,[contenteditable]')?.focus();return d;
+ d.append(el('div',{class:'dialog-header'},el('div',{},el('h2',{},'Редактировать текст'),el('p',{class:'inline-help'},entry.location+' · '+entry.label)),button('Закрыть',()=>d.close(),'ghost')),el('div',{class:'dialog-content'},canvas,error),el('div',{class:'dialog-footer'},button('Показать блок',()=>{d.close();onOpen(entry);}),button('Отмена',()=>d.close()),save));d.addEventListener('close',()=>{inline?.destroy();removeDialog(d);});document.body.append(d);d.showModal();canvas.querySelector('textarea,[contenteditable]')?.focus();return d;
 }

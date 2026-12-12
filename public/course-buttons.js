@@ -1,5 +1,5 @@
 import {courseButtonColors} from './course-buttons-model.js';
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 import {resolveMedia} from './media-viewer.js?v=nested-lists-55';
 import {safeExternal,shadows} from './core.js?v=nested-lists-55';
 
@@ -17,7 +17,7 @@ function openHint(trigger,item,renderHint){
  const dialog=el('dialog',{class:'course-button-hint','aria-label':title});
  const close=el('button',{class:'course-hint-close',type:'button','aria-label':'Закрыть подсказку',onclick:()=>dialog.close()},'×');
  dialog.append(el('div',{class:'course-hint-header'},el('h2',{},title),close),renderHint(item.hint));
- dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
+ dialog.addEventListener('close',()=>{removeDialog(dialog);if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
  trigger.closest('.course-block').append(dialog);
  dialog.showModal();
  close.focus();
