@@ -11,10 +11,14 @@ const json=(status,data)=>Response.json(data,{status,headers:{'Cache-Control':'n
 export async function exportPackage(doc,{get,readAsset,limit=20*1024*1024}){
  const assets=[];let total=0;for(const meta of doc.assets){const row=await get('SELECT * FROM assets WHERE id=? AND course_id=?',meta.id,doc.id);if(!row)throw Object.assign(Error('Не найден материал курса'),{status:409});const object=await readAsset(row);if(!object)throw Object.assign(Error('Не найден файл материала'),{status:409});const bytes=new Uint8Array(await object.arrayBuffer());total+=bytes.length;if(total>limit)throw Object.assign(Error('Размер материалов превышает лимит экспорта'),{status:413});assets.push({id:meta.id,base64:encode64(bytes)});}return {format:'course-studio',version:1,course:doc,assets};
 }
-export async function issueDeliveryDownload(row,body,{run}){
+export function validateDelivery(row,body){
  const doc=JSON.parse(row.document),format=body.format;if(!Object.hasOwn(exportFormats,format)||!Number.isInteger(body.revision)||body.revision!==row.revision)throw Object.assign(Error('Курс изменился или выбран неверный формат. Сохраните курс и повторите экспорт.'),{status:body.revision!==row.revision?409:422});
  if(exportErrors(doc).length||!validExportSettings({...exportSettings(doc),format}))throw Object.assign(Error('Добавьте материал курса и проверьте настройки экспорта'),{status:422});
- const token=opaqueToken(),expiresAt=Date.now()+10*60*1000;await run("DELETE FROM settings WHERE `key` LIKE 'download:%' AND CAST(JSON_UNQUOTE(JSON_EXTRACT(value,'$.expiresAt')) AS UNSIGNED)<?",Date.now());await run('INSERT INTO settings(`key`,value) VALUES(?,?)','download:'+await tokenHash(token),JSON.stringify({courseId:doc.id,revision:row.revision,delivery:format,expiresAt}));return {path:'/api/downloads/'+token,filename:packageFilename(doc,format),expiresAt};
+ return {doc,format};
+}
+export async function issueDeliveryDownload(row,body,{run,preparedId}){
+ const {doc,format}=validateDelivery(row,body);
+ const token=opaqueToken(),expiresAt=Date.now()+10*60*1000;await run("DELETE FROM settings WHERE `key` LIKE 'download:%' AND CAST(JSON_UNQUOTE(JSON_EXTRACT(value,'$.expiresAt')) AS UNSIGNED)<?",Date.now());await run('INSERT INTO settings(`key`,value) VALUES(?,?)','download:'+await tokenHash(token),JSON.stringify({courseId:doc.id,revision:row.revision,delivery:format,preparedId,expiresAt}));return {path:'/api/downloads/'+token,filename:packageFilename(doc,format),expiresAt};
 }
 export async function issueDownload(doc,{run},format='json'){
  if(!['json','source-zip'].includes(format))throw Object.assign(Error('Неизвестный формат исходника'),{status:422});
@@ -39,7 +43,7 @@ export async function publicRead(request,{get,readAsset,limit,deliverPackage,sou
  if(download){
   const ticket=await get('SELECT value FROM settings WHERE `key`=?','download:'+await tokenHash(download[1]));if(!ticket)return json(404,{error:'Ссылка скачивания недействительна'});const value=JSON.parse(ticket.value);if(value.expiresAt<Date.now())return json(410,{error:'Ссылка скачивания истекла. Создайте новую в конструкторе.'});
   const doc=value.course,row=await get("SELECT document,revision FROM courses WHERE id=? AND NOT EXISTS(SELECT 1 FROM settings WHERE `key`=CONCAT('archive:',courses.id))",value.courseId||doc?.id);if(!row)return json(404,{error:'Курс удалён'});
-  if(value.delivery){if(row.revision!==value.revision)return json(409,{error:'Курс изменился. Создайте новую ссылку экспорта.'});try{return await deliverPackage(JSON.parse(row.document),value.delivery,{method,headers});}catch(e){return json(e.status||500,{error:e.message||'Не удалось собрать пакет'});}}
+  if(value.delivery){if(row.revision!==value.revision)return json(409,{error:'Курс изменился. Создайте новую ссылку экспорта.'});try{return await deliverPackage(JSON.parse(row.document),value.delivery,{method,headers,preparedId:value.preparedId});}catch(e){return json(e.status||500,{error:e.message||'Не удалось собрать пакет'});}}
   if(value.file){headers['Content-Type']='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';headers['Content-Disposition']="attachment; filename=\"questions.xlsx\"; filename*=UTF-8''"+encodeURIComponent(value.file.filename);const bytes=Uint8Array.from(atob(value.file.base64),c=>c.charCodeAt(0));headers['Content-Length']=String(bytes.length);return new Response(method==='HEAD'?null:bytes,{headers});}
   return sourceDownload?sourceDownload(doc,{format:value.sourceFormat||'json',method,headers}):sourceResponse(doc,{get,readAsset},{format:value.sourceFormat||'json',method,headers});
  }

@@ -1,3 +1,4 @@
+import {removeDialog} from './dom.js?v=nested-lists-55';
 import {variablePicker} from './course-variables-library.js';
 import {variableToken} from './course-variables-model.js';
 import {richParagraphNodes,supportsRichLists} from './rich-text.js';
@@ -32,7 +33,7 @@ export function attachInlineEditor(canvas,onChange,{variables}={}){
   input.value=typeof existing==='string'?existing:'';
   const close=()=>dialog.close();form.append(el('h3',{},title),el('p',{},key==='note'?'Уточнение появится при наведении или нажатии на выделенный текст.':'Ссылка откроется в новой вкладке.'),input,error,el('div',{class:'rich-edit-actions'},el('button',{type:'button',class:'button ghost',onclick:()=>{apply(null);close();}},'Убрать'),el('button',{type:'button',class:'button',onclick:close},'Отмена'),el('button',{type:'submit',class:'button primary'},'Применить')));
   form.addEventListener('submit',event=>{event.preventDefault();const value=input.value.trim();if(key==='link'&&!safeRichLink(value)){error.textContent='Введите полный адрес http:// или https://';return;}if(key==='note'&&!value){error.textContent='Добавьте текст уточнения';return;}try{apply(value);close();}catch(failure){error.textContent=failure.message;}});
-  dialog.append(form);dialog.addEventListener('close',()=>{if(editingDialog===dialog)editingDialog=null;dialog.remove();});document.body.append(dialog);editingDialog=dialog;dialog.showModal();input.focus();
+  dialog.append(form);dialog.addEventListener('close',()=>{if(editingDialog===dialog)editingDialog=null;removeDialog(dialog);});document.body.append(dialog);editingDialog=dialog;dialog.showModal();input.focus();
  }
  function clearRich(){remember();
   if(!active?.isConnected||!range||range.collapsed)return;const selected=readRichSelection(active,range),doc=applyRichMark(selected.doc,selected.from,selected.to,'clear',null),replacement=textElement(active.tagName.toLowerCase(),richPlainText(doc),doc,active.dataset.richPath,true);active.style.textAlign=replacement.style.textAlign;active.replaceChildren(...replacement.childNodes);onChange(active.closest('[data-block-id]')?.dataset.blockId||null,active.dataset.richPath,doc,richPlainText(doc),{group:false});range=null;

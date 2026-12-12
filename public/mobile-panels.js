@@ -1,4 +1,4 @@
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 let active=null;
 export const mobilePanelKind=()=>active?.kind||null;
 export const mobilePanelScroll=()=>active?.dialog.querySelector('.mobile-panel-body')?.scrollTop||0;
@@ -12,6 +12,9 @@ export function openMobilePanel({kind,title,panel,trigger,onChoose}={}){
  close.addEventListener('click',()=>d.close());
  if(onChoose)d.addEventListener('click',event=>{if(event.target.closest(onChoose))d.close();});
  d.addEventListener('click',event=>{if(event.target===d){const r=d.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)d.close();}});
- d.addEventListener('close',()=>{if(placeholder.isConnected)placeholder.replaceWith(panel);else panel.remove();d.remove();trigger?.setAttribute('aria-expanded','false');if(active===record)active=null;document.documentElement.classList.toggle('mobile-panel-open',!!active);if(record.restoreFocus&&trigger?.isConnected)trigger.focus({preventScroll:true});});
+ d.addEventListener('close',()=>{removeDialog(d,()=>{
+  if(panel.parentNode!==body)return;
+  if(placeholder.isConnected)placeholder.replaceWith(panel);else panel.remove();
+ });trigger?.setAttribute('aria-expanded','false');if(active===record)active=null;document.documentElement.classList.toggle('mobile-panel-open',!!active);if(record.restoreFocus&&trigger?.isConnected)trigger.focus({preventScroll:true});});
  document.body.append(d);document.documentElement.classList.add('mobile-panel-open');d.showModal();close.focus({preventScroll:true});return d;
 }

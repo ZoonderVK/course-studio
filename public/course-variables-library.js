@@ -1,4 +1,4 @@
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 import {builtinVariables,variableGroups,variableTypes,variableToken,variableKey,formatVariable,variableLocale} from './course-variables-model.js';
 import {courseVariableReferenceIndex} from './course-variables-author.js';
 
@@ -21,7 +21,7 @@ export function variablePicker(variables,onPick){
  query.addEventListener('input',paint);paint();
  dialog.append(el('div',{class:'variable-picker-heading'},el('h2',{},'Вставить переменную'),
   el('button',{type:'button',class:'button ghost',onclick:()=>dialog.close()},'Закрыть')),query,choices);
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.addEventListener('close',()=>removeDialog(dialog),{once:true});
  document.body.append(dialog);dialog.showModal();query.focus();
  return dialog;
 }

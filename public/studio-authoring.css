@@ -267,8 +267,8 @@
  .studio-content-shell>.edit-layout{grid-template-rows:auto minmax(0,1fr)}
 }
 @media(min-width:801px) and (prefers-reduced-motion:no-preference){
- .shell{transition:grid-template-columns 220ms var(--studio-ease)}
- .sidebar-toggle>.studio-icon{transition:transform 220ms var(--studio-ease)}
+ .shell{transition:grid-template-columns var(--studio-move) var(--studio-travel)}
+ .sidebar-toggle>.studio-icon{transition:transform var(--studio-move) var(--studio-travel)}
 }
 .rail-label{margin:0 8px 12px;font-size:12px;letter-spacing:0;text-transform:none;font-weight:600}
 .rail-chapter{font-size:12px}

@@ -1,4 +1,4 @@
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 import {applyTheme,renderAccordionParts} from './renderer.js?v=nested-lists-55';
 import {attachInlineEditor} from './inline-editor.js?v=nested-lists-55';
 import {contentTarget,partKinds} from './core.js?v=nested-lists-55';
@@ -127,7 +127,7 @@ export function openHintAuthor({lookup,trigger,onChange,onImageFile,partFields,o
   event.preventDefault();applyHistory(event.code==='KeyY'||event.shiftKey?'redo':'undo');
  });
  modal.addEventListener('close',()=>{
-  editor.destroy();modal.remove();onClose();
+  editor.destroy();removeDialog(modal);onClose();
   if(!document.activeElement?.closest('#canvas')&&trigger.isConnected)trigger.focus({preventScroll:true});
  },{once:true});
  modal.append(el('div',{class:'hint-author-heading'},

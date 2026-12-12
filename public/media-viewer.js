@@ -1,5 +1,5 @@
 import {inheritTextProtection} from './text-protection.js';
-import {el} from './dom.js?v=nested-lists-55';
+import {el,removeDialog} from './dom.js?v=nested-lists-55';
 import {sessionTransport} from './session.js';
 const cache=new Map(),dimensions=new Map();
 export const clampZoom=value=>Number.isFinite(value)?Math.min(8,Math.max(1,value)):1;
@@ -73,6 +73,6 @@ export function openLightbox(src,alt='',{anchor}={}){
  viewport.addEventListener('dblclick',()=>setZoom(zoom>1?1:2));d.addEventListener('keydown',e=>{if(e.key==='+'||e.key==='='){e.preventDefault();setZoom(zoom*1.25);}if(e.key==='-'){e.preventDefault();setZoom(zoom/1.25);}});
  viewport.append(status,img);d.append(header,viewport,el('div',{class:'lightbox-help'},'Колесо мыши или +/− — масштаб · Перетаскивание — перемещение · На телефоне — двумя пальцами · Esc — закрыть'));
  const releaseTextProtection=inheritTextProtection(d,anchor);
- d.addEventListener('close',()=>{closed=true;releaseTextProtection();release();d.remove();});document.body.append(d);d.showModal();
+ d.addEventListener('close',()=>{closed=true;releaseTextProtection();release();removeDialog(d);});document.body.append(d);d.showModal();
  resolveMedia(src).then(r=>{if(closed){r.release();return;}release=r.release;img.onload=()=>status.remove();img.onerror=()=>{status.textContent='Не удалось загрузить изображение';};img.src=r.url;}).catch(()=>status.textContent='Не удалось загрузить изображение');return d;
 }

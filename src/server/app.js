@@ -1,3 +1,4 @@
+import {compressionAvailable} from './media-compression.js';
 import {createRecorderService} from './recorder-service.js';
 import {importRecording} from './recording-import.js';
 import {listManagedTags,changeManagedTag} from './course-tag-management.js';
@@ -14,7 +15,7 @@ import {normalizeTagName,validTagName,tagKey,mergeTags} from '../../public/cours
 import {remapAssessmentReferences} from '../../public/final-assessment.js';
 import {isStaticSvg,svgHeaders} from './svg-image.js';
 import {archiveCourse,archiveList,restoreArchivedCourse,emptyCourseArchive,purgeExpiredArchive} from './course-archive.js';
-import {publicRead,issueDeliveryDownload,issueDownload,issueQuestionDownload,manageShare} from './public-read.js';
+import {publicRead,issueDownload,issueQuestionDownload,manageShare} from './public-read.js';
 import {createServer} from 'node:http';
 import {randomUUID,timingSafeEqual} from 'node:crypto';
 import {readFileSync,createReadStream} from 'node:fs';
@@ -84,7 +85,7 @@ export async function createApp(options={}) {
       }
       if(path==='/api/health'&&method==='GET')return send(200,{status:'ok',version:config.version,storage:db.workspace?'files':db.dialect,workspaceId:config.workspaceId||null,desktopInstance:config.desktopInstance||null,database:!!(await db.get('SELECT 1'))});
       if(path==='/api/session'&&method==='GET'){
-        const u=await currentUser(req);return send(200,{user:u?publicUser(u):null,csrf:u?.csrf,offline:!!local,needsAuthorName:local?.needsName||false,needsSetup:local?false:!(await db.get('SELECT 1 FROM users LIMIT 1')),setupConfigured:setupToken.length>=24,version:config.version,limits:config.limits});
+        const u=await currentUser(req);return send(200,{user:u?publicUser(u):null,csrf:u?.csrf,offline:!!local,needsAuthorName:local?.needsName||false,needsSetup:local?false:!(await db.get('SELECT 1 FROM users LIMIT 1')),setupConfigured:setupToken.length>=24,version:config.version,compressionAvailable:await compressionAvailable(),limits:config.limits});
       }
       if(local&&(/^\/api\/(setup|login|logout|password|users)$/.test(path)||/^\/api\/courses\/[^/]+\/members$/.test(path)))throw httpError(404,'В локальной версии аккаунты не используются');
       if(path==='/api/setup'&&method==='POST'){
@@ -277,7 +278,7 @@ export async function createApp(options={}) {
         if(action==='share'){
           if(!row.canManage)throw httpError(403,'Управление ссылкой доступно владельцу и администратору');if(!['GET','POST','DELETE'].includes(method))throw httpError(405,'Метод не поддерживается');const b=method==='POST'?await json(req,16384):{};return send(200,await manageShare(id,method,b,{get:async(sql,...args)=>(await db.get(sql,...args)),run:async(sql,...args)=>(await db.run(sql,...args))}));
         }
-        if(action==='package-link'&&method==='POST'){const body=await json(req,16384);return send(201,await issueDeliveryDownload(row,body,{run:async(sql,...args)=>(await db.run(sql,...args))}));}
+        if(action==='package-link'&&method==='POST'){const body=await json(req,16384);return send(201,await downloads.packageLink(row,body,user.id));}
         if(action==='question-download-link'&&method==='POST'){const body=await json(req,Math.ceil(config.limits.questionBytes*1.4));return send(201,await issueQuestionDownload(id,body,{run:async(sql,...args)=>(await db.run(sql,...args)),limit:config.limits.questionBytes}));}
         if(action==='export-link'&&method==='POST'){
           const b=await json(req),doc=b.course||JSON.parse(row.document),errors=validateCourse(doc);if(errors.length||doc.id!==id)throw httpError(422,'Проверьте исходник курса',errors);for(const a of doc.assets)if(!(await db.get('SELECT 1 FROM assets WHERE id=? AND course_id=?',a.id,id)))throw httpError(422,'Материал недоступен этому курсу');const full=await completeSourceLibrary(doc,async(sql,...args)=>(await db.all(sql,...args)));return send(201,await issueDownload(full,{run:async(sql,...args)=>(await db.run(sql,...args))},b.format||'json'));
@@ -327,5 +328,5 @@ export async function createApp(options={}) {
     }catch(e){if(!req.complete)req.resume();if(!e.status)console.error('Request failed',e.message);if(!res.headersSent)send(e.status||500,{error:e.status?e.message:'Ошибка сервера',details:e.details});else res.destroy(e);}
   });
   server.requestTimeout=config.timeout;server.headersTimeout=15000;
-  let closed;const closeStore=()=>closed||=(async()=>{clearInterval(archiveTimer);await archiveWork;await db.close();})();server.on('close',()=>{void closeStore();});return {server,db,closed:closeStore};
+  let closed;const closeStore=()=>closed||=(async()=>{clearInterval(archiveTimer);await archiveWork;await downloads.close();await db.close();})();server.on('close',()=>{void closeStore();});return {server,db,closed:closeStore};
 }
