@@ -1,0 +1,41 @@
+.plugin-download{display:flex;align-items:center;gap:8px;min-width:0}
+.plugin-download a.button{flex:1;min-width:0;text-align:center}
+.plugin-download .plugin-help{flex:none;padding:0;width:38px;height:38px;border-radius:50%;font-size:18px;color:var(--studio-accent-dark)}
+.plugin-install[open]{display:flex;flex-direction:column;height:min(652px,94dvh);width:min(560px,calc(100vw - 24px));max-height:94dvh;overflow:hidden}
+.plugin-install .dialog-header,.plugin-install .dialog-footer{flex:none;padding:14px 22px;gap:12px}
+.plugin-install .dialog-header h2{margin:0;font-size:18px}
+.plugin-install .dialog-content{flex:1;min-height:0;padding:16px 22px 22px;overflow:auto;overscroll-behavior:contain}
+.install-platforms{display:flex;gap:4px;padding:4px;margin:16px 22px 0;background:var(--studio-bg);border-radius:11px}
+.install-platforms .button{flex:1;background:transparent;border-color:transparent;box-shadow:none}
+.install-platforms .button[aria-pressed=true]{color:var(--studio-accent-dark);background:var(--studio-surface);border-color:var(--studio-line-strong)}
+.install-progress{font-size:13px;font-weight:600;color:var(--studio-accent-dark)}
+.plugin-install h3{margin:6px 0 8px;font-size:19px;line-height:1.3}
+.plugin-install p{margin:0 0 16px;min-height:66px;color:var(--studio-secondary);font-size:14px;line-height:22px;overflow-wrap:anywhere}
+.install-demo{
+ --panel:#282828;--ink:#f7f7f7;--outline:#75e8cc;--muted:#c5c5c5;--border:#535353;--dark:#151515;--enabled:#0986ff;
+ display:grid;place-items:center;min-height:274px;padding:14px;background:var(--dark);color:var(--ink);
+ font:14px/1.35 "Segoe UI",sans-serif;border-radius:12px;overflow-wrap:anywhere;
+}
+.install-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:min(100%,370px);min-width:0;padding:18px 20px;background:var(--panel);border-radius:14px}
+.install-panel>strong{font-size:17px}
+.install-row{display:flex;align-items:center;gap:10px;min-height:25px;flex-wrap:wrap;color:var(--muted)}
+.install-row:has(.install-target){justify-content:space-between}
+.install-row b{background:var(--studio-accent);color:var(--studio-surface);padding:6px 11px;border-radius:9px}
+.install-icon{width:18px;height:18px;flex:none}
+.install-target{display:flex;gap:10px;align-items:center;justify-content:center;max-width:100%;padding:9px 10px;border:0;border-radius:7px;outline:2px solid var(--outline);outline-offset:2px;color:var(--ink);font-weight:600;background:color-mix(in srgb,var(--outline) 14%,var(--panel))}
+.install-target:is(:hover,:focus-visible){background:color-mix(in srgb,var(--outline) 28%,var(--panel));outline-color:var(--ink)}
+.install-row .install-target{border-radius:20px;background:var(--ink);color:var(--dark)}
+.install-search{flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:20px}
+.install-drop{display:grid;justify-items:center;gap:12px;text-align:center;padding:20px 10px;border:1px dashed var(--border);border-radius:10px;background:var(--dark)}
+.install-switch{display:flex;justify-content:flex-end;width:36px;border-radius:20px;padding:2px;background:var(--enabled)}
+.install-switch::after{content:'';width:16px;height:16px;background:var(--ink);border-radius:50%}
+@media(max-width:600px){
+ .plugin-download{width:100%}
+ .plugin-install .dialog-header,.plugin-install .dialog-content,.plugin-install .dialog-footer{padding:12px 14px}
+ .install-platforms{margin:12px 14px 0}
+ .install-demo{min-height:230px;padding:8px;font-size:13px}
+ .install-panel{padding:15px 12px}
+ .install-row:has(.install-search){flex-wrap:nowrap}
+ .install-search{padding:4px 6px}
+}
+.install-file{color:var(--studio-accent-dark);text-decoration:underline}
