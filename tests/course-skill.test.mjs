@@ -28,7 +28,7 @@ test('downloaded Codex and Claude Code plugin contains the standalone skill, whi
   const manifest=JSON.parse(strFromU8(plugin['.codex-plugin/plugin.json']));
   assert.equal(manifest.name,'course-studio-course');
   assert.equal(manifest.author.name,'Course Studio');
-  assert.equal(manifest.version,'1.2.0');
+  assert.equal(manifest.version,JSON.parse(await readFile(new URL('../package.json',import.meta.url))).version);
   assert.equal(manifest.skills,'./skills/');
   assert.equal(manifest.interface.displayName,'Course Studio');
   const claudeManifest=JSON.parse(strFromU8(plugin['.claude-plugin/plugin.json']));
@@ -58,6 +58,15 @@ test('downloaded Codex and Claude Code plugin contains the standalone skill, whi
   const check=name=>execFileSync(process.execPath,['check-course.mjs',name],{cwd:folder,encoding:'utf8'});
   await writeFile(join(folder,'course.json'),entry('examples/course.json'));
   assert.ok(check('course.json'));
+  await writeFile(join(folder,'trainer.json'),entry('examples/trainer.json'));
+  const trainerCheck=name=>spawnSync(process.execPath,['check-course.mjs','--trainer',name],{cwd:folder,encoding:'utf8'});
+  const valid=trainerCheck('trainer.json');
+  assert.equal(valid.status,0,valid.stderr);
+  assert.equal(trainerCheck('course.json').status,1);
+  const broken=JSON.parse(strFromU8(entry('examples/trainer.json')));
+  broken.assets[0].stock='missing';
+  await writeFile(join(folder,'broken.json'),JSON.stringify(broken));
+  assert.match(trainerCheck('broken.json').stderr,/assets.0/);
 
   const source=JSON.parse(strFromU8(entry('examples/course.json')));
   assert.deepEqual(source.course.variables,[{name:'MaxSteps',type:'number',value:3}]);
