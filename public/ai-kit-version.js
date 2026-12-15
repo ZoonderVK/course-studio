@@ -1,1 +1,1 @@
-export const aiKitVersion="1.5.11";
+export const aiKitVersion="1.5.12";
