@@ -124,14 +124,24 @@ function accordion(c,options={}){
  if(options.editing)bindChapterDrag(root,(source,target,placement)=>{if(reorderChapter(c.items,source,target,placement))options.onAccordionEdit?.();},{rowSelector:'.accordion-item',handleSelector:'.accordion-item-drag',idKey:'itemId',directChildren:true,scrollElement:options.scrollElement});
  return root;
 }
-export function renderDivider(c){
- const wrap=el('div',{class:'divider-display divider-'+c.preset+(Object.hasOwn(animatedDividerPresets,c.preset)?' is-animated':''),role:'separator','aria-label':'Разделитель',style:{'--divider-color':c.color,'--divider-thickness':c.thickness+'px','--divider-duration':(c.motionDuration??16)+'s',width:c.width+'%',paddingTop:c.spacing+'px',paddingBottom:c.spacing+'px'}});
+export function dividerColor(c,theme){
+ // Older courses stored the default purple even when no color was chosen.
+ const inherit=c.useThemeColor??(c.color.toLowerCase()==='#7560d3');
+ return inherit&&theme?theme.accent:c.color;
+}
+export function waveMask(thickness){
+ // Extend the curve past both tile edges so even thick strokes join seamlessly.
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="32"><path d="M-40 26 C-11 26 11 6 40 6 S91 26 120 26 S171 6 200 6" fill="none" stroke="black" stroke-width="${Number(thickness)}"/></svg>`;
+ return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+}
+export function renderDivider(c,{theme}={}){
+ const wrap=el('div',{class:'divider-display divider-'+c.preset+(Object.hasOwn(animatedDividerPresets,c.preset)?' is-animated':''),role:'separator','aria-label':'Разделитель',style:{'--divider-color':dividerColor(c,theme),'--divider-thickness':c.thickness+'px','--divider-duration':(c.motionDuration??16)+'s',width:c.width+'%',paddingTop:c.spacing+'px',paddingBottom:c.spacing+'px'}});
  const art=el('div',{class:'divider-art'},el('span',{class:'divider-stroke'}));
  if(['number-badge','text-badge'].includes(c.preset)){const label=c.preset==='number-badge'?String(c.badgeNumber??1):(c.badgeText??'Раздел');wrap.setAttribute('aria-label',label?'Разделитель: '+label:'Разделитель');art.append(el('span',{class:'divider-badge',style:{'--divider-badge-size':Math.max(44,label.length*10+22)+'px'}},label),el('span',{class:'divider-stroke'}));}
  if(['dots','diamond','star'].includes(c.preset))art.append(el('span',{class:'divider-symbol','aria-hidden':'true'},({dots:'•••',diamond:'◆',star:'✦'})[c.preset]),el('span',{class:'divider-stroke'}));
  if(Object.hasOwn(animatedDividerPresets,c.preset)){
   art.setAttribute('aria-hidden','true');
-  if(c.preset==='flow-wave')art.replaceChildren(el('span',{class:'divider-wave-track'},...Array.from({length:128},()=>el('span',{class:'divider-wave-unit'}))));
+  if(c.preset==='flow-wave')art.replaceChildren(el('span',{class:'divider-wave-track',style:{'--wave-mask':waveMask(c.thickness)}}));
   if(c.preset==='light-trail')art.append(el('span',{class:'divider-light-track'}));
   if(c.preset==='drifting-dots')art.replaceChildren(el('span',{class:'divider-dots-track'}));
   if(['spinning-stars','spinning-shapes'].includes(c.preset))art.replaceChildren(el('span',{class:'divider-stroke'}),el('span',{class:'divider-orbit-group'},...Array.from({length:5},(_,i)=>el('span',{class:'divider-orbit-shape '+(c.preset==='spinning-stars'?'is-star':['is-square','is-ring','is-diamond','is-ring','is-square'][i])}))),el('span',{class:'divider-stroke'}));

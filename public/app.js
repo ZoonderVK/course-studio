@@ -3,6 +3,7 @@ import {openHintAuthor} from './course-hint-author.js';
 import {variableLibrary} from './course-variables-library.js';
 import {changeCourseVariable,courseVariableUses} from './course-variables-author.js';
 import {variableTypes,normalizeVariableName,maxCourseVariables} from './course-variables-model.js';
+import {maxCourseButtons,newCourseButton} from './course-buttons-model.js';
 import {courseButtonsEditor} from './course-buttons-author.js';
 import {applyCourseNonbreakingSpaces} from './course-typography.js';
 import {libraryHeading,readLibrarySort,writeLibrarySort} from './library-layout.js';
@@ -67,7 +68,7 @@ import {readSidebarPreference,writeSidebarPreference,reorderChapter,bindChapterD
 import {sessionTransport} from './session.js';
 import {syncCourseViewport} from './course-viewport.js';
 import {setCourseMode,canAddCourseChapter,addCourseChapter,removeCourseChapter,addFinalTest,newCourse,newBlock,themes,fonts,courseNavigation,sameTheme,uid,validateCourse,blockRegistry,coverLayouts,coverImageFits,newAccordionPart,partKinds,supportsRequired,contentTarget,courseMediaEntries,mediaUsage,replaceMedia,removeCourseAsset,ensureAccordionIds,duplicateAccordionItem,duplicateAccordionPart,calloutPresets,calloutIcons,setCalloutPreset,imageLayouts,listIcons,listIconLabels,newListItem,applyListItemStyle,dividerPresets,animatedDividerPresets,photoShares,groupedBlocks,insertBlockBefore,newFlipCard,duplicateFlipCard,designDefaults,texturePresets,duplicateChapter,newHotspot,hotspotIcons} from './core.js?v=nested-lists-55';
-import {el,applyTheme,renderBlock,renderChapter,renderCover,renderDivider,textElement} from './renderer.js?v=nested-lists-55';
+import {el,applyTheme,renderBlock,renderChapter,renderCover,renderDivider,dividerColor,waveMask,textElement} from './renderer.js?v=nested-lists-55';
 const app=document.querySelector('#app');
 let preferenceStorage;try{preferenceStorage=globalThis.localStorage;}catch{}
 const state={sidebarCollapsed:readSidebarPreference(preferenceStorage),user:null,csrf:null,session:null,page:'library',courses:[],record:null,tab:'structure',chapterId:null,blockId:null,dirty:false,saving:false,conflict:false,error:null,saveTimer:null,savePromise:null,canvasTimer:null};
@@ -313,6 +314,30 @@ function selectAuthorEvent(blockId,event){
  if(event.type==='focusin'&&!part&&event.target.matches('.etp-panel'))return;
  selectAuthorElement(blockId,{...(item?{itemId:item.dataset.itemId}:{}),...(part?{partId:part.dataset.partId}:{})});
 }
+const newPanelItem=title=>({id:uid(),title,body:'',parts:[newAccordionPart('text')]});
+const itemActions={
+ accordion:['Добавить пункт','items',()=>newPanelItem('Новый пункт')],
+ tabs:['Добавить вкладку','items',()=>newPanelItem('Новая вкладка')],
+ 'flip-cards':['Добавить карточку','cards',newFlipCard],
+ button:['Добавить кнопку','buttons',newCourseButton,maxCourseButtons]
+};
+function addItemControl(block,canvas=false){
+ const [label,key,create,limit=100]=itemActions[block.type],items=block.content[key];
+ const add=()=>{
+  if(items.length>=limit)return;
+  const item=create();items.push(item);
+  state.inspectorNewItem=item.id;
+  selectAuthorElement(block.id,{itemId:item.id});
+  noteInsertion(item.id);refreshAccordion(block.id);
+  if(canvas)requestAnimationFrame(()=>{
+   const row=document.querySelector('#canvas [data-block-id="'+block.id+'"]');
+   const target=row?.querySelector('[data-item-id="'+item.id+'"]');
+   (target||row)?.scrollIntoView({block:'nearest'});
+  });
+ };
+ if(canvas)return el('div',{class:'canvas-add-item'},ib('plus',label,add,items.length>=limit));
+ const control=button(label,add,'','plus');control.disabled=items.length>=limit;return control;
+}
 function paintCanvas(){
  const canvas=document.querySelector('#canvas');if(!canvas)return;const previous=canvas.childElementCount?captureViewport():null;inlineEditor?.destroy();inlineEditor=null;const c=course(),ch=chapter(),scroll=canvas.scrollTop;
  const page=el('article',{class:'course-page'});applyTheme(page,c.theme);applyPageBackground(page,c.theme);
@@ -330,6 +355,7 @@ function paintCanvas(){
   const upload=(holder,key,file)=>uploadCanvasImage(c,holder,key,file,()=>refreshAccordion(block.id));
   const node=renderBlock(block,c.theme,{course:c,editing:editable(),scrollElement:canvas,onImageFile:upload,onEditHint:(item,trigger)=>editButtonHint(block,item,trigger),onCheckEdit:refreshAccordion,onCheckImage:holder=>{const d=dialog('Изображение для теста',mediaFields('Изображение',holder,()=>{refreshAccordion();d.close();},'image'));},onDialogueEdit:refreshAccordion,onTableEdit:refreshAccordion,onHotspotEdit:refreshAccordion,onAccordionEdit:refreshAccordion,onAuthorSelect:selection=>selectAuthorElement(block.id,selection),authorItemId:state.authorSelection?.blockId===block.id?state.authorSelection.itemId:undefined,onListEdit:refreshAccordion,onRemoveBlock:()=>deleteCanvasBlock(block.id)});if(block.id===state.blockId)node.classList.add('is-selected');
   if(editable()){
+   if(itemActions[block.type])node.append(addItemControl(block,true));
    node.addEventListener('pointerdown',event=>selectAuthorEvent(block.id,event));node.addEventListener('focusin',event=>selectAuthorEvent(block.id,event));
    const grip=el('button',{class:'block-drag icon-button',type:'button',title:'Перетащить блок','aria-label':'Переместить блок','aria-pressed':'false'},icon('grip'));
    const remove=ch.kind==='final-test'?null:deleteControl('Удалить блок',()=>deleteCanvasBlock(block.id));
@@ -412,7 +438,7 @@ function propertiesPanel(){
      panel.append(courseButtonsEditor(b,{
       course:course(),field,selectField,mediaFields,button,disclosure:inspectorDisclosure,
       changed:()=>{markChanged();updateCanvas();},refresh:refreshAccordion,
-      selectItem:itemId=>selectAuthorElement(b.id,{itemId}),
+      addControl:addItemControl(b),
       editHint:(item,index)=>el('div',{},
        nestedTextField(b,item.hint,'body',`buttons.${index}.hint.body`,'Текст подсказки',true),
        accordionItemEditor(b,{id:item.id,parts:item.hint.parts},index,{sidePath:`buttons.${index}.hint`}))
@@ -463,7 +489,7 @@ function propertiesPanel(){
     if(f.kind==='items'){
       panel.append(el('div',{class:'panel-divider'}),el('h3',{},b.type==='tabs'?'Вкладки ЕТП':'Пункты аккордеона'));
       const items=el('div',{class:'accordion-items-editor'});b.content.items.forEach((item,i)=>items.append(accordionItemEditor(b,item,i)));panel.append(items);bindChapterDrag(items,(source,target,placement)=>{if(reorderChapter(b.content.items,source,target,placement))refreshAccordion();},{rowSelector:'.accordion-item-editor',handleSelector:'.sidebar-item-drag',idKey:'itemId',directChildren:true,scrollElement:document.querySelector('#properties')});
-      panel.append(button(b.type==='tabs'?'Добавить вкладку':'Добавить пункт',()=>{if(b.content.items.length>=100)return toast('Максимум 100 пунктов');const item={id:uid(),title:'Новый пункт',body:'',parts:[newAccordionPart('text')]};state.inspectorNewItem=item.id;noteInsertion(item.id);b.content.items.push(item);refreshAccordion();},'','plus'));continue;
+      panel.append(addItemControl(b));continue;
     }
     if(b.type==='text'&&b.content.rich?.body?.some(p=>p.type)){if(f.key==='heading'&&!b.content.heading)continue;if(f.key==='body'){panel.append(el('p',{class:'inline-help'},'Текст и заголовки редактируются прямо в блоке. Выберите абзац и задайте его тип или размер в верхней панели.'),button('Редактировать текст',()=>{const node=document.querySelector('#canvas [data-block-id="'+b.id+'"] [data-rich-path="body"]');node?.focus({preventScroll:true});node?.scrollIntoView({block:'nearest',behavior:'smooth'});},'','edit'));continue;}}
     const contentField=field(f.label,b.content[f.key],v=>changeContent(b,f.key,v),{type:f.kind==='number'?'number':'text',min:f.min,max:f.max,multiline:f.kind==='textarea',code:b.type==='code'});contentField.querySelector('input,textarea')?.setAttribute('data-content-key',f.key);panel.append(contentField);
@@ -564,9 +590,10 @@ function dividerEditor(block){
  const c=block.content,grid=el('div',{class:'divider-picker','aria-label':'Вариант разделителя'}),live=el('div',{class:'divider-live'}),box=el('div',{});
  const preview=()=>{live.replaceChildren(renderBlock(block,course().theme));applyPageBackground(live,course().theme);};preview();
  box.append(el('h4',{},'Ширина разделителя'),widthFields(block.style,course().theme,(key,value)=>{if(value===undefined)delete block.style[key];else block.style[key]=value;markChanged();updateCanvas();preview();},true),el('p',{class:'inline-help'},'Ширина этого разделителя задаётся независимо от остальных блоков. Длина рисунка ниже — доля от выбранной ширины.'));
- for(const [key,label]of Object.entries(dividerPresets)){if(key==='line')grid.append(el('div',{class:'divider-group-label'},'Классические'));if(key==='flow-wave')grid.append(el('div',{class:'divider-group-label'},'Анимированные · HTML / CSS'));grid.append(el('button',{type:'button',class:'divider-choice'+(c.preset===key?' selected':''),'aria-pressed':String(c.preset===key),onclick:()=>{c.preset=key;markChanged();render();}},renderDivider({...c,preset:key,spacing:9,width:90,badgeNumber:1,badgeText:'Раздел'}),el('span',{},label)));}
- const set=(key,value)=>{c[key]=value;markChanged();updateCanvas();preview();for(const node of grid.querySelectorAll('.divider-display')){node.style.setProperty('--divider-color',c.color);node.style.setProperty('--divider-thickness',c.thickness+'px');node.style.setProperty('--divider-duration',(c.motionDuration??16)+'s');}};
- box.append(el('h4',{},'Вариант разделителя'),grid,el('p',{class:'inline-help'},'Выбрано: '+dividerPresets[c.preset]),el('label',{class:'field'},el('span',{},'Цвет разделителя'),el('input',{type:'color',value:c.color,oninput:e=>set('color',e.target.value)})),field('Толщина, px',c.thickness,v=>set('thickness',v),{type:'number',min:1,max:8}),field('Длина рисунка внутри блока, %',c.width,v=>set('width',v),{type:'number',min:15,max:100}),field('Отступ сверху и снизу, px',c.spacing,v=>set('spacing',v),{type:'number',min:0,max:80}));
+ for(const [key,label]of Object.entries(dividerPresets)){if(key==='line')grid.append(el('div',{class:'divider-group-label'},'Классические'));if(key==='flow-wave')grid.append(el('div',{class:'divider-group-label'},'Анимированные · HTML / CSS'));grid.append(el('button',{type:'button',class:'divider-choice'+(c.preset===key?' selected':''),'aria-pressed':String(c.preset===key),onclick:()=>{c.preset=key;markChanged();render();}},renderDivider({...c,preset:key,spacing:9,width:90,badgeNumber:1,badgeText:'Раздел'},{theme:course().theme}),el('span',{},label)));}
+ const set=(key,value)=>{c[key]=value;if(key==='color')c.useThemeColor=false;markChanged();updateCanvas();preview();
+ if(key==='thickness')grid.querySelector('.divider-wave-track').style.setProperty('--wave-mask',waveMask(value));for(const node of grid.querySelectorAll('.divider-display')){node.style.setProperty('--divider-color',dividerColor(c,course().theme));node.style.setProperty('--divider-thickness',c.thickness+'px');node.style.setProperty('--divider-duration',(c.motionDuration??16)+'s');}};
+ box.append(el('h4',{},'Вариант разделителя'),grid,el('p',{class:'inline-help'},'Выбрано: '+dividerPresets[c.preset]),el('label',{class:'field'},el('span',{},'Цвет разделителя'),el('input',{type:'color',value:dividerColor(c,course().theme),oninput:e=>set('color',e.target.value)})),button('Вернуть цвет темы',()=>{Object.assign(c,{color:course().theme.accent,useThemeColor:true});markChanged();render();},'ghost'),field('Толщина, px',c.thickness,v=>set('thickness',v),{type:'number',min:1,max:8}),field('Длина рисунка внутри блока, %',c.width,v=>set('width',v),{type:'number',min:15,max:100}),field('Отступ сверху и снизу, px',c.spacing,v=>set('spacing',v),{type:'number',min:0,max:80}));
  if(c.preset==='number-badge')box.append(field('Число в бейдже',c.badgeNumber??1,v=>set('badgeNumber',v),{type:'number',step:1,min:-2147483648,max:2147483647}));
  if(c.preset==='text-badge')box.append(field('Текст в бейдже',c.badgeText??'Раздел',v=>set('badgeText',v),{maxLength:200}));
  if(Object.hasOwn(animatedDividerPresets,c.preset))box.append(el('h4',{},'Анимация'),field('Длительность цикла, сек',c.motionDuration??16,value=>set('motionDuration',value),{type:'number',min:8,max:40}),el('p',{class:'inline-help'},'Больше значение — медленнее движение. По умолчанию 16 секунд. При уменьшении анимации в настройках устройства разделитель отображается статично.'));
@@ -822,7 +849,7 @@ function flipCardsEditor(block){
   cards.append(panel);
  });
  bindChapterDrag(cards,(source,target,placement)=>{if(reorderChapter(c.cards,source,target,placement))refreshAccordion();},{rowSelector:'.flip-card-editor',handleSelector:'.sidebar-card-drag',idKey:'itemId',directChildren:true,scrollElement:document.querySelector('#properties')});
- box.append(cards,button('Добавить карточку',()=>{if(c.cards.length>=100)return toast('Максимум 100 карточек');const card=newFlipCard();c.cards.push(card);noteInsertion(card.id);refreshAccordion();},'','plus'));return box;
+ box.append(cards,addItemControl(block));return box;
 }
 function accordionItemEditor(block,item,index,{sidePath=null}={}){
  const itemPath=sidePath||`items.${index}`;

@@ -1,3 +1,4 @@
+import {newCourseButton,maxCourseButtons} from '../public/course-buttons-model.js';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {el} from '../public/dom.js?v=nested-lists-55';
@@ -82,10 +83,10 @@ test('required faces cannot be credited while images load or the browser tab is 
 test('actual editor panel renders both side editors, nested media and saveable column/height controls',t=>{
  fakeDOM(t);document.querySelector=()=>null;const c=newCourse(),b=newBlock('flip-cards');
  b.content.cards[0].front.parts.push(newAccordionPart('image'),newAccordionPart('list'),newAccordionPart('callout'));
- const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),code=source.slice(source.indexOf('function inspectorDisclosure('),source.indexOf('function propertiesPanel('))+source.slice(source.indexOf('function flipCardsEditor('),source.indexOf('function coverDialog('));
+ const source=readFileSync(new URL('../public/app.js',import.meta.url),'utf8'),code=source.slice(source.indexOf('const newPanelItem='),source.indexOf('function paintCanvas('))+source.slice(source.indexOf('function inspectorDisclosure('),source.indexOf('function propertiesPanel('))+source.slice(source.indexOf('function flipCardsEditor('),source.indexOf('function coverDialog('));
  const field=(label,value,change)=>{const input=el('input');input.value=value;input.change=change;return el('label',{},el('span',{},label),input);};
- const button=(label,click)=>el('button',{onclick:click},label),noop=()=>{},names=['state','dragGrip','el','field','selectField','button','ib','course','markChanged','updateCanvas','refreshAccordion','bindChapterDrag','styleFields','mediaFields','partKinds','newAccordionPart','newFlipCard','duplicateFlipCard','calloutPresets','calloutIcons','noteInsertion'];
- const values=[{},()=>el('button'),el,field,(label,value,choices,change)=>field(label,value,change),button,(icon,label,click)=>button(label,click),()=>c,noop,noop,noop,noop,()=>el('div'),()=>el('div'),partKinds,newAccordionPart,newFlipCard,duplicateFlipCard,calloutPresets,calloutIcons,id=>insertions.push(id)];
+ const button=(label,click)=>el('button',{onclick:click},label),noop=()=>{},names=['newCourseButton','maxCourseButtons','selectAuthorElement','state','dragGrip','el','field','selectField','button','ib','course','markChanged','updateCanvas','refreshAccordion','bindChapterDrag','styleFields','mediaFields','partKinds','newAccordionPart','newFlipCard','duplicateFlipCard','calloutPresets','calloutIcons','noteInsertion'];
+ const values=[newCourseButton,maxCourseButtons,noop,{},()=>el('button'),el,field,(label,value,choices,change)=>field(label,value,change),button,(icon,label,click)=>button(label,click),()=>c,noop,noop,noop,noop,()=>el('div'),()=>el('div'),partKinds,newAccordionPart,newFlipCard,duplicateFlipCard,calloutPresets,calloutIcons,id=>insertions.push(id)];
  const insertions=[];
  const panel=new Function(...names,code+';return flipCardsEditor;')(...values)(b);
  const inputs=find(panel,n=>n.tagName==='INPUT'),paths=inputs.map(n=>n.dataset.contentKey).filter(Boolean);assert.ok(paths.includes('cards.0.front.parts.0.body'));assert.ok(paths.includes('cards.0.back.parts.0.body'));assert.ok(paths.includes('cards.0.back.title'));

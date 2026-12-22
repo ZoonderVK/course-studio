@@ -1,8 +1,8 @@
 import {el} from './dom.js?v=nested-lists-55';
 import {safeExternal} from './core.js?v=nested-lists-55';
-import {buttonActions,buttonHoverEffects,maxCourseButtons,newCourseButton,copyButtonAppearance,courseButtonColors} from './course-buttons-model.js';
+import {buttonActions,buttonHoverEffects,newCourseButton,copyButtonAppearance,courseButtonColors} from './course-buttons-model.js';
 
-export function courseButtonsEditor(block,{course,field,selectField,mediaFields,button,disclosure,changed,refresh,editHint,selectItem}){
+export function courseButtonsEditor(block,{course,field,selectField,mediaFields,button,disclosure,changed,refresh,editHint,addControl}){
  const {buttons}=block.content;
  const root=el('div',{class:'course-buttons-editor'});
  for(const [index,item]of buttons.entries()){
@@ -50,8 +50,6 @@ export function courseButtonsEditor(block,{course,field,selectField,mediaFields,
    buttons.length>1?button('Применить оформление ко всем кнопкам',()=>{copyButtonAppearance(item,buttons);refresh();}):null));
   card.append(style);root.append(card);
  }
- if(buttons.length<maxCourseButtons)root.append(button('Добавить кнопку',()=>{
-  const item=newCourseButton();buttons.push(item);refresh();selectItem(item.id);
- },'','plus'));
+ root.append(addControl);
  return root;
 }

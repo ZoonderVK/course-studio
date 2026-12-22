@@ -71,3 +71,19 @@ test('image width accepts the whole 1–100 percent range, including 20 and 80, 
  const c=newCourse(),b=newBlock('image');c.chapters[0].blocks=[b];b.content.layout='left';for(const width of [1,20,45,80,100]){b.content.imageWidth=width;assert.deepEqual(validateCourse(JSON.parse(JSON.stringify(c))),[]);}
  for(const width of [0,101,NaN,45.5,'80']){b.content.imageWidth=width;assert.ok(validateCourse(c).length);}
 });
+
+test('divider follows the theme until a manual color is chosen, including legacy purple',t=>{
+ setup(t);
+ const course=newCourse(),block=newBlock('divider',course),c=block.content;
+ course.chapters[0].blocks.push(block);
+ const color=()=>cls(renderBlock(block,course.theme),'divider-display')[0].style['--divider-color'];
+ course.theme.accent='#123456';assert.equal(color(),'#123456');
+ c.color='#abcdef';assert.equal(color(),'#abcdef');
+ c.useThemeColor=true;course.theme.accent='#654321';assert.equal(color(),'#654321');
+ c.useThemeColor=false;c.color='#7560d3';assert.equal(color(),'#7560d3');
+ c.preset='flow-wave';
+ const wave=cls(renderDivider(c),'divider-wave-track');
+ assert.equal(wave.length,1);assert.match(wave[0].style['--wave-mask'],/data:image\/svg/);
+ assert.deepEqual(validateCourse(course),[]);
+ c.useThemeColor='no';assert.ok(validateCourse(course).length);
+});
