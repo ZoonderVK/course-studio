@@ -317,3 +317,10 @@
  .studio-library-page .library-tools:has(.library-display-controls){flex-wrap:wrap}
  .library-display-controls{justify-content:flex-start;gap:8px}
 }
+
+.canvas-add-item{display:flex;justify-content:center;margin-top:16px}
+.canvas-add-item button.icon-button{min-width:36px;height:36px;padding:0 10px;border-radius:20px}
+@media(max-width:800px),(hover:none),(pointer:coarse){
+ .canvas-add-item button.icon-button{width:auto;min-height:44px;gap:6px}
+ .canvas-add-item .studio-action-label{display:inline;font:600 13px/1.3 "Segoe UI",sans-serif}
+}
