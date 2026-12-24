@@ -10,7 +10,7 @@
   },
   "format": "course-studio-trainer-ai-guide",
   "version": 1,
-  "constructorVersion": "1.5.13",
+  "constructorVersion": "1.5.14",
   "purpose": "Создание одного отдельного проекта для раздела «Мои диалоги».",
   "output": {
     "json": "trainer.json",

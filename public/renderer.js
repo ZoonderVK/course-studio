@@ -216,7 +216,7 @@ export const renderers={
  button:(c,o)=>renderCourseButtons(c,{...o,renderHint:hint=>renderAccordionParts(hint,0,{...o,editing:false})}),
   code:(c,o={})=>{
     let completed=false;const channel=crypto.randomUUID(),external=document.documentElement.dataset.codeRuntime==='external';
-    const frame=el('iframe',{class:'code-frame',title:'Пользовательский HTML-блок',sandbox:'allow-scripts',...(external?{src:'/sandbox.html?v=nested-lists-55'}:{srcdoc:sandboxSource()}),style:{height:(c.height||300)+'px'}});
+    const frame=el('iframe',{class:'code-frame',title:'Пользовательский HTML-блок',sandbox:'allow-scripts',allow:'fullscreen *',allowfullscreen:'',...(external?{src:'/sandbox.html?v=nested-lists-55'}:{srcdoc:sandboxSource()}),style:{height:(c.height||300)+'px'}});
     const configure=()=>frame.contentWindow?.postMessage({type:'course-studio:render',channel,html:c.html,css:c.css,js:c.js,protectText:!o.editing&&o.course?.protectText===true},'*');
     const receive=e=>{if(!frame.isConnected){window.removeEventListener('message',receive);return;}if(e.source===frame.contentWindow&&e.data?.type==='course-studio:ready'){configure();return;}applyCodeMessage(frame,e,channel,c.autoHeight!==false,!o.editing?()=>{if(completed)return;completed=true;o.onVisit?.(0);}:undefined,!o.editing?()=>frame.dispatchEvent(new CustomEvent('course-studio:debug-toggle',{bubbles:true})):undefined);};
     window.addEventListener('message',receive);
