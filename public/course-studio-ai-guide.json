@@ -13,7 +13,7 @@
   "manualOnlyInstructions": "Software simulations are authored manually. Do not generate software-simulation blocks or projects.",
   "format": "course-studio-ai-instructions",
   "version": 1,
-  "constructorVersion": "1.5.13",
+  "constructorVersion": "1.5.14",
   "dialogueTrainers": {
     "block": "dialogue-trainer",
     "libraryKind": "dialogue-trainer",
